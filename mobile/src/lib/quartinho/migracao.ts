@@ -11,7 +11,7 @@
  * UM destino aqui, e a catraca `migracao.test.ts` cobra que nenhum fique sem:
  *
  * - `no-quarto`: já é um item do quartinho, com arte e lugar (`ITENS`, em
- *   `quarto.ts`), no quarto ou na cozinha (desde 25/11/2026), e se compra ali
+ *   `quarto.ts`), no quarto, no banho ou na cozinha, e se compra ali
  *   mesmo.
  * - `no-ar`: vira o AR do quarto (pétalas, bolhas, peninhas caindo), desenhado
  *   por código: não precisa de arte (`AR_DO_QUARTO`).
@@ -82,6 +82,12 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "planta-tulipa": quarto("tulipas"),
   "planta-girassol": quarto("girassol"),
 
+  /* ── Os que foram para o banho (27/11/2026): o espelho na parede, o
+     patinho e o polvinho no chão, perto da banheira ── */
+  "objeto-espelho": quarto("espelho"),
+  "agua-patinho": quarto("patinho"),
+  "agua-polvo": quarto("polvinho"),
+
   /* ── O ar do quarto (por código, sem arte) ── */
   "clima-petalas": ar("petalas"),
   "clima-bolhas": ar("bolhas"),
@@ -94,7 +100,6 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "objeto-novelo": vem("Cesta de tricô", "decoracao", "chao", "no chão, ao lado da poltrona"),
   "objeto-livrinho": vem("Livrinhos", "brinquedos", "chao", "uma pilha no chão, perto da poltrona"),
   "objeto-almofada": vem("Almofada", "decoracao", "chao", "no chão, perto do tapete"),
-  "objeto-espelho": vem("Espelho", "decoracao", "parede", "na parede, acima da cômoda"),
   "objeto-fones": vem("Caixinha de som", "decoracao", "movel", "em cima da cômoda"),
   "objeto-matrioska": vem("Matrioskas", "brinquedos", "movel", "em cima da cômoda"),
   "objeto-caixinha": vem("Caixinha de música", "brinquedos", "movel", "em cima da cômoda"),
@@ -126,11 +131,9 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "bicho-ourico": vem("Ouriço", "brinquedos", "chao", "no tapete"),
   "bicho-ovelha": vem("Ovelhinha", "brinquedos", "chao", "no chão"),
   "bicho-coruja": vem("Corujinha", "brinquedos", "movel", "na prateleira"),
-  "agua-polvo": vem("Polvinho", "brinquedos", "chao", "no tapete"),
   "agua-golfinho": vem("Golfinho", "brinquedos", "chao", "no chão"),
   "agua-sapinho": vem("Sapinho", "brinquedos", "chao", "no tapete"),
   "agua-caranguejo": vem("Caranguejinho", "brinquedos", "chao", "no tapete"),
-  "agua-patinho": vem("Patinho", "brinquedos", "chao", "no tapete"),
   "agua-peixinho": vem("Peixinho", "brinquedos", "chao", "no tapete"),
   "agua-cisne": vem("Cisne", "brinquedos", "chao", "no chão"),
   "agua-foca": vem("Foquinha", "brinquedos", "chao", "no chão"),

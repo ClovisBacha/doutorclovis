@@ -4,8 +4,11 @@ import { join } from "node:path";
 import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { semComentarios } from "@/lib/sem-comentarios";
 import {
+  ACABAMENTOS,
+  acabamentoDe,
   alternar,
   APOIO,
+  escolherAcabamento,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
   COMODOS,
@@ -110,8 +113,13 @@ describe("o quartinho: os cômodos (o quarto e a cozinha, 25/11/2026)", () => {
         expect(itens.some((i) => i.categoria === a.id)).toBe(true);
       }
     }
-    expect(COMODOS.map((c) => c.id)).toEqual(["quarto", "cozinha"]);
-    expect(ITENS.length).toBe(itensDoComodo("quarto").length + itensDoComodo("cozinha").length);
+    /* O banho entra à direita do quarto (27/11/2026); a cozinha fica por último. */
+    expect(COMODOS.map((c) => c.id)).toEqual(["quarto", "banho", "cozinha"]);
+    expect(ITENS.length).toBe(
+      itensDoComodo("quarto").length +
+        itensDoComodo("banho").length +
+        itensDoComodo("cozinha").length,
+    );
   });
 
   test("os itens da lojinha que foram para a cozinha", () => {
@@ -145,15 +153,58 @@ describe("o quartinho: os cômodos (o quarto e a cozinha, 25/11/2026)", () => {
     ]);
   });
 
-  test("as missões da cozinha dão presente da cozinha, e só depois das do quarto", () => {
+  test("as missões da cozinha e a do banho dão presente do próprio cômodo, depois das do quarto", () => {
     const ids = MISSOES.map((m) => m.id);
-    expect(ids.slice(-2)).toEqual(["bancada", "verde"]);
+    expect(ids.slice(-3)).toEqual(["bancada", "verde", "banho"]);
+    const banho = MISSOES.find((x) => x.id === "banho")!;
+    expect(presenteDaMissao(banho)?.id).toBe("banheirinha");
+    for (const grupo of banho.precisa)
+      for (const i of grupo) expect(ITEM_POR_ID[i].comodo).toBe("banho");
     for (const id of ["bancada", "verde"] as const) {
       const m = MISSOES.find((x) => x.id === id)!;
       expect(presenteDaMissao(m)?.comodo).toBe("cozinha");
       for (const grupo of m.precisa)
         for (const i of grupo) expect(ITEM_POR_ID[i].comodo).toBe("cozinha");
     }
+  });
+});
+
+describe("o quartinho: o banho e os acabamentos (27/11/2026)", () => {
+  test("o banho tem as pinturas de cada parede e janela, de dia e de noite, e a camada do chão", () => {
+    for (const parede of ["a", "b"])
+      for (const janela of ["a", "b"])
+        for (const hora of ["dia", "noite"])
+          expect(
+            existsSync(join(RAIZ, "assets", "quartinho", `banho-${parede}-${janela}-${hora}.webp`)),
+          ).toBe(true);
+    for (const hora of ["dia", "noite"])
+      expect(existsSync(join(RAIZ, "assets", "quartinho", `banho-chao-b-${hora}.webp`))).toBe(true);
+    for (const a of ACABAMENTOS)
+      for (const o of ["a", "b"])
+        expect(
+          existsSync(join(RAIZ, "assets", "quartinho", `banho-amostra-${a.id}-${o}.webp`)),
+        ).toBe(true);
+  });
+
+  test("escolher um acabamento guarda só o que não é o de sempre, e a leitura filtra", () => {
+    const q = escolherAcabamento(quarto([]), "chao", "b");
+    expect(q.acabamentos).toEqual({ chao: "b" });
+    expect(acabamentoDe(q, "chao")).toBe("b");
+    expect(acabamentoDe(q, "parede")).toBe("a");
+    expect(escolherAcabamento(q, "chao", "a").acabamentos).toEqual({});
+    expect(
+      lerQuartinho({ postos: [], acabamentos: { chao: "b", janela: "x", teto: "b" } }).acabamentos,
+    ).toEqual({
+      chao: "b",
+    });
+    expect(lerQuartinho({ postos: [] }).acabamentos).toBeUndefined();
+  });
+
+  test("as duas banheiras e os dois tapetes de banho são modelos de uma vaga", () => {
+    expect(alternar(quarto(["banheira-classica"]), "banheirinha").postos).toEqual(["banheirinha"]);
+    expect(alternar(quarto(["tapete-nuvem"]), "tapete-listrado").postos).toEqual([
+      "tapete-listrado",
+    ]);
   });
 });
 
@@ -286,6 +337,46 @@ describe("o quartinho: pôr, tirar e ter", () => {
       const p = presenteDaMissao(m);
       if (p) expect(p.lojinha).toBeUndefined();
     }
+  });
+});
+
+describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
+  test("pôr o moisés tira o berço (e o móbile, que vai no berço)", () => {
+    const q = alternar(quarto(["berco", "mobile", "comoda"]), "moises");
+    expect(q.postos).toEqual(["comoda", "moises"]);
+    /* E de volta: o berço tira o moisés. */
+    expect(alternar(q, "berco").postos).toEqual(["comoda", "berco"]);
+  });
+
+  test("o elefante troca com o ursinho, e o abajur com o projetor, na cômoda", () => {
+    expect(alternar(quarto(["ursinho"]), "elefante").postos).toEqual(["elefante"]);
+    expect(alternar(quarto(["comoda", "projetor"]), "abajur-cogumelo").postos).toEqual([
+      "comoda",
+      "abajur-cogumelo",
+    ]);
+    /* Sem a cômoda, o abajur não entra. */
+    expect(alternar(quarto([]), "abajur-cogumelo").postos).toEqual([]);
+  });
+
+  test("o dado põe um modelo por vaga", () => {
+    const livres = ITENS.filter((i) => i.comodo === "quarto").map((i) => i.id);
+    for (let n = 0; n < 20; n++) {
+      let s = n + 1;
+      const sorteio = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      const q = decorarAoAcaso(quarto([]), livres, sorteio);
+      const vagas = q.postos.flatMap((id) => ITENS.find((i) => i.id === id)!.vaga ?? []);
+      expect(new Set(vagas).size).toBe(vagas.length);
+    }
+  });
+
+  test("o que acende tem a arte acesa, e a tela troca uma pela outra", () => {
+    for (const i of ITENS.filter((x) => x.acende)) {
+      expect(existsSync(join(RAIZ, "assets", "quartinho", `${i.id}-aceso.webp`))).toBe(true);
+      expect(i.luz).not.toBeNull();
+    }
+    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    expect(tela).toMatch(/const ARTE_ACESA: Partial<Record<IdDoItem, number>> = \{/);
+    expect(tela).toMatch(/aoTocar=\{item\.acende \? aoTocarNaLuz : aoTocar\}/);
   });
 });
 

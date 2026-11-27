@@ -73,6 +73,9 @@ import {
   faltaOApoio,
   faltaOBerco,
   guardarMemoria,
+  ACABAMENTOS,
+  acabamentoDe,
+  escolherAcabamento,
   ITEM_POR_ID,
   itensDoComodo,
   lerQuartinho,
@@ -84,7 +87,9 @@ import {
   situacaoDoItem,
   vendeAlgumDia,
   type Categoria,
+  type Acabamento,
   type Comodo,
+  type OpcaoDeAcabamento,
   type IdDaMissao,
   type IdDoItem,
   type ItemDoQuarto,
@@ -153,10 +158,33 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  * Bancada: rota=/quartinho [&hora=21] [&postos=berco,poltrona…] [&missao=1]
  *          [&missoes=ursinho,parede (cumpridas ontem)] [&itens=objeto-berco,… (da lojinha)]
  *          [&comprar=luminaria|ar:bolhas (abre a compra)] [&saldo=N] [&semana=N]
- *          [&aba=ar|luzes|… (a aba da bandeja)] [&ar=bolhas (o ar ligado)]
+ *          [&aba=ar|luzes|comodo|… (a aba da bandeja)] [&ar=bolhas (o ar ligado)]
+ *          [&comodo=banho&acabamentos=chao,parede,janela (os que estão no "b")]
  */
 
+/** A arte ACESA de quem acende (`item.acende`): a mesma imagem editada, alinhada. */
+const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
+  arandela: require("../../assets/quartinho/arandela-aceso.webp"),
+  "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo-aceso.webp"),
+};
+
 const ARTE: Record<IdDoItem, number> = {
+  /* O banho do bebê (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
+  "banheira-classica": require("../../assets/quartinho/banheira-classica.webp"),
+  banheirinha: require("../../assets/quartinho/banheirinha.webp"),
+  chuveiro: require("../../assets/quartinho/chuveiro.webp"),
+  trocador: require("../../assets/quartinho/trocador.webp"),
+  toalheiro: require("../../assets/quartinho/toalheiro.webp"),
+  espelho: require("../../assets/quartinho/espelho.webp"),
+  "tapete-nuvem": require("../../assets/quartinho/tapete-nuvem.webp"),
+  "tapete-listrado": require("../../assets/quartinho/tapete-listrado.webp"),
+  patinho: require("../../assets/quartinho/patinho.webp"),
+  polvinho: require("../../assets/quartinho/polvinho.webp"),
+  arandela: require("../../assets/quartinho/arandela.webp"),
+  /* O lote piloto (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
+  moises: require("../../assets/quartinho/moises.webp"),
+  elefante: require("../../assets/quartinho/elefante.webp"),
+  "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo.webp"),
   /* As luzes desenhadas por código: a arte é só a miniatura da bandeja
      (`scripts/gerar-luzes.mjs`); no cômodo, `LuzDesenhada`. */
   varal: require("../../assets/quartinho/varal.webp"),
@@ -213,7 +241,7 @@ const ARTE_DO_AR: Record<IdDoAr, number> = {
 };
 const ARES = Object.keys(AR_DO_QUARTO) as IdDoAr[];
 /** A bandeja: as categorias dos itens e o ar. */
-type Aba = Categoria | "ar";
+type Aba = Categoria | "ar" | "comodo";
 /** O que ela está comprando: um item do quarto ou um ar. */
 type ACompra = { tipo: "item"; id: IdDoItem } | { tipo: "ar"; id: IdDoAr };
 
@@ -227,7 +255,57 @@ const PINTURA: Record<Comodo, { dia: number; noite: number }> = {
     dia: require("../../assets/quartinho/cozinha-dia.webp"),
     noite: require("../../assets/quartinho/cozinha-noite.webp"),
   },
+  /* O banho com a parede e a janela "a" (as outras em `PINTURA_DO_BANHO`). */
+  banho: {
+    dia: require("../../assets/quartinho/banho-a-a-dia.webp"),
+    noite: require("../../assets/quartinho/banho-a-a-noite.webp"),
+  },
 };
+/**
+ * O BANHO (27/11/2026): a parede e a janela escolhidas são uma pintura inteira
+ * (`<parede>-<janela>`); o chão "b" é uma camada por cima. Saem de
+ * `scripts/preparar-banho.mjs`.
+ */
+const PINTURA_DO_BANHO: Record<string, { dia: number; noite: number }> = {
+  "a-a": PINTURA.banho,
+  "b-a": {
+    dia: require("../../assets/quartinho/banho-b-a-dia.webp"),
+    noite: require("../../assets/quartinho/banho-b-a-noite.webp"),
+  },
+  "a-b": {
+    dia: require("../../assets/quartinho/banho-a-b-dia.webp"),
+    noite: require("../../assets/quartinho/banho-a-b-noite.webp"),
+  },
+  "b-b": {
+    dia: require("../../assets/quartinho/banho-b-b-dia.webp"),
+    noite: require("../../assets/quartinho/banho-b-b-noite.webp"),
+  },
+};
+const CHAO_B_DO_BANHO = {
+  dia: require("../../assets/quartinho/banho-chao-b-dia.webp"),
+  noite: require("../../assets/quartinho/banho-chao-b-noite.webp"),
+};
+/** As miniaturas da aba "Cômodo". */
+const AMOSTRA: Record<Acabamento, Record<OpcaoDeAcabamento, number>> = {
+  chao: {
+    a: require("../../assets/quartinho/banho-amostra-chao-a.webp"),
+    b: require("../../assets/quartinho/banho-amostra-chao-b.webp"),
+  },
+  parede: {
+    a: require("../../assets/quartinho/banho-amostra-parede-a.webp"),
+    b: require("../../assets/quartinho/banho-amostra-parede-b.webp"),
+  },
+  janela: {
+    a: require("../../assets/quartinho/banho-amostra-janela-a.webp"),
+    b: require("../../assets/quartinho/banho-amostra-janela-b.webp"),
+  },
+};
+/** A pintura que está na tela: a do cômodo, e no banho a da parede e da janela dela. */
+function pinturaDe(c: Comodo, noite: boolean, q: Quartinho | null): number {
+  const hora = noite ? "noite" : "dia";
+  if (c !== "banho") return PINTURA[c][hora];
+  return PINTURA_DO_BANHO[`${acabamentoDe(q, "parede")}-${acabamentoDe(q, "janela")}`]![hora];
+}
 /** O brilho das estrelinhas da parede do quarto (tiradas da pintura da noite), para piscarem. */
 const ESTRELAS_DA_NOITE = require("../../assets/quartinho/estrelas-noite.webp");
 /** As pinturas têm 1536 × 2752. */
@@ -236,6 +314,27 @@ const PROPORCAO_DO_QUARTO = 2752 / 1536;
 const CHAO: Record<Comodo, { dia: string; noite: string }> = {
   quarto: { dia: "#f3a55f", noite: "#4a3631" },
   cozinha: { dia: "#e49e66", noite: "#463030" },
+  banho: { dia: "#dba096", noite: "#422945" },
+};
+
+const NOME_DA_PINTURA: Record<Comodo, string> = {
+  quarto: "O quartinho do bebê",
+  banho: "O banho do bebê",
+  cozinha: "A cozinha",
+};
+
+/** O acabamento com o artigo, para a fala da Bolha. */
+const O_ACABAMENTO: Record<Acabamento, string> = {
+  parede: "a parede",
+  chao: "o chão",
+  janela: "a janela",
+};
+
+/** Onde o item está, para a bandeja e o leitor de tela. */
+const NO_LUGAR: Record<Comodo, string> = {
+  quarto: "No quarto",
+  banho: "No banho",
+  cozinha: "Na cozinha",
 };
 
 const ROXO = corJornada.roxo;
@@ -248,8 +347,10 @@ const SOMBRA_DA_NOITE = "#1c1466";
 const FALAS_AO_POR = ["Ficou lindo!", "Que fofura!", "Combinou demais!", "Amei esse cantinho!"];
 
 const hojeDaTela = () => ymdLocal();
-const comodoDaBancada = (): Comodo =>
-  parametroDaBancada("comodo") === "cozinha" ? "cozinha" : "quarto";
+const comodoDaBancada = (): Comodo => {
+  const c = parametroDaBancada("comodo");
+  return c === "cozinha" || c === "banho" ? c : "quarto";
+};
 
 /** A cortina deste cômodo está fechada? */
 const cortinaFechada = (estado: EstadoDasCoisas, comodo: Comodo) =>
@@ -274,8 +375,13 @@ function quartoDaBancada(q: Quartinho): Quartinho {
   for (const id of (parametroDaBancada("missoes") ?? "").split(","))
     if (MISSOES.some((m) => m.id === id.trim())) missoes[id.trim() as IdDaMissao] = ontem;
   const ar = parametroDaBancada("ar") ?? "";
+  /* `&acabamentos=chao,parede,janela`: os que estão no "b". */
+  let comAcabamentos = q;
+  for (const a of (parametroDaBancada("acabamentos") ?? "").split(","))
+    if (ACABAMENTOS.some((x) => x.id === a.trim()))
+      comAcabamentos = escolherAcabamento(comAcabamentos, a.trim() as Acabamento, "b");
   return {
-    ...q,
+    ...comAcabamentos,
     postos: postos.length ? postos : q.postos,
     missoes,
     ...(ar in AR_DO_QUARTO ? { ar: ar as IdDoAr } : {}),
@@ -303,6 +409,7 @@ function Quartinho() {
   const [categoria, setCategoria] = useState<Aba>(() => {
     const aba = parametroDaBancada("aba");
     if (aba === "ar") return "ar";
+    if (aba === "comodo" && comodoDaBancada() === "banho") return "comodo";
     const abas = CATEGORIAS[comodoDaBancada()];
     return abas.find((c) => c.id === aba)?.id ?? abas[0]!.id;
   });
@@ -321,9 +428,11 @@ function Quartinho() {
   const [fala, setFala] = useState(
     comodoDaBancada() === "cozinha"
       ? "Bem-vinda à cozinha!"
-      : noite
-        ? "Boa noite! Que quartinho gostoso."
-        : "Seu quarto, do seu jeito!",
+      : comodoDaBancada() === "banho"
+        ? "Hora do banho!"
+        : noite
+          ? "Boa noite! Que quartinho gostoso."
+          : "Seu quarto, do seu jeito!",
   );
   const [pose, setPose] = useState<HumorDaArte>(noite ? "dormindo" : "feliz");
   const [novo, setNovo] = useState<IdDoItem | null>(null);
@@ -554,6 +663,19 @@ function Quartinho() {
     },
     [quarto, cantinho, guardar, noite],
   );
+  /* O CHÃO, A PAREDE E A JANELA DO BANHO (27/11/2026): de graça, um toque troca. */
+  const aoEscolherAcabamento = useCallback(
+    (a: Acabamento, opcao: OpcaoDeAcabamento) => {
+      if (!quarto || acabamentoDe(quarto, a) === opcao) return;
+      selecao();
+      const q = escolherAcabamento(quarto, a, opcao);
+      setQuarto(q);
+      guardar(q);
+      setPose("comemorando");
+      setFala(`Trocamos ${O_ACABAMENTO[a]}. Ficou lindo!`);
+    },
+    [quarto, guardar],
+  );
 
   /**
    * A COMPRA ALI MESMO (24/11/2026): a mesma compra da lojinha
@@ -665,7 +787,11 @@ function Quartinho() {
           ? vazia
             ? "A cozinha! Escolha o que pôr na bancada."
             : "Bem-vinda à cozinha!"
-          : "De volta ao quarto.",
+          : c === "banho"
+            ? vazia
+              ? "O banho do bebê! Comece pela banheira."
+              : "Hora do banho!"
+            : "De volta ao quarto.",
       );
     },
     [comodo, noite, quarto],
@@ -683,6 +809,7 @@ function Quartinho() {
     const p = quarto?.postos ?? [];
     return {
       quarto: p.filter((id) => ITEM_POR_ID[id].comodo === "quarto"),
+      banho: p.filter((id) => ITEM_POR_ID[id].comodo === "banho"),
       cozinha: p.filter((id) => ITEM_POR_ID[id].comodo === "cozinha"),
     } satisfies Record<Comodo, IdDoItem[]>;
   }, [quarto?.postos]);
@@ -756,7 +883,7 @@ function Quartinho() {
               }}
             >
               <Image
-                source={PINTURA[c.id][noite ? "noite" : "dia"]}
+                source={pinturaDe(c.id, noite, quarto)}
                 /* A pintura chega do tamanho dela (1536 × 2752, quase o da
                    tela): sem a redução que o expo-image faria no fio
                    principal, no meio da entrada da tela (24/11/2026). */
@@ -764,20 +891,22 @@ function Quartinho() {
                 style={StyleSheet.absoluteFill}
                 contentFit="fill"
                 accessible
-                accessibilityLabel={
-                  c.id === "cozinha"
-                    ? noite
-                      ? "A cozinha, à noite"
-                      : "A cozinha"
-                    : noite
-                      ? "O quartinho do bebê, à noite"
-                      : "O quartinho do bebê"
-                }
+                accessibilityLabel={`${NOME_DA_PINTURA[c.id]}${noite ? ", à noite" : ""}`}
               />
+              {/* O chão "b" do banho: a camada recortada no polígono do chão. */}
+              {c.id === "banho" && acabamentoDe(quarto, "chao") === "b" ? (
+                <Image
+                  source={CHAO_B_DO_BANHO[noite ? "noite" : "dia"]}
+                  allowDownscaling={false}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="fill"
+                  accessible={false}
+                />
+              ) : null}
               <PortasECortinas
                 comodo={c.id}
                 estado={coisas}
-                pintura={PINTURA[c.id][noite ? "noite" : "dia"]}
+                pintura={pinturaDe(c.id, noite, quarto)}
                 noite={noite}
                 largura={pintura.largura}
                 altura={pintura.altura}
@@ -942,6 +1071,7 @@ function Quartinho() {
                 lendo={lendo}
                 aoTocar={aoTocarNoItem}
                 aoTocarNoAr={aoTocarNoAr}
+                aoEscolherAcabamento={aoEscolherAcabamento}
               />
             ) : (
               <View style={{ height: 116 }} />
@@ -1337,6 +1467,34 @@ const LUZ: Record<Comodo, LuzDoComodo> = {
       [0.72, 0.62, 4, 400],
     ],
   },
+  /* O banho: a janela de frente, no meio (a luz já está pintada no chão). */
+  banho: {
+    janela: null,
+    mancha: null,
+    vidro: [0.5, 0.42, 0.26],
+    poca: [0.5, 0.8, 0.4],
+    daNoite: null,
+    cintilasDoDia: [
+      [0.42, 0.4, 4, 0],
+      [0.5, 0.46, 3, 900],
+      [0.58, 0.42, 4, 1700],
+      [0.46, 0.53, 3, 2600],
+      [0.55, 0.58, 4, 400],
+      [0.4, 0.6, 3, 3100],
+      [0.62, 0.5, 3, 2100],
+      [0.36, 0.45, 3, 1300],
+    ],
+    cintilasDaNoite: [
+      [0.22, 0.42, 4, 0],
+      [0.35, 0.34, 3, 1200],
+      [0.64, 0.36, 4, 2300],
+      [0.3, 0.6, 3, 700],
+      [0.8, 0.56, 4, 3000],
+      [0.5, 0.64, 3, 1800],
+      [0.7, 0.6, 3, 2700],
+      [0.16, 0.56, 4, 400],
+    ],
+  },
   cozinha: {
     janela: null,
     mancha: null,
@@ -1438,7 +1596,8 @@ const Cena = memo(function Cena({
             noite={noite}
             largura={L}
             altura={A}
-            aoTocar={aoTocar}
+            aoTocar={item.acende ? aoTocarNaLuz : aoTocar}
+            acesa={item.acende ? luzDaBandejaAcesa(coisas, item.id) : undefined}
           />
         ),
       )}
@@ -1481,7 +1640,7 @@ const Cena = memo(function Cena({
               (`luz`, na `REGUA_DA_LUZ`): o abajur ilumina o quarto, o móbile
               que brilha no escuro só acende de leve. */}
           {itens.map((item) =>
-            item.luz && !item.desenhado ? (
+            item.luz && !item.desenhado && (!item.acende || luzDaBandejaAcesa(coisas, item.id)) ? (
               <LuzDoItem key={item.id} item={item} largura={L} altura={A} />
             ) : null,
           )}
@@ -1797,6 +1956,7 @@ function ItemNoQuarto({
   largura,
   altura,
   aoTocar,
+  acesa,
 }: {
   item: ItemDoQuarto;
   novo: boolean;
@@ -1804,8 +1964,27 @@ function ItemNoQuarto({
   largura: number;
   altura: number;
   aoTocar: (id: IdDoItem) => void;
+  /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
+  acesa?: boolean;
 }) {
   const reduzido = useMovimentoReduzido();
+  /* O que acende: a arte acesa entra por cima da apagada, num esmaecer curto. */
+  const luzAcesa = useRef(new Animated.Value(acesa ? 1 : 0)).current;
+  useEffect(() => {
+    if (acesa == null) return;
+    if (reduzido) {
+      luzAcesa.setValue(acesa ? 1 : 0);
+      return;
+    }
+    const a = Animated.timing(luzAcesa, {
+      toValue: acesa ? 1 : 0,
+      duration: 260,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [acesa, reduzido, luzAcesa]);
   const v = useRef(new Animated.Value(novo && !reduzido ? 0 : 1)).current;
   useEffect(() => {
     if (!novo || reduzido) return;
@@ -1816,7 +1995,8 @@ function ItemNoQuarto({
   const naParede = APOIO[item.id] === "parede";
   /* À noite cada item escurece na SUA forma (a mesma arte, tingida, por
      cima), e menos quanto mais luz ele tem: a luminária quase nada. */
-  const escuro = noite ? 0.34 * (1 - 0.78 * (item.luz?.potencia ?? 0)) : 0;
+  const potencia = item.acende && !acesa ? 0 : (item.luz?.potencia ?? 0);
+  const escuro = noite ? 0.34 * (1 - 0.78 * potencia) : 0;
   return (
     <Animated.View
       style={{
@@ -1850,13 +2030,26 @@ function ItemNoQuarto({
         accessible={false}
       />
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.nome}, ${item.comodo === "cozinha" ? "na cozinha" : "no quarto"}`}
-        accessibilityHint="Mostra na bandeja, para trocar ou tirar"
+        accessibilityRole={acesa == null ? "button" : "switch"}
+        accessibilityState={acesa == null ? undefined : { checked: acesa }}
+        accessibilityLabel={`${item.nome}, ${NO_LUGAR[item.comodo].toLowerCase()}`}
+        accessibilityHint={
+          acesa == null ? "Mostra na bandeja, para trocar ou tirar" : "Toque para acender ou apagar"
+        }
         onPress={() => aoTocar(item.id)}
         style={{ flex: 1 }}
       >
         <Image source={ARTE[item.id]} style={{ flex: 1 }} contentFit="fill" accessible={false} />
+        {ARTE_ACESA[item.id] ? (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: luzAcesa }]}>
+            <Image
+              source={ARTE_ACESA[item.id]}
+              style={{ flex: 1 }}
+              contentFit="fill"
+              accessible={false}
+            />
+          </Animated.View>
+        ) : null}
         {escuro ? (
           <Image
             source={ARTE[item.id]}
@@ -2381,6 +2574,11 @@ const ABAS: Record<Comodo, readonly { id: Aba; nome: string; arte: number }[]> =
     ...CATEGORIAS.quarto.map((c) => ({ id: c.id, nome: c.nome, arte: ARTE[c.icone] })),
     { id: "ar", nome: "No ar", arte: ARTE_DO_AR.bolhas },
   ],
+  banho: [
+    { id: "comodo", nome: "Cômodo", arte: AMOSTRA.parede.b },
+    ...CATEGORIAS.banho.map((c) => ({ id: c.id, nome: c.nome, arte: ARTE[c.icone] })),
+    { id: "ar", nome: "No ar", arte: ARTE_DO_AR.bolhas },
+  ],
   cozinha: [
     ...CATEGORIAS.cozinha.map((c) => ({ id: c.id, nome: c.nome, arte: ARTE[c.icone] })),
     { id: "ar", nome: "No ar", arte: ARTE_DO_AR.bolhas },
@@ -2512,6 +2710,7 @@ function Bandeja({
   lendo,
   aoTocar,
   aoTocarNoAr,
+  aoEscolherAcabamento,
 }: {
   comodo: Comodo;
   categoria: Aba;
@@ -2520,7 +2719,37 @@ function Bandeja({
   lendo: boolean;
   aoTocar: (item: ItemDoQuarto, s: Situacao) => void;
   aoTocarNoAr: (a: IdDoAr, s: Situacao) => void;
+  aoEscolherAcabamento: (a: Acabamento, opcao: OpcaoDeAcabamento) => void;
 }) {
+  /* A aba "Cômodo" do banho: a parede, o chão e a janela, dois de cada. */
+  if (categoria === "comodo")
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{
+          gap: espaco.sm,
+          paddingHorizontal: espaco.sm,
+          paddingVertical: 10,
+        }}
+      >
+        {ACABAMENTOS.flatMap((a) =>
+          (["a", "b"] as const).map((opcao) => (
+            <CartaoDoItem
+              key={`${a.id}-${opcao}`}
+              nome={`${a.nome}: ${a.opcoes[opcao]}`}
+              arte={AMOSTRA[a.id][opcao]}
+              daLojinha={false}
+              noLugar={a.nome}
+              escolha={a.opcoes[opcao]}
+              situacao={{ tipo: "livre" }}
+              posto={acabamentoDe(quarto, a.id) === opcao}
+              aoTocar={() => aoEscolherAcabamento(a.id, opcao)}
+            />
+          )),
+        )}
+      </ScrollView>
+    );
   if (categoria === "ar")
     return (
       <ScrollView
@@ -2569,7 +2798,7 @@ function Bandeja({
             nome={item.nome}
             arte={ARTE[item.id]}
             daLojinha={!!item.lojinha}
-            noLugar={comodo === "cozinha" ? "Na cozinha" : "No quarto"}
+            noLugar={NO_LUGAR[comodo]}
             situacao={lendo && item.lojinha ? null : s}
             posto={quarto.postos.includes(item.id)}
             aoTocar={() => aoTocar(item, s)}
@@ -2588,9 +2817,15 @@ function CartaoDoItem({
   situacao: s,
   posto,
   aoTocar,
+  escolha,
 }: {
   nome: string;
   arte: number;
+  /**
+   * Uma ESCOLHA da aba "Cômodo" (o chão, a parede, a janela): o cartão diz o
+   * nome dela sempre, e não "Grátis", e tocar escolhe (não tira).
+   */
+  escolha?: string;
   /** É da lojinha (o que ela tem diz "Seu"; o presente, "Grátis"). */
   daLojinha: boolean;
   /** O que o cartão diz quando está em uso ("No quarto", "No ar"). */
@@ -2602,19 +2837,21 @@ function CartaoDoItem({
 }) {
   const fechado = s?.tipo === "comprar" || s?.tipo === "missao" || s?.tipo === "em-breve";
   const rotulo =
-    s === null
-      ? ""
-      : s.tipo === "comprar"
-        ? `${s.preco}`
-        : s.tipo === "em-breve"
-          ? "Em breve"
-          : s.tipo === "missao"
-            ? "Missão"
-            : posto
-              ? noLugar
-              : daLojinha
-                ? "Seu"
-                : "Grátis";
+    escolha != null
+      ? escolha
+      : s === null
+        ? ""
+        : s.tipo === "comprar"
+          ? `${s.preco}`
+          : s.tipo === "em-breve"
+            ? "Em breve"
+            : s.tipo === "missao"
+              ? "Missão"
+              : posto
+                ? noLugar
+                : daLojinha
+                  ? "Seu"
+                  : "Grátis";
   return (
     <Pressable
       accessibilityRole="button"
@@ -2626,7 +2863,9 @@ function CartaoDoItem({
             ? `${nome}, ${s.quando.toLowerCase()} na lojinha`
             : s?.tipo === "missao"
               ? `${nome}, presente da missão ${s.missao.texto}`
-              : `${nome}${posto ? `, ${noLugar.toLowerCase()}. Toque para tirar` : ". Toque para pôr"}`
+              : escolha != null
+                ? `${nome}${posto ? ", escolhido" : ". Toque para escolher"}`
+                : `${nome}${posto ? `, ${noLugar.toLowerCase()}. Toque para tirar` : ". Toque para pôr"}`
       }
       disabled={s === null}
       onPress={aoTocar}

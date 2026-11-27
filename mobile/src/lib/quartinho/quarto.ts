@@ -34,11 +34,12 @@ import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { quandoAbre, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 import { AR_DO_QUARTO, type IdDoAr } from "./migracao";
 
-export type Comodo = "quarto" | "cozinha";
+export type Comodo = "quarto" | "banho" | "cozinha";
 
 /** Os cômodos, na ordem em que se arrastam: o quarto primeiro, a cozinha à direita. */
 export const COMODOS: readonly { id: Comodo; nome: string }[] = [
   { id: "quarto", nome: "Quarto" },
+  { id: "banho", nome: "Banho" },
   { id: "cozinha", nome: "Cozinha" },
 ];
 
@@ -49,9 +50,27 @@ export type Categoria =
   | "tapetes"
   | "plantas"
   | "utensilios"
-  | "luzes";
+  | "luzes"
+  | "banho";
 
 export type IdDoItem =
+  /* O BANHO DO BEBÊ (27/11/2026). */
+  | "banheira-classica"
+  | "banheirinha"
+  | "chuveiro"
+  | "trocador"
+  | "toalheiro"
+  | "espelho"
+  | "tapete-nuvem"
+  | "tapete-listrado"
+  | "patinho"
+  | "polvinho"
+  | "arandela"
+  /* O lote piloto da arte de qualidade (27/11/2026): um modelo de berço, de
+     pelúcia e uma luminária que acende. */
+  | "moises"
+  | "elefante"
+  | "abajur-cogumelo"
   /* As LUZES desenhadas por código (26/11/2026). */
   | "varal"
   | "neon-lua"
@@ -101,7 +120,8 @@ export type IdDaMissao =
   | "tapete"
   | "mobile"
   | "bancada"
-  | "verde";
+  | "verde"
+  | "banho";
 
 /**
  * Onde o item fica, em FRAÇÕES da arte do cômodo dele (1536 × 2752): `x` é o
@@ -181,6 +201,19 @@ export type ItemDoQuarto = {
    * (`scripts/gerar-luzes.mjs`). O `lugar` dele é a caixa do desenho.
    */
   desenhado?: true;
+  /**
+   * A VAGA (27/11/2026, o dono: "vários tipos de berço [...] os tipos de
+   * ursinho [...] um ursinho, um elefante"): itens com a mesma vaga são
+   * MODELOS do mesmo lugar — o berço e o moisés, o ursinho e o elefante.
+   * Pôr um tira o outro (`alternar`).
+   */
+  vaga?: string;
+  /**
+   * Acende e apaga com um toque, com a arte ACESA pintada à parte
+   * (`<id>-aceso.webp`, a mesma imagem editada: sai alinhada). A luz que ela
+   * joga no cômodo continua sendo a ficha `luz`.
+   */
+  acende?: true;
 };
 
 /*
@@ -195,6 +228,13 @@ const Q = "quarto" as const;
  * 0,80; a geladeira na direita, de pé no chão.
  */
 const C = "cozinha" as const;
+/*
+ * O BANHO, a câmera do quarto, com o fundo mais raso (27/11/2026): a parede do
+ * fundo de x 0,19 a 0,81 e de y 0,27 ao chão em 0,632; o friso dos azulejos em
+ * 0,49; a janela no meio (a de varão de 0,30 a 0,70, a em arco de 0,31 a
+ * 0,69, de 0,29 a 0,55). Os lugares foram compostos com as duas janelas.
+ */
+const B = "banho" as const;
 
 export const ITENS: readonly ItemDoQuarto[] = [
   /* ── O quarto ── A parede do fundo. */
@@ -248,6 +288,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.44, base: 0.575, largura: 0.3, camada: 3 },
     luz: null,
     lojinha: "objeto-berco",
+    vaga: "berco",
   },
   {
     id: "comoda",
@@ -331,6 +372,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     proporcao: 409 / 347,
     lugar: { x: 0.38, base: 0.67, largura: 0.085, camada: 6 },
     luz: null,
+    vaga: "pelucia",
   },
   {
     id: "cavalinho",
@@ -521,6 +563,159 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.18, base: 0.665, largura: 0.15, camada: 5 },
     luz: null,
   },
+  /* ── O BANHO DO BEBÊ (27/11/2026): arte do Higgsfield, item a item, com o
+     banho e um item do quarto como referência. ── */
+  {
+    id: "banheira-classica",
+    nome: "Banheira clássica",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 350 / 640,
+    /* Encostada na parede do fundo, debaixo da janela. */
+    lugar: { x: 0.5, base: 0.645, largura: 0.4, camada: 2 },
+    luz: null,
+    vaga: "banheira",
+  },
+  {
+    id: "banheirinha",
+    nome: "Banheirinha",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 613 / 640,
+    lugar: { x: 0.5, base: 0.65, largura: 0.25, camada: 2 },
+    luz: null,
+    vaga: "banheira",
+    missao: "banho",
+  },
+  {
+    id: "chuveiro",
+    nome: "Chuveiro",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 640 / 276,
+    /* No canto do fundo, à esquerda da janela. */
+    lugar: { x: 0.24, base: 0.64, largura: 0.13, camada: 1 },
+    luz: null,
+  },
+  {
+    id: "trocador",
+    nome: "Trocador",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 640 / 596,
+    /* Na frente, à direita. */
+    lugar: { x: 0.8, base: 0.7, largura: 0.21, camada: 5 },
+    luz: null,
+  },
+  {
+    id: "toalheiro",
+    nome: "Toalheiro",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 640 / 315,
+    /* Na frente, à esquerda. */
+    lugar: { x: 0.165, base: 0.7, largura: 0.1, camada: 5 },
+    luz: null,
+  },
+  {
+    id: "espelho",
+    nome: "Espelho",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 640 / 507,
+    /* Na parede do fundo, à direita da janela, acima dos azulejos. */
+    lugar: { x: 0.755, base: 0.475, largura: 0.085, camada: 1 },
+    luz: null,
+    lojinha: "objeto-espelho",
+  },
+  {
+    id: "arandela",
+    nome: "Arandela",
+    comodo: B,
+    categoria: "luzes",
+    proporcao: 640 / 361,
+    /* Acima do espelho. */
+    lugar: { x: 0.755, base: 0.398, largura: 0.042, camada: 1 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffc48a", de: [0.5, 0.3] },
+    acende: true,
+  },
+  {
+    id: "tapete-nuvem",
+    nome: "Tapete de nuvem",
+    comodo: B,
+    categoria: "tapetes",
+    proporcao: 271 / 640,
+    lugar: { x: 0.5, base: 0.7, largura: 0.36, camada: 3, achatar: 0.7 },
+    luz: null,
+    vaga: "tapete-banho",
+  },
+  {
+    id: "tapete-listrado",
+    nome: "Tapete listrado",
+    comodo: B,
+    categoria: "tapetes",
+    proporcao: 200 / 640,
+    lugar: { x: 0.5, base: 0.7, largura: 0.36, camada: 3, achatar: 0.8 },
+    luz: null,
+    vaga: "tapete-banho",
+  },
+  {
+    id: "patinho",
+    nome: "Patinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 640 / 518,
+    lugar: { x: 0.36, base: 0.693, largura: 0.055, camada: 6 },
+    luz: null,
+    lojinha: "agua-patinho",
+  },
+  {
+    id: "polvinho",
+    nome: "Polvinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 590 / 640,
+    lugar: { x: 0.63, base: 0.695, largura: 0.065, camada: 6 },
+    luz: null,
+    lojinha: "agua-polvo",
+  },
+  /* ── O LOTE PILOTO (27/11/2026): arte do Higgsfield gerada item a item, em
+     2K, com o quarto e um item atual como referência de estilo, e preparada
+     por `scripts/preparar-item.mjs`. Cada um é um MODELO de uma vaga. */
+  {
+    id: "moises",
+    nome: "Moisés",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 640 / 603,
+    /* No lugar do berço, menor (é a cesta do recém-nascido). */
+    lugar: { x: 0.44, base: 0.575, largura: 0.2, camada: 3 },
+    luz: null,
+    vaga: "berco",
+  },
+  {
+    id: "elefante",
+    nome: "Elefante",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 607 / 640,
+    /* No lugar do ursinho, um pouco maior (é a pelúcia grande). */
+    lugar: { x: 0.37, base: 0.672, largura: 0.11, camada: 6 },
+    luz: null,
+    vaga: "pelucia",
+  },
+  {
+    id: "abajur-cogumelo",
+    nome: "Abajur de cogumelo",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 640 / 536,
+    /* Em cima da cômoda, no lugar do projetor (sem a cômoda, não entra). */
+    lugar: { x: 0.664, base: 0.462, largura: 0.056, camada: 4 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffb48a", de: [0.5, 0.4] },
+    vaga: "comoda-topo",
+    acende: true,
+  },
   /* ── As LUZES, desenhadas por código (26/11/2026). Presentes da Bolha:
      a lojinha mora no servidor do site, que não muda, e não tem estes
      itens. Cada uma acende e apaga com um toque. */
@@ -556,6 +751,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.665, base: 0.463, largura: 0.042, camada: 4 },
     luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#b9a8ff", de: [0.5, 0.3] },
     desenhado: true,
+    vaga: "comoda-topo",
   },
   {
     id: "pisca-pisca",
@@ -620,6 +816,13 @@ export const CATEGORIAS: Readonly<
     { id: "tapetes", nome: "Tapetes", icone: "tapete-xadrez" },
     { id: "luzes", nome: "Luzes", icone: "pisca-pisca" },
   ],
+  banho: [
+    { id: "banho", nome: "Banho", icone: "banheira-classica" },
+    { id: "decoracao", nome: "Decoração", icone: "espelho" },
+    { id: "brinquedos", nome: "Brinquedos", icone: "patinho" },
+    { id: "tapetes", nome: "Tapetes", icone: "tapete-nuvem" },
+    { id: "luzes", nome: "Luzes", icone: "arandela" },
+  ],
 };
 
 /** Os itens de um cômodo, na ordem do catálogo. */
@@ -650,6 +853,12 @@ export const MISSOES: readonly Missao[] = [
     texto: "Ponha uma planta na cozinha",
     precisa: [["planta-grande", "planta-pendurada"]],
   },
+  /* A do banho (27/11/2026): a banheira e o toalheiro dão a banheirinha. */
+  {
+    id: "banho",
+    texto: "Prepare o banho do bebê",
+    precisa: [["banheira-classica"], ["toalheiro"]],
+  },
 ];
 
 /** Os presentes de saída: o quarto já abre com eles à mão. */
@@ -676,7 +885,41 @@ export type Quartinho = {
   memorias: Memoria[];
   /** O AR do quarto (as pétalas, as bolhinhas caindo): um de cada vez, ou nenhum. */
   ar?: IdDoAr | null;
+  /** O chão, a parede e a janela do banho (o que não está aqui é o "a"). */
+  acabamentos?: Acabamentos;
 };
+
+/**
+ * OS ACABAMENTOS DO BANHO (27/11/2026, o dono: "a pessoa vai poder mudar o
+ * chão, vai poder mudar a cor da parede [...] mudar a janela"). Dois de cada,
+ * de graça: é ela arrumando o banho, não uma compra. As pinturas saem de
+ * `scripts/preparar-banho.mjs` (a parede e a janela são combinações pintadas
+ * inteiras; o chão b é uma camada por cima).
+ */
+export type Acabamento = "chao" | "parede" | "janela";
+export type OpcaoDeAcabamento = "a" | "b";
+export type Acabamentos = Partial<Record<Acabamento, OpcaoDeAcabamento>>;
+export const ACABAMENTOS: readonly {
+  id: Acabamento;
+  nome: string;
+  opcoes: Readonly<Record<OpcaoDeAcabamento, string>>;
+}[] = [
+  { id: "parede", nome: "Parede", opcoes: { a: "Menta", b: "Rosa" } },
+  { id: "chao", nome: "Chão", opcoes: { a: "Xadrez", b: "Hexágonos" } },
+  { id: "janela", nome: "Janela", opcoes: { a: "Cortinas", b: "Em arco" } },
+];
+export const acabamentoDe = (q: Quartinho | null, a: Acabamento): OpcaoDeAcabamento =>
+  q?.acabamentos?.[a] === "b" ? "b" : "a";
+export function escolherAcabamento(
+  q: Quartinho,
+  a: Acabamento,
+  opcao: OpcaoDeAcabamento,
+): Quartinho {
+  const acabamentos: Acabamentos = { ...q.acabamentos };
+  if (opcao === "a") delete acabamentos[a];
+  else acabamentos[a] = opcao;
+  return { ...q, acabamentos };
+}
 
 /** O quarto da primeira vez: a cômoda e a prateleira, para não abrir vazio. */
 export const QUARTO_INICIAL: Quartinho = {
@@ -694,7 +937,13 @@ const ehDia = (d: unknown): d is string => typeof d === "string" && /^\d{4}-\d{2
 export function lerQuartinho(v: unknown): Quartinho {
   if (!v || typeof v !== "object")
     return { ...QUARTO_INICIAL, postos: [...QUARTO_INICIAL.postos], memorias: [] };
-  const o = v as { postos?: unknown; missoes?: unknown; memorias?: unknown; ar?: unknown };
+  const o = v as {
+    postos?: unknown;
+    missoes?: unknown;
+    memorias?: unknown;
+    ar?: unknown;
+    acabamentos?: unknown;
+  };
   const postos = Array.isArray(o.postos) ? [...new Set(o.postos.filter(ehItem))] : [];
   const missoes: Quartinho["missoes"] = {};
   if (o.missoes && typeof o.missoes === "object")
@@ -710,12 +959,17 @@ export function lerQuartinho(v: unknown): Quartinho {
         memorias.push({ dia: x.dia, postos: [...new Set(x.postos.filter(ehItem))] });
     }
   const ar = typeof o.ar === "string" && o.ar in AR_DO_QUARTO ? (o.ar as IdDoAr) : null;
+  const acabamentos: Acabamentos = {};
+  if (o.acabamentos && typeof o.acabamentos === "object")
+    for (const a of ACABAMENTOS)
+      if ((o.acabamentos as Record<string, unknown>)[a.id] === "b") acabamentos[a.id] = "b";
   return {
     v: 1,
     postos,
     missoes,
     memorias: memorias.slice(-MAXIMO_DE_MEMORIAS),
     ...(ar ? { ar } : {}),
+    ...(Object.keys(acabamentos).length ? { acabamentos } : {}),
   };
 }
 
@@ -845,11 +1099,20 @@ export function contaDaCompra(
 export const PRECISA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
   mobile: "berco",
   projetor: "comoda",
+  "abajur-cogumelo": "comoda",
 };
 
 export function alternar(q: Quartinho, id: IdDoItem): Quartinho {
   const tem = q.postos.includes(id);
   let postos = tem ? q.postos.filter((p) => p !== id) : [...q.postos, id];
+  /* Pôr um modelo tira o outro da mesma vaga (e o que dependia dele). */
+  if (!tem) {
+    const vaga = ITEM_POR_ID[id].vaga;
+    const saem = vaga ? postos.filter((p) => p !== id && ITEM_POR_ID[p].vaga === vaga) : [];
+    if (saem.length && faltaOApoio({ ...q, postos: postos.filter((p) => !saem.includes(p)) }, id))
+      return q;
+    postos = postos.filter((p) => !saem.includes(p) && !saem.includes(PRECISA_DE[p]!));
+  }
   /* Sem o apoio, o que fica em cima dele não tem onde ficar: sai junto. */
   if (tem) postos = postos.filter((p) => PRECISA_DE[p] !== id);
   if (!tem && faltaOApoio(q, id)) return q;
@@ -946,6 +1209,20 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   bule: "movel",
   /* As luzes: o varal, o neon e o pisca-pisca na parede; o projetor na
      cômoda, a fita embaixo do tampo; os pendentes no teto (sem sombra). */
+  moises: "chao",
+  elefante: "chao",
+  "banheira-classica": "chao",
+  banheirinha: "chao",
+  chuveiro: "chao",
+  trocador: "chao",
+  toalheiro: "chao",
+  espelho: "parede",
+  arandela: "parede",
+  "tapete-nuvem": "tapete",
+  "tapete-listrado": "tapete",
+  patinho: "chao",
+  polvinho: "chao",
+  "abajur-cogumelo": "movel",
   varal: "parede",
   "neon-lua": "parede",
   projetor: "movel",
@@ -969,6 +1246,15 @@ export function decorarAoAcaso(
   const daqui = livres.filter((id) => ITEM_POR_ID[id].comodo === comodo);
   let escolhidos = daqui.filter(() => sorteio() < 0.7);
   if (escolhidos.length < Math.min(3, daqui.length)) escolhidos = [...daqui];
+  /* Um modelo por vaga (o primeiro sorteado fica). */
+  const vagas = new Set<string>();
+  escolhidos = escolhidos.filter((p) => {
+    const vaga = ITEM_POR_ID[p].vaga;
+    if (!vaga) return true;
+    if (vagas.has(vaga)) return false;
+    vagas.add(vaga);
+    return true;
+  });
   escolhidos = escolhidos.filter((p) => {
     const apoio = PRECISA_DE[p];
     return !apoio || escolhidos.includes(apoio);

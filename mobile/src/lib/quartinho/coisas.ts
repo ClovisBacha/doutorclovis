@@ -198,6 +198,31 @@ export const COISAS: readonly Coisa[] = [
     },
     toque: [0.088, 0.25, 0.25, 0.5],
   },
+  /* ── O banho (27/11/2026): as duas luzes de cada lado, como no quarto. ── */
+  {
+    id: "luz-esquerda",
+    comodo: "banho",
+    tipo: "luz",
+    nome: "as luzes do teto da esquerda",
+    pontos: [
+      { x: 0.301, y: 0.232, rx: 0.0244, ry: 0.0056, chao: [0.33, 0.66] },
+      { x: 0.222, y: 0.1, rx: 0.0367, ry: 0.0087, chao: [0.25, 0.86] },
+    ],
+    teto: "#e7dbd9",
+    toque: [0.245, 0.2, 0.36, 0.265],
+  },
+  {
+    id: "luz-direita",
+    comodo: "banho",
+    tipo: "luz",
+    nome: "as luzes do teto da direita",
+    pontos: [
+      { x: 0.703, y: 0.232, rx: 0.0244, ry: 0.0056, chao: [0.67, 0.66] },
+      { x: 0.781, y: 0.1, rx: 0.0367, ry: 0.0087, chao: [0.75, 0.86] },
+    ],
+    teto: "#e7dbd9",
+    toque: [0.645, 0.2, 0.76, 0.265],
+  },
   /* ── A cozinha ── */
   {
     id: "luz-esquerda",
@@ -305,7 +330,9 @@ export type EstadoDasCoisas = readonly string[];
  * lista das coisas.
  */
 export const chaveDaLuzApagada = (id: IdDoItem) => `apagada:${id}`;
-export const LUZES_DA_BANDEJA: readonly ItemDoQuarto[] = ITENS.filter((i) => i.desenhado);
+export const LUZES_DA_BANDEJA: readonly ItemDoQuarto[] = ITENS.filter(
+  (i) => i.desenhado || i.acende,
+);
 
 const CHAVES = new Set([
   ...COISAS.map(chaveDaCoisa),
@@ -352,6 +379,8 @@ const ACESA: Partial<Record<IdDoItem, readonly [string, string]>> = {
   "pisca-pisca": ["Pisca-pisca aceso!", "Pisca-pisca apagado."],
   "fita-led": ["Bancada iluminada!", "Fita apagada."],
   pendentes: ["Pendentes acesos!", "Pendentes apagados."],
+  "abajur-cogumelo": ["Abajur aceso!", "Abajur apagado."],
+  arandela: ["Arandela acesa!", "Arandela apagada."],
 };
 export function falaDaLuzDaBandeja(id: IdDoItem, acesa: boolean): string {
   const f = ACESA[id];

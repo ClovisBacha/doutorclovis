@@ -307,6 +307,23 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   por cima a lente desligada na cor do teto (o dono, 26/11: "parecem estar
   acesas já antes de ligar"). No quarto, cada toque acende o par do lado (o
   ponto do fundo e o da frente, que fica sob o alto da tela).
+- ⚠️ **O BANHO DO BEBÊ E OS MODELOS (27/11/2026, arte do Higgsfield)**: o
+  dono aprovou o piloto ("a qualidade está aprovada") e pediu "pelo menos uns
+  2 itens de cada elemento" e o banho em que "a pessoa vai poder mudar o
+  chão, a cor da parede [...] a janela". A receita da arte de qualidade:
+  cada item gerado SOZINHO, em 2K, com o cômodo e um item atual de
+  referência (`gpt_image_2_6`, fundo transparente), e preparado por
+  `scripts/preparar-item.mjs` (recorta, reduz, imprime a `proporcao`); o que
+  acende tem a arte acesa feita EDITANDO a apagada (`<id>-aceso.webp`, mesma
+  caixa) e `acende: true`. Itens com a mesma `vaga` são MODELOS do mesmo
+  lugar (o berço e o moisés, o ursinho e o elefante, as banheiras, os
+  tapetes de banho): pôr um tira o outro. O banho (`comodo: "banho"`, entre o
+  quarto e a cozinha) troca de parede e de janela por PINTURAS inteiras
+  (`banho-<parede>-<janela>-<dia|noite>.webp`; a janela em arco é menor que a
+  de varão) e de chão por uma CAMADA recortada (`banho-chao-b-*`), todas de
+  `scripts/preparar-banho.mjs`; a escolha é de graça, na aba "Cômodo", e
+  mora em `acabamentos` no quarto guardado. A cozinha ficou como terceiro
+  cômodo até o dono decidir (sete itens da lojinha moram nela).
 - **As LUZES da bandeja (26/11/2026, sem crédito)**: a aba "Luzes" de cada
   cômodo tem três itens DESENHADOS POR CÓDIGO (`desenhado: true`; o quarto:
   varal de luzinhas, neon de lua, projetor de estrelas; a cozinha:

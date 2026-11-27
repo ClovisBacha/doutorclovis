@@ -29,11 +29,13 @@ const codigo = (...p: string[]) => semComentarios(readFileSync(join(RAIZ, ...p),
 
 describe("as coisas do quartinho", () => {
   test("as duas luzes do teto e a cortina em cada cômodo; a geladeira e o forno na cozinha", () => {
-    const tipos = (c: "quarto" | "cozinha") =>
+    const tipos = (c: "quarto" | "banho" | "cozinha") =>
       coisasDoComodo(c)
         .map((x) => `${x.tipo}:${x.id}`)
         .sort();
     expect(tipos("quarto")).toEqual(["cortina:cortina", "luz:luz-direita", "luz:luz-esquerda"]);
+    /* O banho (27/11/2026): só as luzes (a janela muda, e a cortina não é a mesma). */
+    expect(tipos("banho")).toEqual(["luz:luz-direita", "luz:luz-esquerda"]);
     expect(tipos("cozinha")).toEqual([
       "cortina:cortina",
       "luz:luz-direita",
@@ -91,7 +93,8 @@ describe("as coisas do quartinho", () => {
       LUZES_DA_BANDEJA.filter((i) => i.comodo === c)
         .map((i) => i.id)
         .sort();
-    expect(porComodo("quarto")).toEqual(["neon-lua", "projetor", "varal"]);
+    expect(porComodo("quarto")).toEqual(["abajur-cogumelo", "neon-lua", "projetor", "varal"]);
+    expect(porComodo("banho")).toEqual(["arandela"]);
     expect(porComodo("cozinha")).toEqual(["fita-led", "pendentes", "pisca-pisca"]);
     for (const i of LUZES_DA_BANDEJA) {
       expect(i.categoria).toBe("luzes");
@@ -99,6 +102,8 @@ describe("as coisas do quartinho", () => {
       expect(i.lojinha).toBeUndefined();
       /* A ficha de luz vem da régua, como a de todo item. */
       expect(i.luz).not.toBeNull();
+      /* O desenhado tem o toque medido; o pintado é tocado na própria arte. */
+      if (!i.desenhado) continue;
       const t = TOQUE_DA_LUZ[i.id]!;
       expect(t).toBeDefined();
       expect(t[0] >= 0.085 && t[2] <= 0.915 && t[0] < t[2] && t[1] < t[3]).toBe(true);
