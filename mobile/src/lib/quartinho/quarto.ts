@@ -57,7 +57,6 @@ export type IdDoItem =
   /* O BANHO DO BEBÊ (27/11/2026). */
   | "banheira-classica"
   | "banheirinha"
-  | "chuveiro"
   | "trocador"
   | "toalheiro"
   | "espelho"
@@ -572,7 +571,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     categoria: "banho",
     proporcao: 350 / 640,
     /* Encostada na parede do fundo, debaixo da janela. */
-    lugar: { x: 0.5, base: 0.645, largura: 0.4, camada: 2 },
+    lugar: { x: 0.5, base: 0.645, largura: 0.36, camada: 2 },
     luz: null,
     vaga: "banheira",
   },
@@ -582,29 +581,20 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "banho",
     proporcao: 613 / 640,
-    lugar: { x: 0.5, base: 0.65, largura: 0.25, camada: 2 },
+    lugar: { x: 0.5, base: 0.65, largura: 0.24, camada: 2 },
     luz: null,
     vaga: "banheira",
     missao: "banho",
   },
-  {
-    id: "chuveiro",
-    nome: "Chuveiro",
-    comodo: B,
-    categoria: "banho",
-    proporcao: 640 / 276,
-    /* No canto do fundo, à esquerda da janela. */
-    lugar: { x: 0.24, base: 0.64, largura: 0.13, camada: 1 },
-    luz: null,
-  },
+
   {
     id: "trocador",
     nome: "Trocador",
     comodo: B,
     categoria: "banho",
     proporcao: 640 / 596,
-    /* Na frente, à direita. */
-    lugar: { x: 0.8, base: 0.7, largura: 0.21, camada: 5 },
+    /* No canto do fundo, à direita, encostado na parede (embaixo do espelho). */
+    lugar: { x: 0.735, base: 0.638, largura: 0.15, camada: 2 },
     luz: null,
   },
   {
@@ -613,8 +603,8 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "banho",
     proporcao: 640 / 315,
-    /* Na frente, à esquerda. */
-    lugar: { x: 0.165, base: 0.7, largura: 0.1, camada: 5 },
+    /* No canto do fundo, à esquerda, encostado na parede. */
+    lugar: { x: 0.255, base: 0.638, largura: 0.075, camada: 2 },
     luz: null,
   },
   {
@@ -645,7 +635,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "tapetes",
     proporcao: 271 / 640,
-    lugar: { x: 0.5, base: 0.7, largura: 0.36, camada: 3, achatar: 0.7 },
+    lugar: { x: 0.5, base: 0.7, largura: 0.34, camada: 3, achatar: 0.7 },
     luz: null,
     vaga: "tapete-banho",
   },
@@ -655,7 +645,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "tapetes",
     proporcao: 200 / 640,
-    lugar: { x: 0.5, base: 0.7, largura: 0.36, camada: 3, achatar: 0.8 },
+    lugar: { x: 0.5, base: 0.7, largura: 0.34, camada: 3, achatar: 0.8 },
     luz: null,
     vaga: "tapete-banho",
   },
@@ -665,7 +655,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 640 / 518,
-    lugar: { x: 0.36, base: 0.693, largura: 0.055, camada: 6 },
+    lugar: { x: 0.37, base: 0.69, largura: 0.055, camada: 6 },
     luz: null,
     lojinha: "agua-patinho",
   },
@@ -675,7 +665,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 590 / 640,
-    lugar: { x: 0.63, base: 0.695, largura: 0.065, camada: 6 },
+    lugar: { x: 0.64, base: 0.695, largura: 0.065, camada: 6 },
     luz: null,
     lojinha: "agua-polvo",
   },
@@ -887,7 +877,12 @@ export type Quartinho = {
   ar?: IdDoAr | null;
   /** O chão, a parede e a janela do banho (o que não está aqui é o "a"). */
   acabamentos?: Acabamentos;
+  /** Onde ela pôs cada item que MOVEU (o que não está aqui fica no lugar dele). */
+  lugares?: Lugares;
 };
+
+export type Posicao = { x: number; base: number };
+export type Lugares = Partial<Record<IdDoItem, Posicao>>;
 
 /**
  * OS ACABAMENTOS DO BANHO (27/11/2026, o dono: "a pessoa vai poder mudar o
@@ -943,6 +938,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     memorias?: unknown;
     ar?: unknown;
     acabamentos?: unknown;
+    lugares?: unknown;
   };
   const postos = Array.isArray(o.postos) ? [...new Set(o.postos.filter(ehItem))] : [];
   const missoes: Quartinho["missoes"] = {};
@@ -959,6 +955,21 @@ export function lerQuartinho(v: unknown): Quartinho {
         memorias.push({ dia: x.dia, postos: [...new Set(x.postos.filter(ehItem))] });
     }
   const ar = typeof o.ar === "string" && o.ar in AR_DO_QUARTO ? (o.ar as IdDoAr) : null;
+  const lugares: Lugares = {};
+  if (o.lugares && typeof o.lugares === "object")
+    for (const [id, p] of Object.entries(o.lugares as Record<string, unknown>)) {
+      const pos = p as { x?: unknown; base?: unknown };
+      if (
+        ehItem(id) &&
+        typeof pos?.x === "number" &&
+        typeof pos.base === "number" &&
+        Number.isFinite(pos.x) &&
+        Number.isFinite(pos.base)
+      ) {
+        const certo = limitarLugar(ITEM_POR_ID[id], pos.x, pos.base);
+        if (certo) lugares[id] = certo;
+      }
+    }
   const acabamentos: Acabamentos = {};
   if (o.acabamentos && typeof o.acabamentos === "object")
     for (const a of ACABAMENTOS)
@@ -970,6 +981,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     memorias: memorias.slice(-MAXIMO_DE_MEMORIAS),
     ...(ar ? { ar } : {}),
     ...(Object.keys(acabamentos).length ? { acabamentos } : {}),
+    ...(Object.keys(lugares).length ? { lugares } : {}),
   };
 }
 
@@ -1213,7 +1225,6 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   elefante: "chao",
   "banheira-classica": "chao",
   banheirinha: "chao",
-  chuveiro: "chao",
   trocador: "chao",
   toalheiro: "chao",
   espelho: "parede",
@@ -1263,11 +1274,186 @@ export function decorarAoAcaso(
   return { ...q, postos: [...doOutro, ...escolhidos] };
 }
 
-/** Os itens na ordem de desenho: a parede atrás, os brinquedos na frente. */
-export function emOrdemDeDesenho(postos: readonly IdDoItem[]): ItemDoQuarto[] {
+/**
+ * MOVER OS ITENS (27/11/2026, o dono: "adicionar uma função de mover os itens
+ * [...] seria muito legal"). Ela segura o item e arrasta. O lugar novo
+ * respeita o cômodo pintado, medido em cada pintura:
+ * - o que fica NO CHÃO (e o tapete) anda pelo chão, da linha do fundo até a
+ *   frente (0,70), e cresce ao vir para a frente (a perspectiva da pintura,
+ *   amaciada: `escalaNaProfundidade`);
+ * - o que fica NA PAREDE anda pela parede do fundo, sem mudar de tamanho;
+ * - o que fica EM CIMA de outro item (o móbile no berço, o coelhinho e o
+ *   abajur na cômoda) não se move sozinho: vai junto com o móvel;
+ * - o que fica numa superfície PINTADA (a bancada, o peitoril, o fogão da
+ *   cozinha) só anda de lado, nela;
+ * - as luzes desenhadas por código ficam onde estão (o desenho é do cômodo).
+ */
+type Geometria = {
+  /** Onde o chão encontra a parede do fundo. */
+  fundo: number;
+  /** Onde as linhas do chão se encontram (a perspectiva). */
+  horizonte: number;
+  /** A parede do fundo: de x0 a x1, do alto (`topo`) até onde a parede acaba (`chao`). */
+  parede: { x0: number; x1: number; topo: number; chao: number };
+  /** Onde a linha do chão de cada lado chega à beirada da pintura (x 0 e x 1). */
+  beirada: readonly [number, number];
+  /** As superfícies pintadas: o que fica nelas só anda de lado. */
+  superficies: readonly { base: number; x0: number; x1: number }[];
+};
+export const GEOMETRIA: Readonly<Record<Comodo, Geometria>> = {
+  quarto: {
+    fundo: 0.545,
+    horizonte: 0.475,
+    parede: { x0: 0.244, x1: 0.804, topo: 0.27, chao: 0.53 },
+    beirada: [0.598, 0.6],
+    superficies: [],
+  },
+  banho: {
+    fundo: 0.632,
+    horizonte: 0.464,
+    parede: { x0: 0.19, x1: 0.81, topo: 0.27, chao: 0.6 },
+    beirada: [0.735, 0.735],
+    superficies: [],
+  },
+  cozinha: {
+    fundo: 0.6,
+    horizonte: 0.42,
+    parede: { x0: 0.15, x1: 0.83, topo: 0.3, chao: 0.5 },
+    beirada: [0.655, 0.75],
+    superficies: [
+      { base: 0.4725, x0: 0.39, x1: 0.61 },
+      { base: 0.508, x0: 0.13, x1: 0.7 },
+      { base: 0.513, x0: 0.71, x1: 0.79 },
+    ],
+  },
+};
+
+/** O que fica em cima de outro item: vai junto com ele. */
+export const EM_CIMA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
+  mobile: "berco",
+  coelhinho: "comoda",
+  projetor: "comoda",
+  "abajur-cogumelo": "comoda",
+};
+
+/** A altura de um item, em frações da pintura (que tem 1536 × 2752). */
+const LARGURA_POR_ALTURA = 1536 / 2752;
+const alturaDe = (item: ItemDoQuarto, largura = item.lugar.largura) =>
+  largura * item.proporcao * (item.lugar.achatar ?? 1) * LARGURA_POR_ALTURA;
+
+const pisa = (item: ItemDoQuarto) => APOIO[item.id] === "chao" || APOIO[item.id] === "tapete";
+const superficieDe = (item: ItemDoQuarto) =>
+  GEOMETRIA[item.comodo].superficies.find((f) => Math.abs(f.base - item.lugar.base) < 0.004);
+
+/**
+ * Quanto um item do chão cresce (ou encolhe) indo de `de` para `para`: a
+ * perspectiva da pintura, amaciada (a 60%) e entre 0,65 e 1,5 — os itens
+ * foram desenhados a olho, e a perspectiva inteira os deixaria minúsculos ao
+ * fundo.
+ */
+export function escalaNaProfundidade(comodo: Comodo, de: number, para: number): number {
+  const h = GEOMETRIA[comodo].horizonte;
+  const r = (para - h) / Math.max(0.01, de - h);
+  return Math.max(0.65, Math.min(1.5, 1 + 0.6 * (r - 1)));
+}
+
+export function podeMover(item: ItemDoQuarto): boolean {
+  if (item.desenhado || EM_CIMA_DE[item.id]) return false;
+  if (APOIO[item.id] === "movel") return !!superficieDe(item);
+  return true;
+}
+
+const entre = (v: number, a: number, b: number) =>
+  a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
+const arredondar = (v: number) => Math.round(v * 10000) / 10000;
+
+/** O lugar que cabe, mais perto de onde ela soltou (ou `null`, se o item não se move). */
+export function limitarLugar(item: ItemDoQuarto, x: number, base: number): Posicao | null {
+  if (!podeMover(item)) return null;
+  const g = GEOMETRIA[item.comodo];
+  const apoio = APOIO[item.id];
+  if (apoio === "parede") {
+    const w = item.lugar.largura;
+    return {
+      x: arredondar(entre(x, g.parede.x0 + w / 2, g.parede.x1 - w / 2)),
+      base: arredondar(entre(base, g.parede.topo + alturaDe(item) + 0.005, g.parede.chao)),
+    };
+  }
+  if (apoio === "movel") {
+    const f = superficieDe(item)!;
+    const w = item.lugar.largura;
+    return { x: arredondar(entre(x, f.x0 + w / 2, f.x1 - w / 2)), base: item.lugar.base };
+  }
+  /* No chão: da linha do fundo até a frente; de lado, dentro do chão daquela
+     profundidade (ele se abre para a frente) e da parte que a tela mostra. */
+  const b = entre(base, g.fundo + 0.008, 0.7);
+  const w = item.lugar.largura * escalaNaProfundidade(item.comodo, item.lugar.base, b);
+  const abre = (lado: 0 | 1) =>
+    Math.min(1, Math.max(0, (b - g.fundo) / (g.beirada[lado] - g.fundo)));
+  const xl = g.parede.x0 * (1 - abre(0));
+  const xr = 1 - (1 - g.parede.x1) * (1 - abre(1));
+  return {
+    x: arredondar(
+      entre(x, Math.max(0.085 + w / 2, xl + w * 0.35), Math.min(0.915 - w / 2, xr - w * 0.35)),
+    ),
+    base: arredondar(b),
+  };
+}
+
+/** O lugar em que o item está AGORA: o dele, o que ela escolheu, ou o do móvel embaixo dele. */
+export function lugarNoQuarto(item: ItemDoQuarto, lugares: Lugares | undefined): Lugar {
+  const host = EM_CIMA_DE[item.id];
+  if (host) {
+    const H = ITEM_POR_ID[host];
+    const h = lugarNoQuarto(H, lugares);
+    if (h === H.lugar) return item.lugar;
+    const s = h.largura / H.lugar.largura;
+    return {
+      ...item.lugar,
+      x: h.x + (item.lugar.x - H.lugar.x) * s,
+      base: h.base - (H.lugar.base - item.lugar.base) * s,
+      largura: item.lugar.largura * s,
+    };
+  }
+  const p = lugares?.[item.id];
+  if (!p) return item.lugar;
+  const s = pisa(item) ? escalaNaProfundidade(item.comodo, item.lugar.base, p.base) : 1;
+  return { ...item.lugar, x: p.x, base: p.base, largura: item.lugar.largura * s };
+}
+
+/** Move um item para perto de (x, base), no que couber (o que não se move fica igual). */
+export function moverItem(q: Quartinho, id: IdDoItem, x: number, base: number): Quartinho {
+  const p = limitarLugar(ITEM_POR_ID[id], x, base);
+  if (!p) return q;
+  return { ...q, lugares: { ...q.lugares, [id]: p } };
+}
+
+/**
+ * Os itens na ordem de desenho, cada um no lugar em que está: a parede atrás,
+ * depois os tapetes, depois o que pisa no chão do fundo para a frente (o que
+ * está em cima de um móvel vem logo depois dele).
+ */
+export function emOrdemDeDesenho(postos: readonly IdDoItem[], lugares?: Lugares): ItemDoQuarto[] {
+  const grupo = (i: ItemDoQuarto) =>
+    APOIO[i.id] === "parede" ? 0 : APOIO[i.id] === "tapete" ? 1 : 2;
+  const chave = (i: ItemDoQuarto): number => {
+    const host = EM_CIMA_DE[i.id];
+    if (host && postos.includes(host)) return chave(comLugar(ITEM_POR_ID[host])) + 0.0001;
+    return i.lugar.base;
+  };
+  const comLugar = (i: ItemDoQuarto): ItemDoQuarto => {
+    const l = lugarNoQuarto(i, lugares);
+    return l === i.lugar ? i : { ...i, lugar: l };
+  };
   return postos
-    .map((id) => ITEM_POR_ID[id])
-    .sort((a, b) => a.lugar.camada - b.lugar.camada || a.lugar.base - b.lugar.base);
+    .map((id) => comLugar(ITEM_POR_ID[id]))
+    .sort(
+      (a, b) =>
+        grupo(a) - grupo(b) ||
+        (grupo(a) === 2 ? chave(a) - chave(b) : 0) ||
+        a.lugar.camada - b.lugar.camada ||
+        a.lugar.base - b.lugar.base,
+    );
 }
 
 /** É noite no quarto (as mesmas horas do céu da noite do app). */

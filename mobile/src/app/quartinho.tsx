@@ -11,10 +11,20 @@ import Gift from "lucide-react-native/icons/gift";
 import Heart from "lucide-react-native/icons/heart";
 import Lock from "lucide-react-native/icons/lock";
 import Undo2 from "lucide-react-native/icons/undo-2";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Animated,
   Easing,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -75,6 +85,13 @@ import {
   guardarMemoria,
   ACABAMENTOS,
   acabamentoDe,
+  EM_CIMA_DE,
+  escalaNaProfundidade,
+  GEOMETRIA,
+  lugarNoQuarto,
+  moverItem,
+  podeMover,
+  type Lugares,
   escolherAcabamento,
   ITEM_POR_ID,
   itensDoComodo,
@@ -172,7 +189,6 @@ const ARTE: Record<IdDoItem, number> = {
   /* O banho do bebê (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
   "banheira-classica": require("../../assets/quartinho/banheira-classica.webp"),
   banheirinha: require("../../assets/quartinho/banheirinha.webp"),
-  chuveiro: require("../../assets/quartinho/chuveiro.webp"),
   trocador: require("../../assets/quartinho/trocador.webp"),
   toalheiro: require("../../assets/quartinho/toalheiro.webp"),
   espelho: require("../../assets/quartinho/espelho.webp"),
@@ -345,6 +361,7 @@ const OURO = "#f5c451";
 const SOMBRA_DA_NOITE = "#1c1466";
 
 const FALAS_AO_POR = ["Ficou lindo!", "Que fofura!", "Combinou demais!", "Amei esse cantinho!"];
+const FALAS_AO_MOVER = ["Ficou ótimo aí!", "Bem melhor!", "Gostei desse lugar!", "Que arrumação!"];
 
 const hojeDaTela = () => ymdLocal();
 const comodoDaBancada = (): Comodo => {
@@ -377,6 +394,12 @@ function quartoDaBancada(q: Quartinho): Quartinho {
   const ar = parametroDaBancada("ar") ?? "";
   /* `&acabamentos=chao,parede,janela`: os que estão no "b". */
   let comAcabamentos = q;
+  /* `&lugares=poltrona:0.3:0.69,berco:0.5:0.6`: itens já movidos. */
+  for (const l of (parametroDaBancada("lugares") ?? "").split(",")) {
+    const [id, x, base] = l.split(":");
+    if (id && id in ITEM_POR_ID)
+      comAcabamentos = moverItem(comAcabamentos, id as IdDoItem, Number(x), Number(base));
+  }
   for (const a of (parametroDaBancada("acabamentos") ?? "").split(","))
     if (ACABAMENTOS.some((x) => x.id === a.trim()))
       comAcabamentos = escolherAcabamento(comAcabamentos, a.trim() as Acabamento, "b");
@@ -441,7 +464,10 @@ function Quartinho() {
      a parede. Na bancada, `&missao=1` o abre. */
   const [missaoAberta, setMissaoAberta] = useState(() => parametroDaBancada("missao") === "1");
   /* O que o "Desfazer" devolve: os quartos de antes, do mais velho ao mais novo. */
-  const [antes, setAntes] = useState<IdDoItem[][]>([]);
+  const [antes, setAntes] = useState<Pick<Quartinho, "postos" | "lugares">[]>([]);
+  const dicaDeMover = useRef(false);
+  /* Um item sendo arrastado: o cômodo não troca de página enquanto isso. */
+  const [arrastando, setArrastando] = useState(false);
   const falas = useRef(0);
   /* O quarto limpo: a bandeja escondida (na bancada, `&limpo=1`). */
   const [limpo, setLimpo] = useState(() => parametroDaBancada("limpo") === "1");
@@ -560,7 +586,7 @@ function Quartinho() {
          lembrança do dia é a última arrumação dele. */
       const { quarto: cumprido, cumprida: m } = cumprirSePronta(proximo, hoje);
       const q = guardarMemoria(cumprido, hoje);
-      setAntes((h) => [...h.slice(-19), de.postos]);
+      setAntes((h) => [...h.slice(-19), { postos: de.postos, lugares: de.lugares }]);
       setQuarto(q);
       guardar(q);
       if (m) {
@@ -626,7 +652,10 @@ function Quartinho() {
         setFala(
           tinha
             ? "Tirei. Quer pôr outra coisa?"
-            : FALAS_AO_POR[falas.current++ % FALAS_AO_POR.length]!,
+            : /* A primeira vez que ela põe algo podendo mover: o jeito de mover. */
+              !dicaDeMover.current && podeMover(item)
+              ? ((dicaDeMover.current = true), "Segure e arraste para mudar de lugar!")
+              : FALAS_AO_POR[falas.current++ % FALAS_AO_POR.length]!,
         );
       }
     },
@@ -744,9 +773,9 @@ function Quartinho() {
 
   const desfazer = useCallback(() => {
     if (!quarto || !antes.length) return;
-    const postos = antes[antes.length - 1]!;
+    const { postos, lugares } = antes[antes.length - 1]!;
     setAntes((h) => h.slice(0, -1));
-    const q = guardarMemoria({ ...quarto, postos }, hoje);
+    const q = guardarMemoria({ ...quarto, postos, lugares }, hoje);
     setQuarto(q);
     guardar(q);
     setNovo(null);
@@ -845,6 +874,33 @@ function Quartinho() {
     [sumir],
   );
 
+  /**
+   * MOVER (27/11/2026): ela soltou o item `dx`, `dy` (frações da pintura) longe
+   * de onde estava. Devolve se o lugar mudou (a cena desfaz o arrasto quando
+   * não mudou).
+   */
+  const aoMover = useCallback(
+    (id: IdDoItem, dx: number, dy: number): boolean => {
+      if (!quarto) return false;
+      const l = lugarNoQuarto(ITEM_POR_ID[id], quarto.lugares);
+      const q = moverItem(quarto, id, l.x + dx, l.base + dy);
+      const p = q.lugares?.[id];
+      if (
+        q === quarto ||
+        !p ||
+        (p.x === quarto.lugares?.[id]?.x && p.base === quarto.lugares?.[id]?.base)
+      )
+        return false;
+      setAntes((h) => [...h.slice(-19), { postos: quarto.postos, lugares: quarto.lugares }]);
+      setQuarto(q);
+      guardar(q);
+      setPose("feliz");
+      setFala(FALAS_AO_MOVER[falas.current++ % FALAS_AO_MOVER.length]!);
+      return true;
+    },
+    [quarto, guardar],
+  );
+
   /* Estável: a Cena é `memo`, e uma seta nova a cada fala a redesenhava inteira. */
   const aoTocarNoQuarto = useCallback(
     (id: IdDoItem) => setCategoria(ITEM_POR_ID[id].categoria),
@@ -861,6 +917,7 @@ function Quartinho() {
         ref={paginas}
         horizontal
         pagingEnabled
+        scrollEnabled={!arrastando}
         bounces={false}
         showsHorizontalScrollIndicator={false}
         contentOffset={{ x: COMODOS.findIndex((c) => c.id === comodoDaBancada()) * L, y: 0 }}
@@ -932,6 +989,9 @@ function Quartinho() {
                 semJanela={cortinaFechada(coisas, c.id)}
                 coisas={coisas}
                 aoTocarNaLuz={aoTocarNaLuz}
+                lugares={quarto?.lugares}
+                aoMover={aoMover}
+                aoArrastar={setArrastando}
               />
               <LuzesDasCoisas
                 comodo={c.id}
@@ -1539,6 +1599,9 @@ const Cena = memo(function Cena({
   semJanela,
   coisas,
   aoTocarNaLuz,
+  lugares,
+  aoMover,
+  aoArrastar,
 }: {
   comodo: Comodo;
   /** O que está NESTE cômodo. */
@@ -1559,8 +1622,49 @@ const Cena = memo(function Cena({
   /** As coisas tocadas (as luzes da bandeja que ela apagou moram aqui). */
   coisas: EstadoDasCoisas;
   aoTocarNaLuz: (id: IdDoItem) => void;
+  /** Onde ela pôs o que moveu. */
+  lugares: Lugares | undefined;
+  /** Ela soltou um item longe de onde estava (frações da pintura): o lugar mudou? */
+  aoMover: (id: IdDoItem, dx: number, dy: number) => boolean;
+  /** Começou (ou acabou) um arrasto: o cômodo não troca de página enquanto isso. */
+  aoArrastar: (ativo: boolean) => void;
 }) {
-  const itens = emOrdemDeDesenho(postos);
+  const itens = emOrdemDeDesenho(postos, lugares);
+  /* O ARRASTO: um item de cada vez. O que está em cima dele vai junto. */
+  const [arrastado, setArrastado] = useState<IdDoItem | null>(null);
+  const pan = useRef(new Animated.ValueXY()).current;
+  const soltando = useRef(false);
+  const comecar = useCallback(
+    (id: IdDoItem) => {
+      pan.setValue({ x: 0, y: 0 });
+      setArrastado(id);
+      aoArrastar(true);
+      toque();
+    },
+    [pan, aoArrastar],
+  );
+  const soltar = useCallback(
+    (id: IdDoItem, dx: number, dy: number) => {
+      const mudou = aoMover(id, dx / L, dy / A);
+      aoArrastar(false);
+      if (mudou) {
+        /* O lugar novo chega no próximo desenho: o arrasto zera junto com ele
+           (o `useLayoutEffect` abaixo), sem o item piscar no lugar velho. */
+        soltando.current = true;
+        return;
+      }
+      Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 20 }).start(
+        () => setArrastado(null),
+      );
+    },
+    [aoMover, aoArrastar, pan, L, A],
+  );
+  useLayoutEffect(() => {
+    if (!soltando.current) return;
+    soltando.current = false;
+    pan.setValue({ x: 0, y: 0 });
+    setArrastado(null);
+  }, [lugares, pan]);
   const luz = LUZ[comodo];
   const feixe =
     !semJanela && luz.janela && luz.mancha ? { janela: luz.janela, chao: luz.mancha } : null;
@@ -1571,7 +1675,9 @@ const Cena = memo(function Cena({
 
       {/* As sombras de contato: é o que põe cada coisa NO chão. */}
       {itens
-        .filter((i) => APOIO[i.id] === "chao")
+        .filter(
+          (i) => APOIO[i.id] === "chao" && i.id !== arrastado && EM_CIMA_DE[i.id] !== arrastado,
+        )
         .map((item) => (
           <SombraNoChao key={item.id} item={item} noite={noite} largura={L} altura={A} />
         ))}
@@ -1598,6 +1704,12 @@ const Cena = memo(function Cena({
             altura={A}
             aoTocar={item.acende ? aoTocarNaLuz : aoTocar}
             acesa={item.acende ? luzDaBandejaAcesa(coisas, item.id) : undefined}
+            arrasto={
+              arrastado && (item.id === arrastado || EM_CIMA_DE[item.id] === arrastado) ? pan : null
+            }
+            levantado={item.id === arrastado}
+            aoComecarArrasto={comecar}
+            aoSoltar={soltar}
           />
         ),
       )}
@@ -1640,7 +1752,11 @@ const Cena = memo(function Cena({
               (`luz`, na `REGUA_DA_LUZ`): o abajur ilumina o quarto, o móbile
               que brilha no escuro só acende de leve. */}
           {itens.map((item) =>
-            item.luz && !item.desenhado && (!item.acende || luzDaBandejaAcesa(coisas, item.id)) ? (
+            item.luz &&
+            !item.desenhado &&
+            item.id !== arrastado &&
+            EM_CIMA_DE[item.id] !== arrastado &&
+            (!item.acende || luzDaBandejaAcesa(coisas, item.id)) ? (
               <LuzDoItem key={item.id} item={item} largura={L} altura={A} />
             ) : null,
           )}
@@ -1957,6 +2073,10 @@ function ItemNoQuarto({
   altura,
   aoTocar,
   acesa,
+  arrasto,
+  levantado,
+  aoComecarArrasto,
+  aoSoltar,
 }: {
   item: ItemDoQuarto;
   novo: boolean;
@@ -1966,8 +2086,109 @@ function ItemNoQuarto({
   aoTocar: (id: IdDoItem) => void;
   /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
   acesa?: boolean;
+  /** O arrasto em curso, se é este item (ou o móvel embaixo dele) que está andando. */
+  arrasto: Animated.ValueXY | null;
+  /** É este que ela está segurando (vem por cima de tudo, um pouco maior). */
+  levantado: boolean;
+  aoComecarArrasto: (id: IdDoItem) => void;
+  aoSoltar: (id: IdDoItem, dx: number, dy: number) => void;
 }) {
   const reduzido = useMovimentoReduzido();
+  const movel = podeMover(item);
+  /**
+   * O TOQUE E O ARRASTO (27/11/2026). Um toque rápido mostra o item na
+   * bandeja (ou acende o que acende); SEGURAR um instante levanta o item, e aí
+   * ele anda com o dedo. Arrastar sem segurar é trocar de cômodo: o pager
+   * fica com o gesto.
+   */
+  const gesto = useMemo(() => {
+    let espera: ReturnType<typeof setTimeout> | null = null;
+    let modo: "nada" | "esperando" | "arrastando" = "nada";
+    const parar = () => {
+      if (espera) clearTimeout(espera);
+      espera = null;
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => modo !== "arrastando",
+      onPanResponderGrant: () => {
+        modo = "esperando";
+        if (movel)
+          espera = setTimeout(() => {
+            modo = "arrastando";
+            aoComecarArrasto(item.id);
+          }, 280);
+      },
+      onPanResponderMove: (_, g) => {
+        if (modo === "arrastando") {
+          arrastoAtual.current?.setValue({ x: g.dx, y: g.dy });
+          return;
+        }
+        if (modo === "esperando" && (Math.abs(g.dx) > 10 || Math.abs(g.dy) > 10)) {
+          parar();
+          modo = "nada";
+        }
+      },
+      onPanResponderRelease: (_, g) => {
+        parar();
+        if (modo === "arrastando") aoSoltar(item.id, g.dx, g.dy);
+        else if (modo === "esperando") aoTocar(item.id);
+        modo = "nada";
+      },
+      onPanResponderTerminate: () => {
+        parar();
+        if (modo === "arrastando") aoSoltar(item.id, 0, 0);
+        modo = "nada";
+      },
+    });
+  }, [movel, item.id, aoTocar, aoComecarArrasto, aoSoltar]);
+  const arrastoAtual = useRef<Animated.ValueXY | null>(null);
+  arrastoAtual.current = arrasto;
+  /* Enquanto anda: o deslocamento (preso ao que o cômodo deixa, para o item
+     não sair voando), e o tamanho da profundidade, no chão. */
+  const andando = useMemo(() => {
+    if (!arrasto) return null;
+    const g = GEOMETRIA[item.comodo];
+    const apoio = APOIO[item.id];
+    const { x, base } = item.lugar;
+    const [b0, b1] =
+      apoio === "parede"
+        ? [g.parede.topo + 0.05, g.parede.chao]
+        : apoio === "movel"
+          ? [base, base]
+          : [g.fundo + 0.008, 0.7];
+    const dy0 = Math.min(0, (b0 - base) * altura);
+    const dy1 = Math.max(0, (b1 - base) * altura);
+    const translateX = arrasto.x.interpolate({
+      inputRange: [(0.085 - x) * largura, (0.915 - x) * largura],
+      outputRange: [(0.085 - x) * largura, (0.915 - x) * largura],
+      extrapolate: "clamp",
+    });
+    const translateY =
+      dy0 === dy1
+        ? 0
+        : arrasto.y.interpolate({
+            inputRange: [dy0, dy1],
+            outputRange: [dy0, dy1],
+            extrapolate: "clamp",
+          });
+    const pisa = apoio === "chao" || apoio === "tapete";
+    const origem = ITEM_POR_ID[item.id].lugar;
+    const agora = item.lugar.largura / origem.largura;
+    const scale =
+      pisa && levantado && dy0 !== dy1
+        ? arrasto.y.interpolate({
+            inputRange: [dy0, 0, dy1],
+            outputRange: [
+              escalaNaProfundidade(item.comodo, origem.base, base + dy0 / altura) / agora,
+              1,
+              escalaNaProfundidade(item.comodo, origem.base, base + dy1 / altura) / agora,
+            ],
+            extrapolate: "clamp",
+          })
+        : 1;
+    return { translateX, translateY, scale };
+  }, [arrasto, item, levantado, largura, altura]);
   /* O que acende: a arte acesa entra por cima da apagada, num esmaecer curto. */
   const luzAcesa = useRef(new Animated.Value(acesa ? 1 : 0)).current;
   useEffect(() => {
@@ -2003,7 +2224,19 @@ function ItemNoQuarto({
         position: "absolute",
         ...caixa,
         opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+        zIndex: levantado ? 50 : undefined,
+        /* O que cresce com a profundidade cresce a partir do pé. */
+        transformOrigin: "bottom",
         transform: [
+          ...(andando
+            ? [
+                { translateX: andando.translateX },
+                { translateY: andando.translateY },
+                { scale: andando.scale },
+                /* Segurado, ele "levanta" um pouco. */
+                { scale: levantado ? 1.06 : 1 },
+              ]
+            : []),
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
           { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) },
         ],
@@ -2029,14 +2262,36 @@ function ItemNoQuarto({
         contentFit="fill"
         accessible={false}
       />
-      <Pressable
+      <View
+        {...gesto.panHandlers}
+        accessible
         accessibilityRole={acesa == null ? "button" : "switch"}
         accessibilityState={acesa == null ? undefined : { checked: acesa }}
         accessibilityLabel={`${item.nome}, ${NO_LUGAR[item.comodo].toLowerCase()}`}
         accessibilityHint={
           acesa == null ? "Mostra na bandeja, para trocar ou tirar" : "Toque para acender ou apagar"
         }
-        onPress={() => aoTocar(item.id)}
+        /* Quem não arrasta (o leitor de tela) move pelas ações. */
+        accessibilityActions={[
+          { name: "activate" },
+          ...(movel
+            ? [
+                { name: "esquerda", label: "Mover para a esquerda" },
+                { name: "direita", label: "Mover para a direita" },
+                { name: "fundo", label: "Mover para o fundo" },
+                { name: "frente", label: "Mover para a frente" },
+              ]
+            : []),
+        ]}
+        onAccessibilityAction={(e) => {
+          const passo = 0.04;
+          const n = e.nativeEvent.actionName;
+          if (n === "activate") aoTocar(item.id);
+          else if (n === "esquerda") aoSoltar(item.id, -passo * largura, 0);
+          else if (n === "direita") aoSoltar(item.id, passo * largura, 0);
+          else if (n === "fundo") aoSoltar(item.id, 0, -passo * altura * 0.5);
+          else if (n === "frente") aoSoltar(item.id, 0, passo * altura * 0.5);
+        }}
         style={{ flex: 1 }}
       >
         <Image source={ARTE[item.id]} style={{ flex: 1 }} contentFit="fill" accessible={false} />
@@ -2059,7 +2314,7 @@ function ItemNoQuarto({
             accessible={false}
           />
         ) : null}
-      </Pressable>
+      </View>
     </Animated.View>
   );
 }

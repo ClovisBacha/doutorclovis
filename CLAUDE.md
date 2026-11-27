@@ -324,6 +324,20 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   `scripts/preparar-banho.mjs`; a escolha é de graça, na aba "Cômodo", e
   mora em `acabamentos` no quarto guardado. A cozinha ficou como terceiro
   cômodo até o dono decidir (sete itens da lojinha moram nela).
+- ⚠️ **OS ITENS SE MOVEM (pedido do dono, 27/11/2026)**: "adicionar uma
+  função de mover os itens". Segurar um instante (280 ms) levanta o item, e
+  ele anda com o dedo; um toque rápido continua abrindo a bandeja; arrastar
+  sem segurar troca de cômodo (o pager para durante o arrasto). As regras
+  moram em `quarto.ts` (`GEOMETRIA` de cada cômodo, medida na pintura;
+  `limitarLugar`, `moverItem`, `lugarNoQuarto`): no chão o item anda da linha
+  do fundo até 0,70 e cresce indo para a frente (`escalaNaProfundidade`,
+  amaciada); na parede, anda pela parede do fundo; numa superfície pintada
+  (a bancada, o peitoril, o fogão), só de lado; o que está em cima de um
+  móvel (`EM_CIMA_DE`) vai junto com ele; as luzes desenhadas ficam. O lugar
+  escolhido mora em `lugares` no quarto guardado; o "Desfazer" volta o lugar
+  também; o leitor de tela move pelas ações ("Mover para a esquerda"…).
+  ⚠️ O chuveiro saiu do banho (o dono: "um chuveiro ali no chão, sem nenhum
+  sentido"), e os itens do banho foram espalhados ao fundo.
 - **As LUZES da bandeja (26/11/2026, sem crédito)**: a aba "Luzes" de cada
   cômodo tem três itens DESENHADOS POR CÓDIGO (`desenhado: true`; o quarto:
   varal de luzinhas, neon de lua, projetor de estrelas; a cozinha:

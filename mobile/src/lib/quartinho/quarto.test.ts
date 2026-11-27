@@ -7,6 +7,11 @@ import {
   ACABAMENTOS,
   acabamentoDe,
   alternar,
+  escalaNaProfundidade,
+  GEOMETRIA,
+  lugarNoQuarto,
+  moverItem,
+  podeMover,
   APOIO,
   escolherAcabamento,
   CATEGORIAS,
@@ -205,6 +210,83 @@ describe("o quartinho: o banho e os acabamentos (27/11/2026)", () => {
     expect(alternar(quarto(["tapete-nuvem"]), "tapete-listrado").postos).toEqual([
       "tapete-listrado",
     ]);
+  });
+});
+
+describe("o quartinho: mover os itens (27/11/2026)", () => {
+  const I = (id: Parameters<typeof lugarNoQuarto>[0]["id"]) => ITENS.find((i) => i.id === id)!;
+
+  test("no chão: anda da linha do fundo até a frente, e cresce indo para a frente", () => {
+    const q = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.99);
+    expect(q.lugares?.poltrona?.base).toBe(0.7);
+    const fundo = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.1);
+    expect(fundo.lugares?.poltrona?.base).toBeCloseTo(GEOMETRIA.quarto.fundo + 0.008, 4);
+    const frente = lugarNoQuarto(I("poltrona"), q.lugares).largura;
+    const atras = lugarNoQuarto(I("poltrona"), fundo.lugares).largura;
+    expect(frente).toBeGreaterThan(I("poltrona").lugar.largura);
+    expect(atras).toBeLessThan(I("poltrona").lugar.largura);
+    /* Nunca além do amaciado da perspectiva. */
+    expect(escalaNaProfundidade("quarto", 0.545, 0.7)).toBeLessThanOrEqual(1.5);
+    expect(escalaNaProfundidade("quarto", 0.7, 0.553)).toBeGreaterThanOrEqual(0.65);
+    /* E dentro da parte que a tela mostra. */
+    const longe = moverItem(quarto([]), "poltrona", 0.01, 0.65).lugares!.poltrona!;
+    expect(
+      longe.x - lugarNoQuarto(I("poltrona"), { poltrona: longe }).largura / 2,
+    ).toBeGreaterThanOrEqual(0.085 - 1e-9);
+  });
+
+  test("na parede: anda pela parede do fundo, sem mudar de tamanho", () => {
+    const q = moverItem(quarto([]), "quadro-urso", 0.99, 0.99);
+    const p = q.lugares!["quadro-urso"]!;
+    expect(p.x).toBeLessThanOrEqual(GEOMETRIA.quarto.parede.x1);
+    expect(p.base).toBeLessThanOrEqual(GEOMETRIA.quarto.parede.chao);
+    expect(lugarNoQuarto(I("quadro-urso"), q.lugares).largura).toBe(I("quadro-urso").lugar.largura);
+  });
+
+  test("o que está em cima de um móvel vai junto com ele, e não anda sozinho", () => {
+    expect(podeMover(I("coelhinho"))).toBe(false);
+    expect(moverItem(quarto([]), "coelhinho", 0.3, 0.5).lugares).toBeUndefined();
+    const q = moverItem(quarto(["comoda", "coelhinho"]), "comoda", 0.4, 0.6);
+    const comoda = lugarNoQuarto(I("comoda"), q.lugares);
+    const coelho = lugarNoQuarto(I("coelhinho"), q.lugares);
+    /* O coelhinho continua no mesmo ponto da cômoda (em escala). */
+    const s = comoda.largura / I("comoda").lugar.largura;
+    expect(coelho.x).toBeCloseTo(comoda.x + (I("coelhinho").lugar.x - I("comoda").lugar.x) * s, 6);
+    expect(coelho.largura).toBeCloseTo(I("coelhinho").lugar.largura * s, 6);
+    /* E é desenhado logo depois dela. */
+    const ordem = emOrdemDeDesenho(["coelhinho", "comoda", "ursinho"], q.lugares).map((i) => i.id);
+    expect(ordem.indexOf("coelhinho")).toBe(ordem.indexOf("comoda") + 1);
+  });
+
+  test("na bancada da cozinha só anda de lado; as luzes desenhadas não se movem", () => {
+    const q = moverItem(quarto([]), "cafeteira", 0.5, 0.9);
+    expect(q.lugares?.cafeteira?.base).toBe(I("cafeteira").lugar.base);
+    expect(podeMover(I("varal"))).toBe(false);
+    expect(moverItem(quarto([]), "varal", 0.5, 0.5).lugares).toBeUndefined();
+  });
+
+  test("o que ela moveu é guardado e lido de volta (e o que não cabe volta para dentro)", () => {
+    const lido = lerQuartinho({
+      postos: ["poltrona"],
+      lugares: { poltrona: { x: 0.4, base: 2 }, sumido: { x: 0.5, base: 0.6 }, berco: "x" },
+    });
+    expect(lido.lugares).toEqual({ poltrona: { x: 0.4, base: 0.7 } });
+    expect(lerQuartinho({ postos: [] }).lugares).toBeUndefined();
+  });
+
+  test("puxado para a frente, o item passa a ser desenhado na frente do que ficou atrás", () => {
+    const q = moverItem(quarto(["berco", "ursinho"]), "berco", 0.44, 0.69);
+    const ordem = emOrdemDeDesenho(["berco", "ursinho"], q.lugares).map((i) => i.id);
+    expect(ordem).toEqual(["ursinho", "berco"]);
+  });
+
+  test("a tela: segurar e arrastar, sem o cômodo trocar de página, e as ações do leitor de tela", () => {
+    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    expect(tela).toMatch(/scrollEnabled=\{!arrastando\}/);
+    expect(tela).toMatch(/PanResponder\.create\(/);
+    expect(tela).toMatch(/onPanResponderTerminationRequest: \(\) => modo !== "arrastando"/);
+    expect(tela).toMatch(/label: "Mover para a esquerda"/);
+    expect(tela).toMatch(/emOrdemDeDesenho\(postos, lugares\)/);
   });
 });
 
