@@ -362,7 +362,7 @@ export function luzesAcesas(estado: EstadoDasCoisas, comodo: Comodo): number {
 export const TOQUE_DA_LUZ: Partial<Record<IdDoItem, readonly [number, number, number, number]>> = {
   varal: [0.26, 0.265, 0.79, 0.33],
   "neon-lua": [0.825, 0.305, 0.9, 0.405],
-  projetor: [0.64, 0.425, 0.69, 0.468],
+  projetor: [0.633, 0.443, 0.677, 0.484],
   "pisca-pisca": [0.33, 0.328, 0.67, 0.372],
   "fita-led": [0.12, 0.505, 0.7, 0.53],
   pendentes: [0.385, 0.17, 0.615, 0.27],

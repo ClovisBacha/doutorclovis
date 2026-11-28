@@ -388,9 +388,10 @@ function Projetor({
   L: number;
   A: number;
 }) {
-  const cx = 0.665 * L;
-  const base = 0.463 * A;
-  const r = 0.019 * L;
+  /* Na cômoda (o mesmo lugar do item na ficha, `projetor` em quarto.ts). */
+  const cx = 0.655 * L;
+  const base = 0.479 * A;
+  const r = 0.0168 * L;
   return (
     <>
       {/* As estrelas no teto: só de noite (de dia o sol as apaga; ficavam
