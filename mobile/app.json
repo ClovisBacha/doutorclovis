@@ -10,7 +10,7 @@
     "backgroundColor": "#2a1f9a",
     "ios": {
       "bundleIdentifier": "br.com.obstetrica.app",
-      "buildNumber": "63",
+      "buildNumber": "64",
       "appleTeamId": "8PL2X9F9PV",
       "supportsTablet": false,
       "usesAppleSignIn": true,
@@ -20,9 +20,9 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pt-BR",
         "CFBundleLocalizations": ["pt-BR"],
-        "NSLocationWhenInUseUsageDescription": "Se você acionar o SOS, sua localização vai junto na mensagem para a pessoa que você escolheu como contato de emergência.",
-        "NSCameraUsageDescription": "Para você tirar foto da sua barriga, do seu bebê ou do seu ultrassom e publicar na Comunidade.",
-        "NSPhotoLibraryUsageDescription": "Para você escolher fotos que já estão no seu celular e publicar na Comunidade.",
+        "NSLocationWhenInUseUsageDescription": "O app só usa a sua localização quando você escolhe enviá-la para alguém.",
+        "NSCameraUsageDescription": "O app só usa a câmera quando você escolhe tirar uma foto.",
+        "NSPhotoLibraryUsageDescription": "Para você escolher uma foto do seu celular, como a do seu perfil.",
         "LSApplicationQueriesSchemes": ["whatsapp"]
       },
       "privacyManifests": {
@@ -78,7 +78,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Se você acionar o SOS, sua localização vai junto na mensagem para a pessoa que você escolheu como contato de emergência.",
+          "locationWhenInUsePermission": "O app só usa a sua localização quando você escolhe enviá-la para alguém.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": "Para os cartões do app acompanharem o movimento do seu celular com um leve efeito 3D."
@@ -87,8 +87,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Para você escolher fotos que já estão no seu celular e publicar na Comunidade.",
-          "cameraPermission": "Para você tirar foto da sua barriga, do seu bebê ou do seu ultrassom e publicar na Comunidade.",
+          "photosPermission": "Para você escolher uma foto do seu celular, como a do seu perfil.",
+          "cameraPermission": "O app só usa a câmera quando você escolhe tirar uma foto.",
           "microphonePermission": false
         }
       ],

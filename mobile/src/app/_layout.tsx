@@ -79,6 +79,7 @@ export default function Raiz() {
               no meio do cadastro continua com o formulário embaixo. */}
           <Stack.Screen name="termos" options={{ presentation: "modal" }} />
           <Stack.Screen name="privacidade" options={{ presentation: "modal" }} />
+          <Stack.Screen name="fontes" options={{ presentation: "modal" }} />
           <Stack.Screen
             name="perfil/editar"
             options={{

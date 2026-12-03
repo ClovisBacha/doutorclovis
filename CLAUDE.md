@@ -336,6 +336,12 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   móvel (`EM_CIMA_DE`) vai junto com ele; as luzes desenhadas ficam. O lugar
   escolhido mora em `lugares` no quarto guardado; o "Desfazer" volta o lugar
   também; o leitor de tela move pelas ações ("Mover para a esquerda"…).
+  ⚠️ **O que ela vê no arrasto é onde ele fica** (02/12/2026, o dono: "eles
+  fogem um pouco da imagem"): cada passo do dedo passa por `limitarLugar`
+  (nunca só ao soltar), com a escala da profundidade; o que fica em pé não
+  passa da linha dos botões (`frente`, medida na tela; o tapete vai até
+  `FRENTE_DO_CHAO`); e o que é desenhado em cima de um móvel (o projetor)
+  segue o lugar dele (`item.lugar`), nunca uma fração escrita à mão.
   ⚠️ O chuveiro saiu do banho (o dono: "um chuveiro ali no chão, sem nenhum
   sentido"), e os itens do banho foram espalhados ao fundo.
 - **As LUZES da bandeja (26/11/2026, sem crédito)**: a aba "Luzes" de cada
@@ -369,6 +375,33 @@ EXPO_PUBLIC_BANCADA_PARAMS="hora=8" npx expo start --clear` (a receita está
 
 `vidro-e-luz.test.ts` cobra tudo isso. Ver o diário, "16/11 — o vidro e a
 luz", "16/11 (noite) — Amanhecer" e os dois "16/11 (madrugada)".
+
+## ⚠️ O QUE A REVISÃO DA APPLE COBRA (pedido do dono, 02/12/2026)
+
+"Precisamos lançar esse aplicativo de uma maneira mais rápida possível." O
+que o build 64 fechou, e não se desfaz:
+
+- **Fontes do conteúdo** (1.4.1): a tela `/fontes` (`lib/fontes.ts`), com a
+  linha "Fontes do conteúdo" no Perfil e no aviso curto (a aula, o bebê, a
+  aba). O texto diz "para ler mais", nunca que o conteúdo SAIU dessas fontes.
+- **Denunciar e bloquear nas Amigas** (1.2): o "•••" do perfil de uma amiga.
+  Denunciar abre o e-mail do suporte (`linkDaDenuncia`); bloquear guarda a
+  lista no aparelho (`dc-amigas-bloqueadas:<uid>`, `lib/jornada/bloqueio.ts`)
+  e sai da amizade, e os pedidos e o selo deixam de contá-la.
+- **Os links dos e-mails** (confirmar a conta, trocar a senha) levam às
+  páginas do app no GitHub Pages (`confirmado.html`, `nova-senha.html`, de
+  `lib/juridico/paginas-da-conta.ts`), nunca ao site. ⚠️ Só funcionam com as
+  duas URLs na lista de Redirect URLs do Supabase (o dono põe); fora dela o
+  Supabase manda ao Site URL, que é o site. ⚠️ E só existem no ar quando o
+  `cp` de `.github/workflows/paginas-juridicas.yml` as copiar: o token desta
+  máquina não tem a permissão `workflow`, e o push dessa linha foi recusado
+  (02/12/2026). Ela espera o dono; o diário, "02/12", tem a linha exata.
+- **Os textos de permissão e o aviso médico** dizem "app de bem-estar", e o
+  Cantinho virou o quartinho nos Termos, na Privacidade e na loja
+  (`VERSAO_DOS_TERMOS` 2026-12-02).
+- **As capturas da loja** (`mobile/loja/capturas-6.9`, fora do git) são oito:
+  as sete de 21/11 refeitas com o app de hoje e o quartinho. A receita está
+  no diário, "02/12".
 
 ## ⚠️ O APP NÃO É CONSELHO MÉDICO (decisão do dono, 21/10/2026)
 

@@ -5,7 +5,16 @@ import Baby from "lucide-react-native/icons/baby";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import {
+  ActionSheetIOS,
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tempoNoApp } from "@/lib/amigas";
 import { useAviso } from "~/componentes/aviso";
@@ -27,6 +36,16 @@ import { Painel } from "~/componentes/painel";
 import { Vidro } from "~/componentes/vidro";
 import { comAlfa } from "~/lib/cor";
 import { primeiroNomeDaAmiga } from "~/lib/jornada/amigas";
+import { CONTATO_EMAIL } from "~/config";
+import { gravarJson, lerJson } from "~/lib/armazem";
+import {
+  bloquear,
+  chaveDasBloqueadas,
+  lerBloqueadas,
+  linkDaDenuncia,
+} from "~/lib/jornada/bloqueio";
+import { abrir } from "~/lib/links";
+import { uidAtual } from "~/servidor/supabase";
 import type { PerfilDeAmiga } from "~/servidor/amigas";
 import {
   ALVO_MINIMO,
@@ -109,6 +128,59 @@ export default function PerfilDaAmigaTela() {
     setTimeout(voltar, 700);
   }
 
+  /* DENUNCIAR E BLOQUEAR (02/12/2026, a diretriz 1.2 da App Store). */
+  function opcoes(a: PerfilDeAmiga) {
+    const acoes = ["Denunciar", "Bloquear", "Sair da amizade"] as const;
+    const escolher = (i: number) => {
+      if (acoes[i] === "Denunciar") denunciar(a);
+      else if (acoes[i] === "Bloquear") pedirBloqueio(a);
+      else if (acoes[i] === "Sair da amizade") pedirSaida(a);
+    };
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: [...acoes, "Cancelar"],
+          destructiveButtonIndex: 1,
+          cancelButtonIndex: acoes.length,
+          title: primeiroNomeDaAmiga(a.nome),
+        },
+        escolher,
+      );
+      return;
+    }
+    Alert.alert(primeiroNomeDaAmiga(a.nome), undefined, [
+      ...acoes.map((t, i) => ({ text: t, onPress: () => escolher(i) })),
+    ]);
+  }
+
+  function denunciar(a: PerfilDeAmiga) {
+    abrir(linkDaDenuncia(CONTATO_EMAIL, a.nome, a.id));
+  }
+
+  function pedirBloqueio(a: PerfilDeAmiga) {
+    const ela = primeiroNomeDaAmiga(a.nome);
+    confirmar({
+      titulo: `Bloquear ${ela}?`,
+      texto:
+        "Ela sai das suas amigas, você some da lista dela, e os pedidos de amizade dela não aparecem mais para você. Ninguém é avisado.",
+      sim: "Bloquear",
+      nao: "Agora não",
+      aoConfirmar: () => void bloquearAmiga(a),
+    });
+  }
+
+  async function bloquearAmiga(a: PerfilDeAmiga) {
+    const uid = await uidAtual();
+    if (uid) {
+      const chave = chaveDasBloqueadas(uid);
+      await gravarJson(chave, bloquear(lerBloqueadas(await lerJson<unknown>(chave, [])), a.id));
+    }
+    const r = await sairDaAmizade(a.id);
+    if (!r.ok) return avisar("Não deu agora. Tente de novo em instantes.");
+    avisar(`${primeiroNomeDaAmiga(a.nome)} foi bloqueada.`);
+    setTimeout(voltar, 700);
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: luz.base }}>
       <FundoDeLuz />
@@ -169,8 +241,8 @@ export default function PerfilDaAmigaTela() {
         </BotaoDeVidro>
         {perfil && !falhou ? (
           <BotaoDeVidro
-            rotulo={`Mais opções. Sair da amizade com ${primeiroNomeDaAmiga(perfil.nome)}`}
-            aoTocar={() => pedirSaida(perfil)}
+            rotulo={`Mais opções: denunciar, bloquear ou sair da amizade com ${primeiroNomeDaAmiga(perfil.nome)}`}
+            aoTocar={() => opcoes(perfil)}
           >
             <Ellipsis size={22} color={cor.texto} strokeWidth={2.4} />
           </BotaoDeVidro>

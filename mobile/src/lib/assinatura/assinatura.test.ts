@@ -145,9 +145,9 @@ describe("ligada, os documentos dizem o que se vende", () => {
   test.skipIf(!ASSINATURA_NO_APP)(
     "ligar a venda muda a versão dos Termos (todas aceitam o texto com o plano completo)",
     () => {
-      /* 2026-11-20 é a versão SEM o plano completo (o texto dele só entra
+      /* 2026-12-02 é a versão SEM o plano completo (o texto dele só entra
          com a chave). Ligou? A versão sobe junto. */
-      expect(VERSAO_DOS_TERMOS > "2026-11-20").toBe(true);
+      expect(VERSAO_DOS_TERMOS > "2026-12-02").toBe(true);
     },
   );
 });

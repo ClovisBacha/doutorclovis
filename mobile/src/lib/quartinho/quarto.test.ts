@@ -13,6 +13,7 @@ import {
   moverItem,
   podeMover,
   APOIO,
+  FRENTE_DO_CHAO,
   escolherAcabamento,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
@@ -278,6 +279,35 @@ describe("o quartinho: mover os itens (27/11/2026)", () => {
     const q = moverItem(quarto(["berco", "ursinho"]), "berco", 0.44, 0.69);
     const ordem = emOrdemDeDesenho(["berco", "ursinho"], q.lugares).map((i) => i.id);
     expect(ordem).toEqual(["ursinho", "berco"]);
+  });
+
+  test("nada em pé passa da frente medida, e o tapete vai até a beirada (02/12/2026)", () => {
+    /* A frente é o alto dos botões, medido na tela: o pé não some atrás deles. */
+    const q = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.99, 0.64);
+    expect(q.lugares?.poltrona?.base).toBe(0.64);
+    const t = moverItem(quarto(["tapete"]), "tapete", 0.5, 0.99, 0.64);
+    expect(t.lugares?.tapete?.base).toBe(FRENTE_DO_CHAO);
+    /* E ninguém NASCE atrás dos botões (o iPhone 17 Pro: eles começam em 0,668). */
+    for (const i of ITENS) {
+      const a = APOIO[i.id];
+      if (a === "tapete" || a === "parede") continue;
+      expect({ id: i.id, base: i.lugar.base <= 0.665 }).toEqual({ id: i.id, base: true });
+    }
+  });
+
+  test("o arrasto segue a regra de soltar a cada passo, e o projetor anda com a cômoda", () => {
+    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    /* Enquanto anda, o lugar é o de `limitarLugar`, com a frente medida. */
+    expect(tela).toMatch(/seguirODedo\(g\.dx, g\.dy\)/);
+    expect(tela).toMatch(/limitarLugar\(\s*ITEM_POR_ID\[item\.id\]/);
+    expect(tela).toMatch(/moverItem\(quarto, id, l\.x \+ dx, l\.base \+ dy, frente\)/);
+    /* O que está em cima cresce junto com o móvel (a mesma escala). */
+    expect(tela).toMatch(/\{ scale: arrasto\.escala \}/);
+    const luzes = semComentarios(
+      readFileSync(join(RAIZ, "src", "componentes", "quartinho", "luzes.tsx"), "utf8"),
+    );
+    expect(luzes).not.toMatch(/0\.655 \* L/);
+    expect(luzes).toMatch(/cx=\{lugar\.x\}/);
   });
 
   test("a tela: segurar e arrastar, sem o cômodo trocar de página, e as ações do leitor de tela", () => {

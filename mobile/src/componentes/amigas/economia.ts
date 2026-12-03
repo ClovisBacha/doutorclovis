@@ -25,7 +25,9 @@ import {
   type PerfilDeAmiga,
 } from "~/servidor/amigas";
 import { ligarPelaIndicacao } from "~/servidor/ganhos";
-import { supabase } from "~/servidor/supabase";
+import { lerJson } from "~/lib/armazem";
+import { chaveDasBloqueadas, lerBloqueadas, semAsBloqueadas } from "~/lib/jornada/bloqueio";
+import { supabase, uidAtual } from "~/servidor/supabase";
 import { ymdLocal } from "~/lib/gestacao";
 
 /**
@@ -210,6 +212,13 @@ export function esquecerAsAmigas() {
 
 export type Pedido = { id: string; nome: string; diasNoApp: number };
 
+/** Quem ela bloqueou (no aparelho, por conta): os pedidos dela não aparecem. */
+async function bloqueadasDaConta(): Promise<string[]> {
+  const uid = await uidAtual();
+  if (!uid) return [];
+  return lerBloqueadas(await lerJson<unknown>(chaveDasBloqueadas(uid), []));
+}
+
 /**
  * O número do selo das Amigas na barra: os pedidos que esperam resposta e o
  * convite da dupla (`seloDasAmigas`). `null` quando a leitura falhou — o selo
@@ -221,9 +230,10 @@ export async function contarParaOSelo(pos: boolean): Promise<number | null> {
     return l ? (l.careMode ? 0 : seloDasAmigas(p.length, l.dupla, pos)) : null;
   }
   try {
-    const [l, p] = await Promise.all([minhasAmigas(), pedidosDeAmizade()]);
+    const [l, p, b] = await Promise.all([minhasAmigas(), pedidosDeAmizade(), bloqueadasDaConta()]);
     if (!l.ok || !p.ok) return null;
-    return l.careMode ? 0 : seloDasAmigas(p.pedidos?.length ?? 0, l.dupla, pos);
+    const pedidos = semAsBloqueadas(p.pedidos ?? [], b);
+    return l.careMode ? 0 : seloDasAmigas(pedidos.length, l.dupla, pos);
   } catch {
     return null;
   }
@@ -243,8 +253,8 @@ export async function lerPedidos(): Promise<Pedido[]> {
       .filter((p) => !naBancada.respondidos.has(p.id));
   }
   try {
-    const r = await pedidosDeAmizade();
-    return r.pedidos ?? [];
+    const [r, b] = await Promise.all([pedidosDeAmizade(), bloqueadasDaConta()]);
+    return semAsBloqueadas(r.pedidos ?? [], b);
   } catch {
     return [];
   }

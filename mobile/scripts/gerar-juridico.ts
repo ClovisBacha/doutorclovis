@@ -14,9 +14,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONTATO_EMAIL } from "../src/config";
+import { CONTATO_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../src/config";
 import { DATA_DOS_TERMOS } from "../src/lib/juridico/aceite";
 import { paraHtml, paraMarkdown, paraSuporte } from "../src/lib/juridico/documento";
+import { paraConfirmado, paraNovaSenha } from "../src/lib/juridico/paginas-da-conta";
 import { PRIVACIDADE } from "../src/lib/juridico/privacidade";
 import { TERMOS } from "../src/lib/juridico/termos";
 
@@ -30,6 +31,12 @@ for (const [nome, doc] of [
   writeFileSync(join(PASTA, `${nome}.html`), paraHtml(doc, DATA_DOS_TERMOS, CONTATO_EMAIL));
 }
 writeFileSync(join(PASTA, "index.html"), paraSuporte(DATA_DOS_TERMOS, CONTATO_EMAIL));
+/* As páginas dos links do e-mail (confirmar a conta, trocar a senha). */
+writeFileSync(join(PASTA, "confirmado.html"), paraConfirmado(CONTATO_EMAIL));
+writeFileSync(
+  join(PASTA, "nova-senha.html"),
+  paraNovaSenha(CONTATO_EMAIL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
+);
 /* Sai já formatado: sem isto, cada geração brigaria com o formatador do commit. */
 execFileSync(
   join(import.meta.dir, "..", "..", "node_modules", ".bin", "prettier"),
@@ -39,6 +46,8 @@ execFileSync(
       [`${n}.md`, `${n}.html`].map((f) => join(PASTA, f)),
     ),
     join(PASTA, "index.html"),
+    join(PASTA, "confirmado.html"),
+    join(PASTA, "nova-senha.html"),
   ],
   { stdio: "ignore" },
 );

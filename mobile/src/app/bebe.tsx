@@ -138,7 +138,7 @@ export default function Bebe() {
               mostrarDataProvavel={!!gest && vista === hoje}
               portas={false}
             />
-            <AvisoMedico curto />
+            <AvisoMedico curto fontes />
           </Painel>
         </View>
       </Animated.ScrollView>

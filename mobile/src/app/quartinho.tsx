@@ -87,10 +87,11 @@ import {
   acabamentoDe,
   EM_CIMA_DE,
   escalaNaProfundidade,
-  GEOMETRIA,
+  limitarLugar,
   lugarNoQuarto,
   moverItem,
   podeMover,
+  type Lugar,
   type Lugares,
   escolherAcabamento,
   ITEM_POR_ID,
@@ -326,6 +327,10 @@ function pinturaDe(c: Comodo, noite: boolean, q: Quartinho | null): number {
 const ESTRELAS_DA_NOITE = require("../../assets/quartinho/estrelas-noite.webp");
 /** As pinturas têm 1536 × 2752. */
 const PROPORCAO_DO_QUARTO = 2752 / 1536;
+/** Segurado, o item "levanta" um pouco. */
+const LEVANTAR = 1.06;
+/** O lado dos botões redondos (o olhinho, o desfazer, o dado). */
+const LADO_DO_BOTAO = ALVO_MINIMO + 6;
 /** O fundo por trás da pintura enquanto ela carrega: a cor da última faixa dela. */
 const CHAO: Record<Comodo, { dia: string; noite: string }> = {
   quarto: { dia: "#f3a55f", noite: "#4a3631" },
@@ -854,6 +859,13 @@ function Quartinho() {
     const altura = largura * PROPORCAO_DO_QUARTO;
     return { largura, altura, left: (L - largura) / 2, top: (H - altura) / 2 };
   }, [L, H]);
+  /* ATÉ ONDE O PÉ VEM (02/12/2026): o alto da linha de botões, com a bandeja
+     aberta, em frações da pintura. Mais para a frente, o pé do item sumia
+     atrás dos botões (o dono: "eles fogem um pouco da imagem"). */
+  const frente = useMemo(() => {
+    const topoDosBotoes = H - area.bottom - espaco.xs - alturaDaBandeja - espaco.sm - LADO_DO_BOTAO;
+    return (topoDosBotoes - pintura.top) / pintura.altura - 0.004;
+  }, [H, area.bottom, alturaDaBandeja, pintura]);
 
   /* O QUARTO LIMPO (o dono, 24/11/2026: "esconder os elementos de baixo [...]
      deixando a imagem mais clean se a pessoa quiser ver"): o olhinho esconde a
@@ -883,7 +895,7 @@ function Quartinho() {
     (id: IdDoItem, dx: number, dy: number): boolean => {
       if (!quarto) return false;
       const l = lugarNoQuarto(ITEM_POR_ID[id], quarto.lugares);
-      const q = moverItem(quarto, id, l.x + dx, l.base + dy);
+      const q = moverItem(quarto, id, l.x + dx, l.base + dy, frente);
       const p = q.lugares?.[id];
       if (
         q === quarto ||
@@ -898,7 +910,7 @@ function Quartinho() {
       setFala(FALAS_AO_MOVER[falas.current++ % FALAS_AO_MOVER.length]!);
       return true;
     },
-    [quarto, guardar],
+    [quarto, guardar, frente],
   );
 
   /* Estável: a Cena é `memo`, e uma seta nova a cada fala a redesenhava inteira. */
@@ -992,6 +1004,7 @@ function Quartinho() {
                 lugares={quarto?.lugares}
                 aoMover={aoMover}
                 aoArrastar={setArrastando}
+                frente={frente}
               />
               <LuzesDasCoisas
                 comodo={c.id}
@@ -1260,7 +1273,7 @@ function BotaoRedondo({
   apagado?: boolean;
   children: ReactNode;
 }) {
-  const lado = ALVO_MINIMO + 6;
+  const lado = LADO_DO_BOTAO;
   return (
     <Pressable
       accessibilityRole="button"
@@ -1602,6 +1615,7 @@ const Cena = memo(function Cena({
   lugares,
   aoMover,
   aoArrastar,
+  frente,
 }: {
   comodo: Comodo;
   /** O que está NESTE cômodo. */
@@ -1628,20 +1642,27 @@ const Cena = memo(function Cena({
   aoMover: (id: IdDoItem, dx: number, dy: number) => boolean;
   /** Começou (ou acabou) um arrasto: o cômodo não troca de página enquanto isso. */
   aoArrastar: (ativo: boolean) => void;
+  /** Até onde o pé de um item pode vir (frações da pintura): o alto dos botões. */
+  frente: number;
 }) {
   const itens = emOrdemDeDesenho(postos, lugares);
   /* O ARRASTO: um item de cada vez. O que está em cima dele vai junto. */
   const [arrastado, setArrastado] = useState<IdDoItem | null>(null);
   const pan = useRef(new Animated.ValueXY()).current;
+  /* O tamanho de quem anda, relativo ao de agora (a profundidade, e o
+     "levantar" de quem ela segura): o que está em cima dele cresce junto. */
+  const escala = useRef(new Animated.Value(1)).current;
+  const arrasto = useMemo(() => ({ pan, escala }), [pan, escala]);
   const soltando = useRef(false);
   const comecar = useCallback(
     (id: IdDoItem) => {
       pan.setValue({ x: 0, y: 0 });
+      escala.setValue(LEVANTAR);
       setArrastado(id);
       aoArrastar(true);
       toque();
     },
-    [pan, aoArrastar],
+    [pan, escala, aoArrastar],
   );
   const soltar = useCallback(
     (id: IdDoItem, dx: number, dy: number) => {
@@ -1653,18 +1674,22 @@ const Cena = memo(function Cena({
         soltando.current = true;
         return;
       }
-      Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 20 }).start(
-        () => setArrastado(null),
-      );
+      Animated.parallel([
+        Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 20 }),
+        Animated.spring(escala, { toValue: 1, useNativeDriver: true, speed: 20 }),
+      ]).start(() => setArrastado(null));
     },
-    [aoMover, aoArrastar, pan, L, A],
+    [aoMover, aoArrastar, pan, escala, L, A],
   );
   useLayoutEffect(() => {
     if (!soltando.current) return;
     soltando.current = false;
     pan.setValue({ x: 0, y: 0 });
+    escala.setValue(1);
     setArrastado(null);
-  }, [lugares, pan]);
+  }, [lugares, pan, escala]);
+  /* O lugar de cada item agora (o do móvel embaixo, para quem está em cima). */
+  const lugarDe = useMemo(() => new Map(itens.map((i) => [i.id, i.lugar])), [itens]);
   const luz = LUZ[comodo];
   const feixe =
     !semJanela && luz.janela && luz.mancha ? { janela: luz.janela, chao: luz.mancha } : null;
@@ -1684,16 +1709,20 @@ const Cena = memo(function Cena({
 
       {itens.map((item) =>
         item.desenhado ? (
-          <LuzDesenhada
-            key={item.id}
-            item={item}
-            acesa={luzDaBandejaAcesa(coisas, item.id)}
-            noite={noite}
-            novo={novo === item.id}
-            largura={L}
-            altura={A}
-            aoTocar={aoTocarNaLuz}
-          />
+          /* A luz desenhada em cima de um móvel (o projetor na cômoda) some
+             enquanto o móvel anda, e volta no lugar novo dele. */
+          EM_CIMA_DE[item.id] === arrastado && arrastado ? null : (
+            <LuzDesenhada
+              key={item.id}
+              item={item}
+              acesa={luzDaBandejaAcesa(coisas, item.id)}
+              noite={noite}
+              novo={novo === item.id}
+              largura={L}
+              altura={A}
+              aoTocar={aoTocarNaLuz}
+            />
+          )
         ) : (
           <ItemNoQuarto
             key={item.id}
@@ -1705,8 +1734,16 @@ const Cena = memo(function Cena({
             aoTocar={item.acende ? aoTocarNaLuz : aoTocar}
             acesa={item.acende ? luzDaBandejaAcesa(coisas, item.id) : undefined}
             arrasto={
-              arrastado && (item.id === arrastado || EM_CIMA_DE[item.id] === arrastado) ? pan : null
+              arrastado && (item.id === arrastado || EM_CIMA_DE[item.id] === arrastado)
+                ? arrasto
+                : null
             }
+            embaixo={
+              arrastado && EM_CIMA_DE[item.id] === arrastado
+                ? (lugarDe.get(arrastado) ?? null)
+                : null
+            }
+            frente={frente}
             levantado={item.id === arrastado}
             aoComecarArrasto={comecar}
             aoSoltar={soltar}
@@ -2074,6 +2111,8 @@ function ItemNoQuarto({
   aoTocar,
   acesa,
   arrasto,
+  embaixo,
+  frente,
   levantado,
   aoComecarArrasto,
   aoSoltar,
@@ -2087,7 +2126,11 @@ function ItemNoQuarto({
   /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
   acesa?: boolean;
   /** O arrasto em curso, se é este item (ou o móvel embaixo dele) que está andando. */
-  arrasto: Animated.ValueXY | null;
+  arrasto: { pan: Animated.ValueXY; escala: Animated.Value } | null;
+  /** Quem anda é o móvel embaixo dele: onde o móvel estava (este vai junto, em escala). */
+  embaixo: Lugar | null;
+  /** Até onde o pé pode vir (frações da pintura). */
+  frente: number;
   /** É este que ela está segurando (vem por cima de tudo, um pouco maior). */
   levantado: boolean;
   aoComecarArrasto: (id: IdDoItem) => void;
@@ -2095,6 +2138,38 @@ function ItemNoQuarto({
 }) {
   const reduzido = useMovimentoReduzido();
   const movel = podeMover(item);
+  /* Enquanto anda (02/12/2026): ele vai, a cada passo do dedo, para o lugar
+     que a MESMA regra de soltar dá (`limitarLugar`), com o tamanho daquela
+     profundidade. Antes o arrasto só prendia o MEIO do item na tela e
+     ignorava o chão; o item saía pela beirada e pulava ao soltar. */
+  const arrastoAtual = useRef(arrasto);
+  arrastoAtual.current = arrasto;
+  const lugarAtual = useRef(item.lugar);
+  lugarAtual.current = item.lugar;
+  const frenteAtual = useRef(frente);
+  frenteAtual.current = frente;
+  const seguirODedo = useCallback(
+    (dx: number, dy: number) => {
+      const a = arrastoAtual.current;
+      if (!a) return;
+      const agora = lugarAtual.current;
+      const p = limitarLugar(
+        ITEM_POR_ID[item.id],
+        agora.x + dx / largura,
+        agora.base + dy / altura,
+        frenteAtual.current,
+      );
+      if (!p) return;
+      const pisaNoChao = APOIO[item.id] === "chao" || APOIO[item.id] === "tapete";
+      const origem = ITEM_POR_ID[item.id].lugar;
+      const s = pisaNoChao
+        ? escalaNaProfundidade(item.comodo, origem.base, p.base) / (agora.largura / origem.largura)
+        : 1;
+      a.pan.setValue({ x: (p.x - agora.x) * largura, y: (p.base - agora.base) * altura });
+      a.escala.setValue(s * LEVANTAR);
+    },
+    [item.id, item.comodo, largura, altura],
+  );
   /**
    * O TOQUE E O ARRASTO (27/11/2026). Um toque rápido mostra o item na
    * bandeja (ou acende o que acende); SEGURAR um instante levanta o item, e aí
@@ -2121,7 +2196,7 @@ function ItemNoQuarto({
       },
       onPanResponderMove: (_, g) => {
         if (modo === "arrastando") {
-          arrastoAtual.current?.setValue({ x: g.dx, y: g.dy });
+          seguirODedo(g.dx, g.dy);
           return;
         }
         if (modo === "esperando" && (Math.abs(g.dx) > 10 || Math.abs(g.dy) > 10)) {
@@ -2141,54 +2216,25 @@ function ItemNoQuarto({
         modo = "nada";
       },
     });
-  }, [movel, item.id, aoTocar, aoComecarArrasto, aoSoltar]);
-  const arrastoAtual = useRef<Animated.ValueXY | null>(null);
-  arrastoAtual.current = arrasto;
-  /* Enquanto anda: o deslocamento (preso ao que o cômodo deixa, para o item
-     não sair voando), e o tamanho da profundidade, no chão. */
+  }, [movel, item.id, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo]);
   const andando = useMemo(() => {
     if (!arrasto) return null;
-    const g = GEOMETRIA[item.comodo];
-    const apoio = APOIO[item.id];
-    const { x, base } = item.lugar;
-    const [b0, b1] =
-      apoio === "parede"
-        ? [g.parede.topo + 0.05, g.parede.chao]
-        : apoio === "movel"
-          ? [base, base]
-          : [g.fundo + 0.008, 0.7];
-    const dy0 = Math.min(0, (b0 - base) * altura);
-    const dy1 = Math.max(0, (b1 - base) * altura);
-    const translateX = arrasto.x.interpolate({
-      inputRange: [(0.085 - x) * largura, (0.915 - x) * largura],
-      outputRange: [(0.085 - x) * largura, (0.915 - x) * largura],
-      extrapolate: "clamp",
-    });
-    const translateY =
-      dy0 === dy1
-        ? 0
-        : arrasto.y.interpolate({
-            inputRange: [dy0, dy1],
-            outputRange: [dy0, dy1],
-            extrapolate: "clamp",
-          });
-    const pisa = apoio === "chao" || apoio === "tapete";
-    const origem = ITEM_POR_ID[item.id].lugar;
-    const agora = item.lugar.largura / origem.largura;
-    const scale =
-      pisa && levantado && dy0 !== dy1
-        ? arrasto.y.interpolate({
-            inputRange: [dy0, 0, dy1],
-            outputRange: [
-              escalaNaProfundidade(item.comodo, origem.base, base + dy0 / altura) / agora,
-              1,
-              escalaNaProfundidade(item.comodo, origem.base, base + dy1 / altura) / agora,
-            ],
-            extrapolate: "clamp",
-          })
-        : 1;
-    return { translateX, translateY, scale };
-  }, [arrasto, item, levantado, largura, altura]);
+    if (!embaixo) return { translateX: arrasto.pan.x, translateY: arrasto.pan.y };
+    /* Em cima do móvel que anda: o pé dele vai para o mesmo ponto do móvel,
+       em escala — o móvel cresce a partir do pé, e este junto. */
+    const kx = (item.lugar.x - embaixo.x) * largura;
+    const ky = (item.lugar.base - embaixo.base) * altura;
+    const mais = (k: number) =>
+      arrasto.escala.interpolate({
+        inputRange: [0, 1],
+        outputRange: [-k, 0],
+        extrapolate: "extend",
+      });
+    return {
+      translateX: Animated.add(arrasto.pan.x, mais(kx)),
+      translateY: Animated.add(arrasto.pan.y, mais(ky)),
+    };
+  }, [arrasto, embaixo, item.lugar, largura, altura]);
   /* O que acende: a arte acesa entra por cima da apagada, num esmaecer curto. */
   const luzAcesa = useRef(new Animated.Value(acesa ? 1 : 0)).current;
   useEffect(() => {
@@ -2228,13 +2274,12 @@ function ItemNoQuarto({
         /* O que cresce com a profundidade cresce a partir do pé. */
         transformOrigin: "bottom",
         transform: [
-          ...(andando
+          ...(andando && arrasto
             ? [
                 { translateX: andando.translateX },
                 { translateY: andando.translateY },
-                { scale: andando.scale },
-                /* Segurado, ele "levanta" um pouco. */
-                { scale: levantado ? 1.06 : 1 },
+                /* A profundidade, e o "levantar" de quem ela segura. */
+                { scale: arrasto.escala },
               ]
             : []),
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },

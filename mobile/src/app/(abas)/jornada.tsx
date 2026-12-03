@@ -45,6 +45,7 @@ import { ehBancada, parametroDaBancada, recarregarNaBancada } from "~/lib/bancad
 import { depoisDaVolta } from "~/lib/depois-da-volta";
 import { TelaDeHoje } from "~/componentes/jornada/hoje";
 import { CHAVE_REGUA_USADA } from "~/componentes/jornada/ceu-do-bebe";
+import { AvisoMedico } from "~/componentes/aviso-medico";
 import { BebeNestaSemana } from "~/componentes/jornada/bebe-nesta-semana";
 import { tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import { TelaDoQuartoTrimestre } from "~/componentes/jornada/hoje-pos";
@@ -565,7 +566,12 @@ export function JornadaDaGestacao({
           }
           agenda={<AgendaNaHoje loja={loja} />}
           aoAbrir={abrirCuidado}
-          acompanhamento={<BebeNestaSemana semana={semana} totalDias={D} nomeDoBebe={nomeDoBebe} />}
+          acompanhamento={
+            <View style={{ gap: espaco.sm }}>
+              <BebeNestaSemana semana={semana} totalDias={D} nomeDoBebe={nomeDoBebe} />
+              <AvisoMedico curto fontes />
+            </View>
+          }
           aoVerTrilha={verTrilha}
           direita={direita}
         />

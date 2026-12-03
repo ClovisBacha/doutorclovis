@@ -635,7 +635,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "tapetes",
     proporcao: 271 / 640,
-    lugar: { x: 0.5, base: 0.7, largura: 0.34, camada: 3, achatar: 0.7 },
+    lugar: { x: 0.5, base: 0.678, largura: 0.34, camada: 3, achatar: 0.7 },
     luz: null,
     vaga: "tapete-banho",
   },
@@ -645,7 +645,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "tapetes",
     proporcao: 200 / 640,
-    lugar: { x: 0.5, base: 0.7, largura: 0.34, camada: 3, achatar: 0.8 },
+    lugar: { x: 0.5, base: 0.678, largura: 0.34, camada: 3, achatar: 0.8 },
     luz: null,
     vaga: "tapete-banho",
   },
@@ -655,7 +655,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 640 / 518,
-    lugar: { x: 0.37, base: 0.69, largura: 0.055, camada: 6 },
+    lugar: { x: 0.37, base: 0.655, largura: 0.055, camada: 6 },
     luz: null,
     lojinha: "agua-patinho",
   },
@@ -665,7 +665,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 590 / 640,
-    lugar: { x: 0.64, base: 0.695, largura: 0.065, camada: 6 },
+    lugar: { x: 0.63, base: 0.66, largura: 0.065, camada: 6 },
     luz: null,
     lojinha: "agua-polvo",
   },
@@ -1367,8 +1367,21 @@ const entre = (v: number, a: number, b: number) =>
   a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 const arredondar = (v: number) => Math.round(v * 10000) / 10000;
 
-/** O lugar que cabe, mais perto de onde ela soltou (ou `null`, se o item não se move). */
-export function limitarLugar(item: ItemDoQuarto, x: number, base: number): Posicao | null {
+/** O ponto mais à frente da pintura em que um item pisa (a linha de baixo do chão que se usa). */
+export const FRENTE_DO_CHAO = 0.7;
+
+/**
+ * O lugar que cabe, mais perto de onde ela soltou (ou `null`, se o item não se
+ * move). `frente` é até onde o pé de quem fica em pé pode vir sem sumir atrás
+ * dos botões (a tela mede, 02/12/2026: "quando eu afasto ou aproximo, eles
+ * fogem um pouco da imagem"); o tapete, que é chato, vai até `FRENTE_DO_CHAO`.
+ */
+export function limitarLugar(
+  item: ItemDoQuarto,
+  x: number,
+  base: number,
+  frente: number = FRENTE_DO_CHAO,
+): Posicao | null {
   if (!podeMover(item)) return null;
   const g = GEOMETRIA[item.comodo];
   const apoio = APOIO[item.id];
@@ -1386,7 +1399,8 @@ export function limitarLugar(item: ItemDoQuarto, x: number, base: number): Posic
   }
   /* No chão: da linha do fundo até a frente; de lado, dentro do chão daquela
      profundidade (ele se abre para a frente) e da parte que a tela mostra. */
-  const b = entre(base, g.fundo + 0.008, 0.7);
+  const ate = apoio === "tapete" ? FRENTE_DO_CHAO : Math.min(FRENTE_DO_CHAO, frente);
+  const b = entre(base, g.fundo + 0.008, ate);
   const w = item.lugar.largura * escalaNaProfundidade(item.comodo, item.lugar.base, b);
   const abre = (lado: 0 | 1) =>
     Math.min(1, Math.max(0, (b - g.fundo) / (g.beirada[lado] - g.fundo)));
@@ -1422,8 +1436,14 @@ export function lugarNoQuarto(item: ItemDoQuarto, lugares: Lugares | undefined):
 }
 
 /** Move um item para perto de (x, base), no que couber (o que não se move fica igual). */
-export function moverItem(q: Quartinho, id: IdDoItem, x: number, base: number): Quartinho {
-  const p = limitarLugar(ITEM_POR_ID[id], x, base);
+export function moverItem(
+  q: Quartinho,
+  id: IdDoItem,
+  x: number,
+  base: number,
+  frente?: number,
+): Quartinho {
+  const p = limitarLugar(ITEM_POR_ID[id], x, base, frente);
   if (!p) return q;
   return { ...q, lugares: { ...q.lugares, [id]: p } };
 }

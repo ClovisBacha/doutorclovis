@@ -43,7 +43,7 @@ const SECAO_DO_PLANO_COMPLETO: Secao = {
 export const TERMOS: DocumentoJuridico = {
   titulo: "Termos de uso",
   resumo:
-    "O app Mãe Esperta é um jogo para aprender sobre a gestação, um pouco por dia — como um Duolingo para gestantes. Ele não dá orientação médica e não substitui quem acompanha a sua gestação. Usando o app, você concorda com estes termos e com a Política de privacidade.",
+    "O app Mãe Esperta é um app de bem-estar para a gestação: um pouco por dia, você aprende sobre a sua semana, respira, se movimenta e cria vínculo com o bebê, num jogo que acompanha você. Ele não dá orientação médica e não substitui quem acompanha a sua gestação. Usando o app, você concorda com estes termos e com a Política de privacidade.",
   secoes: numerarSecoes([
     {
       titulo: "Quem oferece o app",
@@ -54,11 +54,11 @@ export const TERMOS: DocumentoJuridico = {
     {
       titulo: "O que é o app",
       blocos: [
-        "Um jogo de aprendizado para gestantes e mães, que segue a semana da sua gestação, com:",
+        "Um app de bem-estar para gestantes e mães, em forma de jogo, que segue a semana da sua gestação, com:",
         {
           lista: [
             "a trilha: uma aula curta por dia, escrita para a semana em que você está, e o cuidado do dia — um momento para respirar, uma história lida para o bebê, uma coisa boa guardada e um movimento leve;",
-            "o jogo: sementinhas, conquistas, a chama dos dias seguidos, os marcos e o Cantinho para enfeitar;",
+            "o jogo: sementinhas, conquistas, a chama dos dias seguidos, os marcos e o quartinho do bebê para decorar;",
             "as Amigas e a dupla;",
             "o acompanhamento do bebê: a semana a semana, os movimentos, o álbum, a agenda das suas consultas, o contato de quem acompanha a sua gestação e, depois do nascimento, as 12 primeiras semanas;",
             "o Modo Cuidado, para quando a gestação não seguiu.",
@@ -88,14 +88,14 @@ export const TERMOS: DocumentoJuridico = {
     {
       titulo: "As Amigas e os convites",
       blocos: [
-        "Você pode convidar amigas pelo seu código ou link e pedir amizade pelo código ou pelo e-mail de alguém que já está no app. A amiga que entra pelo seu convite fica ligada a você. As suas amigas veem o seu nome, a sua foto, o nome do bebê, o seu Cantinho, os seus troféus e a sua chama; você pode desfazer uma amizade quando quiser.",
+        "Você pode convidar amigas pelo seu código ou link e pedir amizade pelo código ou pelo e-mail de alguém que já está no app. A amiga que entra pelo seu convite fica ligada a você. As suas amigas veem o seu nome, a sua foto, o nome do bebê, os itens que você ganhou no jogo, os seus troféus e a sua chama. No perfil de uma amiga, em “•••”, você pode sair da amizade, bloquear (ela sai das suas amigas e os pedidos dela não aparecem mais) ou denunciar (um e-mail para a gente, que lê toda denúncia).",
         "Use um nome e uma foto respeitosos: nome ou foto ofensivos, de outra pessoa ou de propaganda são removidos, e a conta pode ser suspensa. Use os convites com quem você conhece: convite em massa é spam.",
       ],
     },
     {
-      titulo: "Sementinhas, conquistas e o Cantinho",
+      titulo: "Sementinhas, conquistas e o quartinho",
       blocos: [
-        "As sementinhas são pontos do jogo, ganhos com as atividades do app. Elas não têm valor em dinheiro, não podem ser compradas, vendidas, trocadas por dinheiro nem levadas para fora do app. Os itens do Cantinho são enfeites virtuais.",
+        "As sementinhas são pontos do jogo, ganhos com as atividades do app. Elas não têm valor em dinheiro, não podem ser compradas, vendidas, trocadas por dinheiro nem levadas para fora do app. Os itens do quartinho são enfeites virtuais.",
         "As regras do jogo (quanto cada atividade vale, os limites por dia, as conquistas) podem mudar para mantê-lo justo. Abusos — contas falsas, automação, combinação para ganhar pontos — podem zerar o saldo e levar à suspensão da conta.",
       ],
     },

@@ -12,7 +12,7 @@ import {
   TopoDoPasso,
 } from "~/componentes/entrada";
 import { BolhaViva } from "~/componentes/movimento";
-import { SITE } from "~/config";
+import { ENDERECO_DA_NOVA_SENHA } from "~/lib/juridico/paginas-da-conta";
 import { parametroDaBancada } from "~/lib/bancada";
 import { supabase } from "~/servidor/supabase";
 import { espaco } from "~/tema";
@@ -55,10 +55,11 @@ export default function Esqueci() {
     setErro(null);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return errar("Digite o e-mail da sua conta.");
     setCarregando(true);
-    /* O link abre a página do site, que já sabe trocar a senha. Depois ela
-       volta ao app e entra com a senha nova. */
+    /* O link abre a página do app que troca a senha (`nova-senha.html`, no
+       GitHub Pages: antes era o site antigo, outra marca). Depois ela volta
+       ao app e entra com a senha nova. */
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${SITE}/auth`,
+      redirectTo: ENDERECO_DA_NOVA_SENHA,
     });
     setCarregando(false);
     if (error) return errar("Não deu para enviar agora. Tente de novo daqui a pouco.");

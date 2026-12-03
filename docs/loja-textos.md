@@ -204,7 +204,7 @@ A SUA SEMANA
 O JOGO E AS AMIGAS
 • Sementinhas a cada cuidado, conquistas e a chama dos dias seguidos
 • Convide as suas amigas e formem uma dupla para manter a chama juntas
-• O seu Cantinho, para enfeitar com o que você conquistar
+• O quartinho do bebê, para decorar com o que você conquistar
 
 MODO CUIDADO
 • Para quando a gestação não seguiu: o app para de falar do bebê, e o acolhimento continua
@@ -243,15 +243,21 @@ para os tamanhos menores. O app não declara iPad (`supportsTablet: false`).
 **[NOVO 19/11]** As que contam a história, nesta ordem, cada uma com a legenda
 que vai em cima do print (as três primeiras são as que aparecem na busca):
 
-| #   | o que mostra                                                      | legenda                                  |
-| --- | ----------------------------------------------------------------- | ---------------------------------------- |
-| 1   | A aba do Bebê: o céu com o número da semana e a Bolha conversando | Conheça a Bolha, a sua guia na gestação  |
-| 2   | A aula do dia: uma pergunta, com a Bolha no veredito              | Uma aula curta sobre a sua semana        |
-| 3   | Meditar: a pausa para respirar                                    | Uma pausa para respirar, quando quiser   |
-| 4   | Mexer: um movimento leve                                          | Movimentos leves, no seu ritmo           |
-| 5   | Ler para o bebê, ou a carta da gratidão                           | Uma história na sua voz, e o que foi bom |
-| 6   | A trilha, com a Bolha no nó de hoje e a chama no topo             | Cada dia vira um passo da sua trilha     |
-| 7   | As Amigas: a dupla com a chama                                    | Chame as amigas para a sua dupla         |
+| #   | o que mostra                                                      | legenda                                     |
+| --- | ----------------------------------------------------------------- | ------------------------------------------- |
+| 1   | A aba do Bebê: o céu com o número da semana e a Bolha conversando | Conheça a Bolha, a sua guia na gestação     |
+| 2   | A aula do dia: uma pergunta, com a Bolha no veredito              | Uma aula curta sobre a sua semana           |
+| 3   | Meditar: a pausa para respirar                                    | Uma pausa para respirar, quando quiser      |
+| 4   | Mexer: um movimento leve                                          | Movimentos leves, no seu ritmo              |
+| 5   | Ler para o bebê, ou a carta da gratidão                           | Uma história na sua voz, e o que foi bom    |
+| 6   | A trilha, com a Bolha no nó de hoje e a chama no topo             | Cada dia vira um passo da sua trilha        |
+| 7   | As Amigas: a dupla com a chama                                    | Chame as amigas para a sua dupla            |
+| 8   | O quartinho do bebê, decorado com o que ela ganhou no jogo        | Decore o quartinho com o que você conquista |
+
+> **[NOVO 02/12]** As sete foram refeitas com o app de hoje (o céu lilás de
+> dia, a trilha sem enfeites, as folhas de vidro) e entrou a oitava, o
+> quartinho. Os arquivos ficam em `mobile/loja/capturas-6.9` (fora do git):
+> `com-legenda/` é o que sobe para a loja.
 
 > antes: 1. a Trilha; 2. a aula do dia; 3. as atividades de hoje; 4. as
 > Amigas; 5. o Bebê, a semana a semana (sem legenda). A semana a semana saiu

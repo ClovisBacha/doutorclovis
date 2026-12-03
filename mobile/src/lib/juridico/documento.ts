@@ -30,7 +30,7 @@ export function numerarSecoes(secoes: readonly Secao[]): Secao[] {
   return secoes.map((s, i) => ({ ...s, titulo: `${i + 1}. ${s.titulo}` }));
 }
 
-const escapar = (s: string) =>
+export const escapar = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** O Markdown para revisão (`docs/juridico/*.md`). */
@@ -60,7 +60,7 @@ a{color:var(--marca)}
 li{margin:.3rem 0}
 .rodape{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--linha);color:var(--apagado)}`;
 
-function pagina(titulo: string, conteudo: string): string {
+export function pagina(titulo: string, conteudo: string): string {
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -120,7 +120,7 @@ export function paraSuporte(data: string, contato: string): string {
     "Mãe Esperta — Suporte",
     `<h1>Mãe Esperta</h1>
 <p class="data">Suporte do app</p>
-<p class="resumo">O app Mãe Esperta é um jogo para aprender sobre a gestação, um pouco por dia. Ele não dá orientação médica e não substitui quem acompanha a sua gestação.</p>
+<p class="resumo">O app Mãe Esperta é um app de bem-estar para a gestação, um pouco por dia, em forma de jogo. Ele não dá orientação médica e não substitui quem acompanha a sua gestação.</p>
 <h2>Fale com a gente</h2>
 <p>Dúvidas sobre o app, a sua conta ou as Amigas: ${email}.</p>
 <p>Assuntos de saúde são com quem acompanha a sua gestação. Em emergência, ligue 192.</p>

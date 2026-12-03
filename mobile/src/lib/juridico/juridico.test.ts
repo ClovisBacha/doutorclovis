@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { semComentarios } from "@/lib/sem-comentarios";
-import { CONTATO_EMAIL } from "~/config";
+import { CONTATO_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "~/config";
 import { DATA_DOS_TERMOS } from "~/lib/juridico/aceite";
 import {
   paraHtml,
@@ -10,6 +10,12 @@ import {
   paraSuporte,
   type DocumentoJuridico,
 } from "~/lib/juridico/documento";
+import {
+  ENDERECO_DA_NOVA_SENHA,
+  ENDERECO_DO_EMAIL_CONFIRMADO,
+  paraConfirmado,
+  paraNovaSenha,
+} from "~/lib/juridico/paginas-da-conta";
 import { PRIVACIDADE } from "~/lib/juridico/privacidade";
 import { TERMOS } from "~/lib/juridico/termos";
 import { PONTOS_DO_ACEITE, TEXTO_DO_CONSENTIMENTO_DE_SAUDE } from "~/lib/juridico/textos-do-aceite";
@@ -79,6 +85,54 @@ describe("os documentos do app", () => {
     expect(textoDaPagina(suporte)).toEqual(
       textoDaPagina(paraSuporte(DATA_DOS_TERMOS, CONTATO_EMAIL)),
     );
+  });
+
+  test("os links do e-mail levam às páginas do app, em dia, sem nada de fora (02/12/2026)", () => {
+    /* O texto que se lê (o estilo e o código, o formatador os reescreve) e o
+       código sem espaços. */
+    const lido = (html: string) =>
+      textoDaPagina(html.replace(/<(style|script)>[\s\S]*?<\/\1>/g, " "));
+    const codigoDe = (html: string) =>
+      (html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "").replace(/[\s;,]/g, "");
+    for (const [nome, gerado] of [
+      ["confirmado", paraConfirmado(CONTATO_EMAIL)],
+      ["nova-senha", paraNovaSenha(CONTATO_EMAIL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)],
+    ] as const) {
+      const html = readFileSync(join(DOCS, `${nome}.html`), "utf8");
+      expect([nome, lido(html)]).toEqual([nome, lido(gerado)]);
+      expect([nome, codigoDe(html).length > 100]).toEqual([nome, true]);
+      expect(codigoDe(html).replace(/["']/g, "")).toBe(codigoDe(gerado).replace(/["']/g, ""));
+    }
+    const nova = paraNovaSenha(CONTATO_EMAIL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    /* Nenhuma biblioteca de fora: a senha vai direto à API de autenticação. */
+    for (const html of [nova, paraConfirmado(CONTATO_EMAIL)]) {
+      expect(html).not.toMatch(/<script[^>]+src=/);
+      expect(html).toContain("history.replaceState");
+      expect(textoDaPagina(html)).toContain("Mãe Esperta");
+      expect(html).not.toMatch(/obstetrica\.com\.br/);
+    }
+    expect(nova).toContain('"/auth/v1/user",{method:"PUT"');
+    expect(nova).toContain('q.get("type")!=="recovery"');
+    /* O app manda os links para elas, e não mais para o site antigo. */
+    const cadastro = semComentarios(
+      readFileSync(join(RAIZ, "app", "(entrada)", "cadastro.tsx"), "utf8"),
+    );
+    const esqueci = semComentarios(
+      readFileSync(join(RAIZ, "app", "(entrada)", "esqueci.tsx"), "utf8"),
+    );
+    expect(cadastro.match(/emailRedirectTo: ENDERECO_DO_EMAIL_CONFIRMADO/g)?.length).toBe(2);
+    expect(esqueci).toContain("redirectTo: ENDERECO_DA_NOVA_SENHA");
+    expect(cadastro + esqueci).not.toMatch(/SITE\}\/(minha-conta|auth)/);
+    expect(ENDERECO_DO_EMAIL_CONFIRMADO).toBe(
+      "https://clovisbacha.github.io/doutorclovis/confirmado.html",
+    );
+    expect(ENDERECO_DA_NOVA_SENHA).toBe(
+      "https://clovisbacha.github.io/doutorclovis/nova-senha.html",
+    );
+    /* ⚠️ Falta o workflow publicá-las (`paginas-juridicas.yml`, a linha do
+       `cp`): o token desta máquina não tem a permissão `workflow`, e o push
+       foi recusado (02/12/2026). Quando a linha entrar, volta a catraca:
+       `expect(fluxo).toContain("docs/juridico/confirmado.html docs/juridico/nova-senha.html")`. */
   });
 
   test("a página de suporte (a URL de suporte da loja) leva a um contato e aos documentos", () => {

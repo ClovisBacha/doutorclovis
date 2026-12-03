@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import Ban from "lucide-react-native/icons/ban";
+import BookOpen from "lucide-react-native/icons/book-open";
 import Bell from "lucide-react-native/icons/bell";
 import Download from "lucide-react-native/icons/download";
 import FileText from "lucide-react-native/icons/file-text";
@@ -344,6 +345,12 @@ export default function Perfil() {
           tinta={cor.saude}
           titulo="Política de privacidade"
           aoTocar={() => router.push(rota("/privacidade") as never)}
+        />
+        <LinhaDeAjuste
+          Icone={BookOpen}
+          tinta={cor.jogo}
+          titulo="Fontes do conteúdo"
+          aoTocar={() => router.push("/fontes")}
         />
         <LinhaDeAjuste
           Icone={Download}

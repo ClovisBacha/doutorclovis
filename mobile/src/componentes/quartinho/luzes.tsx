@@ -14,7 +14,7 @@ import Svg, {
 } from "react-native-svg";
 import { useMovimentoReduzido } from "~/componentes/movimento";
 import { TOQUE_DA_LUZ } from "~/lib/quartinho/coisas";
-import type { IdDoItem, ItemDoQuarto } from "~/lib/quartinho/quarto";
+import { ITEM_POR_ID, type IdDoItem, type ItemDoQuarto } from "~/lib/quartinho/quarto";
 
 /**
  * AS LUZES DESENHADAS POR CÓDIGO (26/11/2026, o dono: "vamos adicionar outros
@@ -85,7 +85,18 @@ function useAcesa(acesa: boolean, novo: boolean) {
 
 export const LuzDesenhada = memo(function LuzDesenhada(p: Props) {
   const { v, chega } = useAcesa(p.acesa, p.novo);
-  const toque = TOQUE_DA_LUZ[p.item.id];
+  /* O que mora em cima de um móvel (o projetor na cômoda) anda com ele: o
+     toque e o desenho saem do lugar de AGORA, não do da ficha (02/12/2026). */
+  const lugar = p.item.lugar;
+  const ficha = ITEM_POR_ID[p.item.id].lugar;
+  const s = lugar.largura / ficha.largura;
+  const toque = (() => {
+    const t = TOQUE_DA_LUZ[p.item.id];
+    if (!t) return t;
+    const x = (n: number) => lugar.x + (n - ficha.x) * s;
+    const y = (n: number) => lugar.base + (n - ficha.base) * s;
+    return [x(t[0]), y(t[1]), x(t[2]), y(t[3])] as const;
+  })();
   const L = p.largura;
   const A = p.altura;
   const forca = p.noite ? 1 : 0.5;
@@ -126,7 +137,18 @@ export const LuzDesenhada = memo(function LuzDesenhada(p: Props) {
       case "neon-lua":
         return <NeonDeLua v={v} forca={forca} L={L} A={A} />;
       case "projetor":
-        return <Projetor v={v} forca={forca} noite={p.noite} L={L} A={A} />;
+        return (
+          <Projetor
+            v={v}
+            forca={forca}
+            noite={p.noite}
+            L={L}
+            A={A}
+            cx={lugar.x}
+            base={lugar.base}
+            escala={s}
+          />
+        );
       case "fita-led":
         return <FitaDeLed v={v} forca={forca} L={L} A={A} />;
       case "pendentes":
@@ -381,17 +403,24 @@ function Projetor({
   noite,
   L,
   A,
+  cx: x,
+  base: b,
+  escala,
 }: {
   v: Animated.Value;
   forca: number;
   noite: boolean;
   L: number;
   A: number;
+  /** O lugar dele agora (frações da pintura): em cima da cômoda, onde ela estiver. */
+  cx: number;
+  base: number;
+  /** O tamanho, relativo ao da ficha (a cômoda cresce indo para a frente). */
+  escala: number;
 }) {
-  /* Na cômoda (o mesmo lugar do item na ficha, `projetor` em quarto.ts). */
-  const cx = 0.655 * L;
-  const base = 0.479 * A;
-  const r = 0.0168 * L;
+  const cx = x * L;
+  const base = b * A;
+  const r = 0.0168 * L * escala;
   return (
     <>
       {/* As estrelas no teto: só de noite (de dia o sol as apaga; ficavam

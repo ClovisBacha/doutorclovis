@@ -16,7 +16,7 @@ import {
   TopoDoPasso,
 } from "~/componentes/entrada";
 import { BolhaViva, Entrada } from "~/componentes/movimento";
-import { SITE } from "~/config";
+import { ENDERECO_DO_EMAIL_CONFIRMADO } from "~/lib/juridico/paginas-da-conta";
 import { parametroDaBancada } from "~/lib/bancada";
 import { metadadosDoAceite } from "~/lib/juridico/aceite";
 import { TEXTO_DO_CONSENTIMENTO_DE_SAUDE, TEXTO_DOS_TERMOS } from "~/lib/juridico/textos-do-aceite";
@@ -98,7 +98,7 @@ export default function Cadastro() {
       email: email.trim(),
       password: senha,
       options: {
-        emailRedirectTo: `${SITE}/minha-conta`,
+        emailRedirectTo: ENDERECO_DO_EMAIL_CONFIRMADO,
         data: {
           aceite_termos_em: new Date().toISOString(),
           ...metadadosDoAceite(new Date()),
@@ -243,7 +243,7 @@ function ConfiraOEmail({ email, aoCorrigir }: { email: string; aoCorrigir: () =>
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: `${SITE}/minha-conta` },
+      options: { emailRedirectTo: ENDERECO_DO_EMAIL_CONFIRMADO },
     });
     setReenviando(false);
     setReenviado(error ? "falhou" : "sim");

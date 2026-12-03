@@ -37,7 +37,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             "A gestação e o bebê: a data da última menstruação ou do ultrassom (com as semanas dele), a data provável do parto, o nome do bebê, os movimentos que você contar e, depois do nascimento, a data e — se você contar — a hora, o peso e o comprimento do bebê. Para montar a trilha da sua semana e o acompanhamento do bebê.",
             "O Modo Cuidado: se você o ligar (para quando a gestação não seguiu), essa escolha e a data. Para o app parar de falar do bebê.",
             "Quem acompanha a sua gestação: o nome, o celular e o e-mail que você cadastrar. Para você ter o contato à mão.",
-            "A sua trilha: o que você fez a cada dia (as aulas e as respostas, as atividades, como você estava), o registro das meditações, as sementinhas, as conquistas, os enfeites do Cantinho, as linhas que você guarda (as coisas boas e as cartas para o bebê) e a agenda (as consultas, os ultrassons, os exames e as vacinas que você marcar, com o local e a anotação). Para o jogo e para você não perder nada ao trocar de aparelho.",
+            "A sua trilha: o que você fez a cada dia (as aulas e as respostas, as atividades, como você estava), o registro das meditações, as sementinhas, as conquistas, o quartinho do bebê (o que você pôs e onde), as linhas que você guarda (as coisas boas e as cartas para o bebê) e a agenda (as consultas, os ultrassons, os exames e as vacinas que você marcar, com o local e a anotação). Para o jogo e para você não perder nada ao trocar de aparelho.",
             'As Amigas: as amizades e os pedidos, a dupla e a última vez em que você abriu o app (as amigas veem "vista há…"). Se você pedir amizade pelo e-mail de alguém, o e-mail serve só para encontrar a conta dela — a resposta é a mesma, achando ou não.',
             "Os convites: o seu código de convite, quem convidou você e, se você usar o código de uma embaixadora ou de uma médica, esse vínculo.",
             'O depoimento, se você escrever um: o texto e o nome que você escolher. Depois de revisto, ele pode aparecer na página pública de depoimentos do site, com esse nome (ou "Paciente").',
@@ -89,7 +89,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
       blocos: [
         {
           lista: [
-            'As suas amigas no app: o seu nome, a sua foto, o nome do bebê, o seu Cantinho, os troféus, a chama e o "vista há…". Nenhum dado de saúde aparece para outra usuária.',
+            'As suas amigas no app: o seu nome, a sua foto, o nome do bebê, os itens que você ganhou no jogo, os troféus, a chama e o "vista há…". Nenhum dado de saúde aparece para outra usuária.',
             "A embaixadora ou a médica, se você usar o código dela: o seu primeiro nome numa lista. Nada do seu acompanhamento.",
             "Se a sua conta foi vinculada a um médico pelo site (o app não faz esse vínculo): esse médico vê os movimentos do bebê e o que você registrou nos últimos dias, para o acompanhamento.",
             "A nossa equipe: pessoas autorizadas podem acessar dados para suporte e segurança, e esse acesso fica registrado.",

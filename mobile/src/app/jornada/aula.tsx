@@ -524,7 +524,7 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
         <Entrada key={cortina ? "atras" : "licao"} deslocamento={16} estilo={{ gap: espaco.md }}>
           <BolhaFalando humor="estudiosa" fala={falaDaLicao({ D, total, semana: at.semana })} />
           <Licao quiz={quiz} />
-          <AvisoMedico curto />
+          <AvisoMedico curto fontes />
         </Entrada>
       ) : (
         <Entrada key={`p${e.indice}`} deslocamento={14} estilo={{ gap: espaco.md }}>
