@@ -6,6 +6,8 @@ name: Páginas jurídicas
 #   https://clovisbacha.github.io/doutorclovis/               (suporte)
 #   https://clovisbacha.github.io/doutorclovis/privacidade.html
 #   https://clovisbacha.github.io/doutorclovis/termos.html
+#   https://clovisbacha.github.io/doutorclovis/confirmado.html  (link do e-mail de confirmar)
+#   https://clovisbacha.github.io/doutorclovis/nova-senha.html  (link do e-mail de trocar a senha)
 #
 # Existe porque a App Store exige uma URL pública para a privacidade e outra
 # para o suporte, e o site da Vercel está congelado (decisão do dono de
@@ -63,7 +65,7 @@ jobs:
       - name: Copia só docs/juridico
         run: |
           mkdir -p _site
-          cp docs/juridico/index.html docs/juridico/privacidade.html docs/juridico/termos.html _site/
+          cp docs/juridico/index.html docs/juridico/privacidade.html docs/juridico/termos.html docs/juridico/confirmado.html docs/juridico/nova-senha.html _site/
 
       - uses: actions/configure-pages@v5
 
