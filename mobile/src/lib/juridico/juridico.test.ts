@@ -129,10 +129,15 @@ describe("os documentos do app", () => {
     expect(ENDERECO_DA_NOVA_SENHA).toBe(
       "https://clovisbacha.github.io/doutorclovis/nova-senha.html",
     );
-    /* ⚠️ Falta o workflow publicá-las (`paginas-juridicas.yml`, a linha do
-       `cp`): o token desta máquina não tem a permissão `workflow`, e o push
-       foi recusado (02/12/2026). Quando a linha entrar, volta a catraca:
-       `expect(fluxo).toContain("docs/juridico/confirmado.html docs/juridico/nova-senha.html")`. */
+    /* E o workflow as publica: sem as duas no `cp`, o Pages põe no ar só as
+       três páginas antigas, e o link do e-mail cai numa página que não existe.
+       (A linha entrou pelo site do GitHub, em 03/12/2026: o token desta
+       máquina não tem a permissão `workflow`.) */
+    const fluxo = readFileSync(
+      join(RAIZ, "..", "..", ".github", "workflows", "paginas-juridicas.yml"),
+      "utf8",
+    );
+    expect(fluxo).toContain("docs/juridico/confirmado.html docs/juridico/nova-senha.html");
   });
 
   test("a página de suporte (a URL de suporte da loja) leva a um contato e aos documentos", () => {

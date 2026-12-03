@@ -392,10 +392,12 @@ que o build 64 fechou, e não se desfaz:
   páginas do app no GitHub Pages (`confirmado.html`, `nova-senha.html`, de
   `lib/juridico/paginas-da-conta.ts`), nunca ao site. ⚠️ Só funcionam com as
   duas URLs na lista de Redirect URLs do Supabase (o dono põe); fora dela o
-  Supabase manda ao Site URL, que é o site. ⚠️ E só existem no ar quando o
-  `cp` de `.github/workflows/paginas-juridicas.yml` as copiar: o token desta
-  máquina não tem a permissão `workflow`, e o push dessa linha foi recusado
-  (02/12/2026). Ela espera o dono; o diário, "02/12", tem a linha exata.
+  Supabase manda ao Site URL, que é o site. O `cp` de
+  `.github/workflows/paginas-juridicas.yml` as publica (`juridico.test.ts`
+  cobra). ⚠️ O token desta máquina não tem a permissão `workflow`: mudança em
+  `.github/workflows/` vai pelo site do GitHub, no navegador do app, com o
+  dono logado (foi assim em 03/12/2026), e o workflow, que só roda sozinho
+  quando `docs/juridico` muda, se dispara pelo "Run workflow".
 - **Os textos de permissão e o aviso médico** dizem "app de bem-estar", e o
   Cantinho virou o quartinho nos Termos, na Privacidade e na loja
   (`VERSAO_DOS_TERMOS` 2026-12-02).
