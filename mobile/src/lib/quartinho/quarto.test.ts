@@ -470,6 +470,39 @@ describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
     expect(alternar(quarto([]), "abajur-cogumelo").postos).toEqual([]);
   });
 
+  test("o primeiro lote da lojinha traz o segundo modelo da planta, da poltrona e da luminária (04/12/2026)", () => {
+    expect(alternar(quarto(["planta"]), "cerejeira").postos).toEqual(["cerejeira"]);
+    expect(alternar(quarto(["poltrona"]), "pufe").postos).toEqual(["pufe"]);
+    expect(alternar(quarto(["luminaria"]), "lampiao").postos).toEqual(["lampiao"]);
+    /* As velinhas são o terceiro modelo do alto da cômoda, e vão com ela. */
+    expect(alternar(quarto(["comoda", "abajur-cogumelo"]), "velinhas").postos).toEqual([
+      "comoda",
+      "velinhas",
+    ]);
+    expect(alternar(quarto(["comoda", "velinhas"]), "comoda").postos).toEqual([]);
+    /* Os dez se compram na lojinha, e todos abrem na primeira semana. */
+    const lote = [
+      "cerejeira",
+      "pufe",
+      "lampiao",
+      "velinhas",
+      "livrinhos",
+      "joaninha",
+      "tartaruga",
+      "abelhinha",
+      "passarinhos",
+      "nuvem",
+    ] as const;
+    for (const id of lote)
+      expect({
+        id,
+        semana1: situacaoDoItem(ITEM_POR_ID[id], quarto([]), vitrine([], 1)).tipo,
+      }).toEqual({
+        id,
+        semana1: "comprar",
+      });
+  });
+
   test("o dado põe um modelo por vaga", () => {
     const livres = ITENS.filter((i) => i.comodo === "quarto").map((i) => i.id);
     for (let n = 0; n < 20; n++) {

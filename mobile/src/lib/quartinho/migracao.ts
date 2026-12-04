@@ -88,6 +88,20 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "agua-patinho": quarto("patinho"),
   "agua-polvo": quarto("polvinho"),
 
+  /* ── O primeiro lote que ganhou arte (04/12/2026): os que se compravam
+     desde a primeira semana. O pufe é a almofada da lojinha, e o lampião e as
+     velinhas foram para o chão e para a cômoda (a ficha dizia prateleira). ── */
+  "planta-cerejeira": quarto("cerejeira"),
+  "objeto-almofada": quarto("pufe"),
+  "luz-lampiao": quarto("lampiao"),
+  "luz-vela": quarto("velinhas"),
+  "objeto-livrinho": quarto("livrinhos"),
+  "bicho-joaninha": quarto("joaninha"),
+  "bicho-tartaruga": quarto("tartaruga"),
+  "bicho-abelha": quarto("abelhinha"),
+  "ceu-passarinhos": quarto("passarinhos"),
+  "ceu-nuvem": quarto("nuvem"),
+
   /* ── O ar do quarto (por código, sem arte) ── */
   "clima-petalas": ar("petalas"),
   "clima-bolhas": ar("bolhas"),
@@ -98,14 +112,11 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
 
   /* ── Objetos que vêm para o quarto ── */
   "objeto-novelo": vem("Cesta de tricô", "decoracao", "chao", "no chão, ao lado da poltrona"),
-  "objeto-livrinho": vem("Livrinhos", "brinquedos", "chao", "uma pilha no chão, perto da poltrona"),
-  "objeto-almofada": vem("Almofada", "decoracao", "chao", "no chão, perto do tapete"),
   "objeto-fones": vem("Caixinha de som", "decoracao", "movel", "em cima da cômoda"),
   "objeto-matrioska": vem("Matrioskas", "brinquedos", "movel", "em cima da cômoda"),
   "objeto-caixinha": vem("Caixinha de música", "brinquedos", "movel", "em cima da cômoda"),
 
   /* ── As plantas: em vasos ── */
-  "planta-cerejeira": vem("Cerejeira", "plantas", "chao", "num vaso grande, no canto"),
   "planta-bonsai": vem("Bonsai", "plantas", "movel", "na prateleira"),
   "planta-roseira": vem("Roseira", "plantas", "chao", "num vaso, no canto"),
   "planta-palmeira": vem("Palmeirinha", "plantas", "chao", "num vaso grande, no canto"),
@@ -118,12 +129,11 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   ),
 
   /* ── Os bichinhos viram pelúcias ── */
+  /* A borboleta ficou fora do primeiro lote (04/12/2026): a lojinha só a
+     vende com 10 troféus, e o quarto ainda não mostra troféu. */
   "bicho-borboleta": vem("Borboletas", "decoracao", "parede", "voando na parede"),
   "bicho-gato": vem("Gatinho", "brinquedos", "chao", "no chão"),
   "bicho-passaro": vem("Passarinho", "brinquedos", "movel", "na prateleira"),
-  "bicho-joaninha": vem("Joaninha", "brinquedos", "chao", "no tapete"),
-  "bicho-abelha": vem("Abelhinha", "brinquedos", "chao", "no tapete"),
-  "bicho-tartaruga": vem("Tartaruguinha", "brinquedos", "chao", "no tapete"),
   "bicho-raposa": vem("Raposinha", "brinquedos", "chao", "no chão"),
   "bicho-caracol": vem("Caracol", "brinquedos", "chao", "no tapete"),
   "bicho-lagarta": vem("Lagartinha", "brinquedos", "chao", "no tapete"),
@@ -146,18 +156,14 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
     "coladas no alto da parede",
     "brilhaNoEscuro",
   ),
-  "ceu-nuvem": vem("Nuvem na parede", "decoracao", "parede", "na parede, acima do berço"),
   "ceu-sol": vem("Quadro do sol", "decoracao", "parede", "na parede"),
   "ceu-lua": vem("Luminária de lua", "decoracao", "parede", "na parede", "luzNoturna"),
   "ceu-arcoiris": vem("Arco-íris de madeira", "brinquedos", "chao", "no tapete"),
-  "ceu-passarinhos": vem("Passarinhos na parede", "decoracao", "parede", "voando na parede"),
   "ceu-pipa": vem("Pipa", "decoracao", "parede", "pendurada na parede"),
   "ceu-balao-ar": vem("Balãozinho", "decoracao", "parede", "pendurado no alto"),
   "ceu-cometa": vem("Estrela cadente", "decoracao", "parede", "na parede", "tintaQueBrilha"),
 
   /* ── As luzes ── */
-  "luz-vela": vem("Velinhas de LED", "decoracao", "movel", "em cima da cômoda", "luzinhas"),
-  "luz-lampiao": vem("Lampião", "decoracao", "movel", "na prateleira", "luzNoturna"),
   "luz-pisca": vem("Varal de luzinhas", "decoracao", "parede", "no alto da parede", "luzinhas"),
   "luz-lanterna": vem("Lanterninha", "decoracao", "chao", "no chão", "luzNoturna"),
 

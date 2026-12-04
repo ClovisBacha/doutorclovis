@@ -184,6 +184,8 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
 const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
   arandela: require("../../assets/quartinho/arandela-aceso.webp"),
   "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo-aceso.webp"),
+  lampiao: require("../../assets/quartinho/lampiao-aceso.webp"),
+  velinhas: require("../../assets/quartinho/velinhas-aceso.webp"),
 };
 
 const ARTE: Record<IdDoItem, number> = {
@@ -202,6 +204,17 @@ const ARTE: Record<IdDoItem, number> = {
   moises: require("../../assets/quartinho/moises.webp"),
   elefante: require("../../assets/quartinho/elefante.webp"),
   "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo.webp"),
+  /* O primeiro lote da lojinha (04/12/2026), preparado por `scripts/preparar-item.mjs`. */
+  cerejeira: require("../../assets/quartinho/cerejeira.webp"),
+  pufe: require("../../assets/quartinho/pufe.webp"),
+  lampiao: require("../../assets/quartinho/lampiao.webp"),
+  velinhas: require("../../assets/quartinho/velinhas.webp"),
+  livrinhos: require("../../assets/quartinho/livrinhos.webp"),
+  joaninha: require("../../assets/quartinho/joaninha.webp"),
+  tartaruga: require("../../assets/quartinho/tartaruga.webp"),
+  abelhinha: require("../../assets/quartinho/abelhinha.webp"),
+  passarinhos: require("../../assets/quartinho/passarinhos.webp"),
+  nuvem: require("../../assets/quartinho/nuvem.webp"),
   /* As luzes desenhadas por código: a arte é só a miniatura da bandeja
      (`scripts/gerar-luzes.mjs`); no cômodo, `LuzDesenhada`. */
   varal: require("../../assets/quartinho/varal.webp"),

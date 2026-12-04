@@ -381,6 +381,8 @@ const ACESA: Partial<Record<IdDoItem, readonly [string, string]>> = {
   pendentes: ["Pendentes acesos!", "Pendentes apagados."],
   "abajur-cogumelo": ["Abajur aceso!", "Abajur apagado."],
   arandela: ["Arandela acesa!", "Arandela apagada."],
+  lampiao: ["Lampião aceso!", "Lampião apagado."],
+  velinhas: ["Velinhas acesas!", "Velinhas apagadas."],
 };
 export function falaDaLuzDaBandeja(id: IdDoItem, acesa: boolean): string {
   const f = ACESA[id];

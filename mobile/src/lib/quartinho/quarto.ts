@@ -54,6 +54,18 @@ export type Categoria =
   | "banho";
 
 export type IdDoItem =
+  /* O PRIMEIRO LOTE DA LOJINHA (04/12/2026): itens que ela já comprava na
+     lojinha e esperavam a arte, à venda desde a primeira semana. */
+  | "cerejeira"
+  | "pufe"
+  | "lampiao"
+  | "velinhas"
+  | "livrinhos"
+  | "joaninha"
+  | "tartaruga"
+  | "abelhinha"
+  | "passarinhos"
+  | "nuvem"
   /* O BANHO DO BEBÊ (27/11/2026). */
   | "banheira-classica"
   | "banheirinha"
@@ -331,6 +343,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     /* A lâmpada: o 1 da régua. Ilumina a parede, o chão e o que está perto. */
     luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffb45e", de: [0.5, 0.14], chao: true },
     lojinha: "objeto-luminaria",
+    vaga: "luminaria",
   },
   {
     id: "planta",
@@ -341,6 +354,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.86, base: 0.655, largura: 0.1, camada: 5 },
     luz: null,
     lojinha: "planta-vaso",
+    vaga: "planta",
   },
   {
     id: "poltrona",
@@ -351,6 +365,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.23, base: 0.65, largura: 0.18, camada: 5 },
     luz: null,
     lojinha: "objeto-poltrona",
+    vaga: "assento",
   },
   {
     id: "cesto",
@@ -705,6 +720,127 @@ export const ITENS: readonly ItemDoQuarto[] = [
     luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffb48a", de: [0.5, 0.4] },
     vaga: "comoda-topo",
     acende: true,
+  },
+  /* ── O PRIMEIRO LOTE DA LOJINHA (04/12/2026): dez itens que ela já
+     comprava na lojinha e esperavam a arte (`migracao.ts`), todos à venda
+     desde a primeira semana. Arte do Higgsfield pela receita do piloto, e
+     quatro deles são o segundo (ou terceiro) modelo de uma vaga, como o dono
+     pediu: "pelo menos uns 2 itens de cada elemento". */
+  {
+    id: "cerejeira",
+    nome: "Cerejeira",
+    comodo: Q,
+    categoria: "plantas",
+    proporcao: 640 / 466,
+    /* No lugar da planta, no canto da frente à direita. */
+    lugar: { x: 0.845, base: 0.66, largura: 0.12, camada: 5 },
+    luz: null,
+    lojinha: "planta-cerejeira",
+    vaga: "planta",
+  },
+  {
+    id: "pufe",
+    nome: "Pufe",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 469 / 640,
+    /* No lugar da poltrona, no canto de leitura. */
+    lugar: { x: 0.23, base: 0.65, largura: 0.15, camada: 5 },
+    luz: null,
+    lojinha: "objeto-almofada",
+    vaga: "assento",
+  },
+  {
+    id: "lampiao",
+    nome: "Lampião",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 640 / 220,
+    /* No lugar da luminária, no canto do fundo, sob a janela. */
+    lugar: { x: 0.15, base: 0.59, largura: 0.05, camada: 4 },
+    /* A vela de LED dentro do vidro: uma luz de noite, que chega ao chão. */
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffc27a", de: [0.5, 0.62], chao: true },
+    lojinha: "luz-lampiao",
+    vaga: "luminaria",
+    acende: true,
+  },
+  {
+    id: "velinhas",
+    nome: "Velinhas de LED",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 640 / 496,
+    /* Em cima da cômoda, no lugar do abajur e do projetor. */
+    lugar: { x: 0.654, base: 0.478, largura: 0.05, camada: 4 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#ffcf8a", de: [0.5, 0.25] },
+    lojinha: "luz-vela",
+    vaga: "comoda-topo",
+    acende: true,
+  },
+  {
+    id: "livrinhos",
+    nome: "Livrinhos",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 625 / 640,
+    /* No chão, no vão entre o berço e a cômoda. */
+    lugar: { x: 0.575, base: 0.59, largura: 0.055, camada: 5 },
+    luz: null,
+    lojinha: "objeto-livrinho",
+  },
+  {
+    id: "joaninha",
+    nome: "Joaninha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 640 / 537,
+    lugar: { x: 0.555, base: 0.622, largura: 0.042, camada: 6 },
+    luz: null,
+    lojinha: "bicho-joaninha",
+  },
+  {
+    id: "tartaruga",
+    nome: "Tartaruguinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 541 / 640,
+    lugar: { x: 0.33, base: 0.662, largura: 0.06, camada: 6 },
+    luz: null,
+    lojinha: "bicho-tartaruga",
+  },
+  {
+    id: "abelhinha",
+    nome: "Abelhinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 640 / 581,
+    lugar: { x: 0.775, base: 0.64, largura: 0.05, camada: 6 },
+    luz: null,
+    lojinha: "bicho-abelha",
+  },
+  {
+    id: "passarinhos",
+    nome: "Passarinhos na parede",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 387 / 640,
+    /* Subindo pela parede, entre a prateleira e a cômoda. (As borboletas
+       eram este item: a lojinha só as vende com 10 troféus, e o quarto não
+       mostra troféu. `trofeus.test.ts` cobra.) */
+    lugar: { x: 0.7, base: 0.43, largura: 0.13, camada: 1 },
+    luz: null,
+    lojinha: "ceu-passarinhos",
+  },
+  {
+    id: "nuvem",
+    nome: "Nuvem na parede",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 640 / 530,
+    /* Na parede, ao lado do quadro da lua, acima do berço. */
+    lugar: { x: 0.53, base: 0.4, largura: 0.07, camada: 1 },
+    luz: null,
+    lojinha: "ceu-nuvem",
   },
   /* ── As LUZES, desenhadas por código (26/11/2026). Presentes da Bolha:
      a lojinha mora no servidor do site, que não muda, e não tem estes
@@ -1112,6 +1248,7 @@ export const PRECISA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
   mobile: "berco",
   projetor: "comoda",
   "abajur-cogumelo": "comoda",
+  velinhas: "comoda",
 };
 
 export function alternar(q: Quartinho, id: IdDoItem): Quartinho {
@@ -1234,6 +1371,17 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   patinho: "chao",
   polvinho: "chao",
   "abajur-cogumelo": "movel",
+  /* O primeiro lote da lojinha (04/12/2026). */
+  cerejeira: "chao",
+  pufe: "chao",
+  lampiao: "chao",
+  velinhas: "movel",
+  livrinhos: "chao",
+  joaninha: "chao",
+  tartaruga: "chao",
+  abelhinha: "chao",
+  passarinhos: "parede",
+  nuvem: "parede",
   varal: "parede",
   "neon-lua": "parede",
   projetor: "movel",
@@ -1334,6 +1482,7 @@ export const EM_CIMA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
   coelhinho: "comoda",
   projetor: "comoda",
   "abajur-cogumelo": "comoda",
+  velinhas: "comoda",
 };
 
 /** A altura de um item, em frações da pintura (que tem 1536 × 2752). */

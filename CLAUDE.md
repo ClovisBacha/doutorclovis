@@ -324,6 +324,11 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   `scripts/preparar-banho.mjs`; a escolha é de graça, na aba "Cômodo", e
   mora em `acabamentos` no quarto guardado. A cozinha ficou como terceiro
   cômodo até o dono decidir (sete itens da lojinha moram nela).
+  Os itens da lojinha que esperam arte entram em LOTES pela mesma receita
+  (o primeiro, de 04/12/2026: cerejeira, pufe, lampião, velinhas e mais seis);
+  ⚠️ item de troféu (`TROFEUS_PARA`, a borboleta) não entra enquanto o quarto
+  não mostrar "faltam N troféus": ela veria "comprar" e o servidor recusaria
+  (`trofeus.test.ts` cobra). Cada geração em 2K custa ~3 créditos.
 - ⚠️ **OS ITENS SE MOVEM (pedido do dono, 27/11/2026)**: "adicionar uma
   função de mover os itens". Segurar um instante (280 ms) levanta o item, e
   ele anda com o dedo; um toque rápido continua abrindo a bandeja; arrastar

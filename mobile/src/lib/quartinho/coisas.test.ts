@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { semComentarios } from "@/lib/sem-comentarios";
 import {
   alternarCoisa,
@@ -93,13 +94,23 @@ describe("as coisas do quartinho", () => {
       LUZES_DA_BANDEJA.filter((i) => i.comodo === c)
         .map((i) => i.id)
         .sort();
-    expect(porComodo("quarto")).toEqual(["abajur-cogumelo", "neon-lua", "projetor", "varal"]);
+    expect(porComodo("quarto")).toEqual([
+      "abajur-cogumelo",
+      "lampiao",
+      "neon-lua",
+      "projetor",
+      "varal",
+      "velinhas",
+    ]);
     expect(porComodo("banho")).toEqual(["arandela"]);
     expect(porComodo("cozinha")).toEqual(["fita-led", "pendentes", "pisca-pisca"]);
     for (const i of LUZES_DA_BANDEJA) {
       expect(i.categoria).toBe("luzes");
-      /* Presente da Bolha: a lojinha mora no servidor do site, que não muda. */
-      expect(i.lojinha).toBeUndefined();
+      /* A desenhada é presente da Bolha: a lojinha mora no servidor do site,
+         que não muda, e não a tem. A pintada que acende pode ser da lojinha
+         (o lampião e as velinhas, 04/12/2026), e aí é um item que existe lá. */
+      if (i.desenhado) expect(i.lojinha).toBeUndefined();
+      else if (i.lojinha) expect(CANTINHO_BY_ID[i.lojinha]).toBeDefined();
       /* A ficha de luz vem da régua, como a de todo item. */
       expect(i.luz).not.toBeNull();
       /* O desenhado tem o toque medido; o pintado é tocado na própria arte. */
