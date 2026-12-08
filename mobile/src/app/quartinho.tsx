@@ -19,7 +19,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   Animated,
@@ -30,6 +32,7 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
+  type ScrollViewProps,
   View,
   type StyleProp,
   type ViewStyle,
@@ -89,6 +92,10 @@ import {
   escalaNaProfundidade,
   limitarLugar,
   lugarNoQuarto,
+  alcanceDaLuz,
+  luzQueChega,
+  REGUA_DA_LUZ,
+  type LuzQueChega,
   moverItem,
   podeMover,
   type Lugar,
@@ -117,6 +124,13 @@ import {
 } from "~/lib/quartinho/quarto";
 import { AR_DO_QUARTO, type IdDoAr } from "~/lib/quartinho/migracao";
 import {
+  deslocamentoDasPaginas,
+  intencaoDoDedo,
+  paginaDepoisDoGesto,
+  SEGURAR_PARA_MOVER_MS,
+  TRAVAR_PAGINAS_MS,
+} from "~/lib/quartinho/gesto";
+import {
   alternarCoisa,
   chaveDaCoisa,
   chaveDaLuzApagada,
@@ -126,6 +140,7 @@ import {
   ligada,
   lerEstadoDasCoisas,
   luzDaBandejaAcesa,
+  luzesAcesas,
   type Coisa,
   type EstadoDasCoisas,
 } from "~/lib/quartinho/coisas";
@@ -484,8 +499,6 @@ function Quartinho() {
   /* O que o "Desfazer" devolve: os quartos de antes, do mais velho ao mais novo. */
   const [antes, setAntes] = useState<Pick<Quartinho, "postos" | "lugares">[]>([]);
   const dicaDeMover = useRef(false);
-  /* Um item sendo arrastado: o cômodo não troca de página enquanto isso. */
-  const [arrastando, setArrastando] = useState(false);
   const falas = useRef(0);
   /* O quarto limpo: a bandeja escondida (na bancada, `&limpo=1`). */
   const [limpo, setLimpo] = useState(() => parametroDaBancada("limpo") === "1");
@@ -851,6 +864,37 @@ function Quartinho() {
     },
     [L, reduzido, chegarEm],
   );
+  /* AS PÁGINAS E O DEDO NUM ITEM (07/12/2026): a trava da rolagem (contada:
+     dois dedos, duas travas) e as páginas andadas à mão, quando o dedo
+     arrasta de lado um item que ainda não levantou. */
+  const trava = useRef({ travar: (_: boolean) => {}, travada: false });
+  const dedos = useRef(0);
+  const irParaAgora = useRef(irPara);
+  irParaAgora.current = irPara;
+  const comodoAgora = useRef(comodo);
+  comodoAgora.current = comodo;
+  const controleDasPaginas = useMemo<ControleDasPaginas>(() => {
+    const pagina = () =>
+      Math.max(
+        0,
+        COMODOS.findIndex((x) => x.id === comodoAgora.current),
+      );
+    return {
+      travar: (sim) => {
+        dedos.current = Math.max(0, dedos.current + (sim ? 1 : -1));
+        trava.current.travar(dedos.current > 0);
+      },
+      travadas: () => trava.current.travada,
+      arrastar: (dx) =>
+        paginas.current?.scrollTo({
+          x: deslocamentoDasPaginas(pagina(), dx, L, COMODOS.length),
+          y: 0,
+          animated: false,
+        }),
+      soltar: (dx, vx) =>
+        irParaAgora.current(COMODOS[paginaDepoisDoGesto(pagina(), dx, vx, L, COMODOS.length)]!.id),
+    };
+  }, [L]);
   /* Os postos de cada cômodo, estáveis (a Cena é `memo`). */
   const postosDe = useMemo(() => {
     const p = quarto?.postos ?? [];
@@ -938,11 +982,11 @@ function Quartinho() {
       {/* OS CÔMODOS, lado a lado: arrastar para a esquerda leva do quarto à
           cozinha (como toda página do iPhone). Cada um é a pintura cobrindo a
           tela e os itens nos lugares dela. */}
-      <ScrollView
-        ref={paginas}
+      <PaginasDosComodos
+        rolagem={paginas}
+        trava={trava}
         horizontal
         pagingEnabled
-        scrollEnabled={!arrastando}
         bounces={false}
         showsHorizontalScrollIndicator={false}
         contentOffset={{ x: COMODOS.findIndex((c) => c.id === comodoDaBancada()) * L, y: 0 }}
@@ -993,6 +1037,15 @@ function Quartinho() {
                 largura={pintura.largura}
                 altura={pintura.altura}
               />
+              {/* A luz do teto na parede e no chão: por baixo dos itens. */}
+              <LuzesDasCoisas
+                comodo={c.id}
+                estado={coisas}
+                noite={noite}
+                camada="pintura"
+                largura={pintura.largura}
+                altura={pintura.altura}
+              />
               <ToquesDasCoisas
                 comodo={c.id}
                 estado={coisas}
@@ -1016,20 +1069,21 @@ function Quartinho() {
                 aoTocarNaLuz={aoTocarNaLuz}
                 lugares={quarto?.lugares}
                 aoMover={aoMover}
-                aoArrastar={setArrastando}
+                paginas={controleDasPaginas}
                 frente={frente}
               />
               <LuzesDasCoisas
                 comodo={c.id}
                 estado={coisas}
                 noite={noite}
+                camada="ar"
                 largura={pintura.largura}
                 altura={pintura.altura}
               />
             </View>
           </View>
         ))}
-      </ScrollView>
+      </PaginasDosComodos>
 
       {/* O alto: voltar, a Bolha falando, o saldo e a missão de hoje. */}
       <View
@@ -1611,6 +1665,48 @@ const LUZ: Record<Comodo, LuzDoComodo> = {
   },
 };
 
+/**
+ * O que um item faz com as páginas dos cômodos (07/12/2026; o porquê está em
+ * `lib/quartinho/gesto.ts`).
+ */
+type ControleDasPaginas = {
+  /** O dedo segura um item: a rolagem para (um toque a mais, ou a menos). */
+  travar: (sim: boolean) => void;
+  /** A trava já chegou ao iPhone (o item só levanta depois disso). */
+  travadas: () => boolean;
+  /** Arrastou de lado sem levantar o item: as páginas andam com o dedo. */
+  arrastar: (dx: number) => void;
+  /** Soltou: vai para a página mais perto (ou a do lado, num gesto rápido). */
+  soltar: (dx: number, vx: number) => void;
+};
+
+/**
+ * A rolagem dos cômodos com a trava num estado SÓ DELA: travar não redesenha
+ * a tela (os filhos são os mesmos), e a trava chega ao iPhone num instante.
+ */
+function PaginasDosComodos({
+  rolagem,
+  trava,
+  children,
+  ...props
+}: ScrollViewProps & {
+  rolagem: RefObject<ScrollView | null>;
+  trava: MutableRefObject<{ travar: (sim: boolean) => void; travada: boolean }>;
+}) {
+  const [travada, setTravada] = useState(false);
+  useLayoutEffect(() => {
+    trava.current.travar = setTravada;
+  }, [trava]);
+  useLayoutEffect(() => {
+    trava.current.travada = travada;
+  }, [trava, travada]);
+  return (
+    <ScrollView ref={rolagem} {...props} scrollEnabled={!travada}>
+      {children}
+    </ScrollView>
+  );
+}
+
 const Cena = memo(function Cena({
   comodo,
   postos,
@@ -1627,7 +1723,7 @@ const Cena = memo(function Cena({
   aoTocarNaLuz,
   lugares,
   aoMover,
-  aoArrastar,
+  paginas,
   frente,
 }: {
   comodo: Comodo;
@@ -1653,8 +1749,8 @@ const Cena = memo(function Cena({
   lugares: Lugares | undefined;
   /** Ela soltou um item longe de onde estava (frações da pintura): o lugar mudou? */
   aoMover: (id: IdDoItem, dx: number, dy: number) => boolean;
-  /** Começou (ou acabou) um arrasto: o cômodo não troca de página enquanto isso. */
-  aoArrastar: (ativo: boolean) => void;
+  /** O dedo num item e as páginas dos cômodos (a trava da rolagem). */
+  paginas: ControleDasPaginas;
   /** Até onde o pé de um item pode vir (frações da pintura): o alto dos botões. */
   frente: number;
 }) {
@@ -1672,15 +1768,13 @@ const Cena = memo(function Cena({
       pan.setValue({ x: 0, y: 0 });
       escala.setValue(LEVANTAR);
       setArrastado(id);
-      aoArrastar(true);
       toque();
     },
-    [pan, escala, aoArrastar],
+    [pan, escala],
   );
   const soltar = useCallback(
     (id: IdDoItem, dx: number, dy: number) => {
       const mudou = aoMover(id, dx / L, dy / A);
-      aoArrastar(false);
       if (mudou) {
         /* O lugar novo chega no próximo desenho: o arrasto zera junto com ele
            (o `useLayoutEffect` abaixo), sem o item piscar no lugar velho. */
@@ -1692,7 +1786,7 @@ const Cena = memo(function Cena({
         Animated.spring(escala, { toValue: 1, useNativeDriver: true, speed: 20 }),
       ]).start(() => setArrastado(null));
     },
-    [aoMover, aoArrastar, pan, escala, L, A],
+    [aoMover, pan, escala, L, A],
   );
   useLayoutEffect(() => {
     if (!soltando.current) return;
@@ -1703,6 +1797,19 @@ const Cena = memo(function Cena({
   }, [lugares, pan, escala]);
   /* O lugar de cada item agora (o do móvel embaixo, para quem está em cima). */
   const lugarDe = useMemo(() => new Map(itens.map((i) => [i.id, i.lugar])), [itens]);
+  /* AS LUZES ACESAS AGORA (07/12/2026): cada uma clareia os itens em volta
+     (`luzQueChega`), e as do teto, o cômodo inteiro. Só à noite e depois da
+     entrada da tela (é peso de desenho). A que anda com o dedo apaga até
+     ser solta, como o clarão dela. */
+  const acesaAgora = (i: ItemDoQuarto) =>
+    !!i.luz && (!(i.acende || i.desenhado) || luzDaBandejaAcesa(coisas, i.id));
+  const fontes = itens.filter(
+    (i) => acesaAgora(i) && i.id !== arrastado && EM_CIMA_DE[i.id] !== arrastado,
+  );
+  const teto = luzesAcesas(coisas, comodo);
+  const luzDe = (item: ItemDoQuarto) => (noite && acesa ? luzQueChega(item, fontes, teto) : null);
+  /* As luzes que se desenham aqui (a desenhada se desenha sozinha). */
+  const luzesPintadas = noite && acesa ? fontes.filter((i) => !i.desenhado) : [];
   const luz = LUZ[comodo];
   const feixe =
     !semJanela && luz.janela && luz.mancha ? { janela: luz.janela, chao: luz.mancha } : null;
@@ -1710,6 +1817,11 @@ const Cena = memo(function Cena({
     <>
       {/* As estrelinhas da parede do quarto piscam (por baixo dos itens: estão na parede). */}
       {noite && viva && comodo === "quarto" ? <EstrelasQuePiscam /> : null}
+
+      {/* A luz das lâmpadas na parede e no chão, por baixo dos itens. */}
+      {luzesPintadas.map((item) => (
+        <LuzDoItem key={item.id} item={item} parte="pintura" largura={L} altura={A} />
+      ))}
 
       {/* As sombras de contato: é o que põe cada coisa NO chão. */}
       {itens
@@ -1746,6 +1858,7 @@ const Cena = memo(function Cena({
             altura={A}
             aoTocar={item.acende ? aoTocarNaLuz : aoTocar}
             acesa={item.acende ? luzDaBandejaAcesa(coisas, item.id) : undefined}
+            luzDeFora={luzDe(item)}
             arrasto={
               arrastado && (item.id === arrastado || EM_CIMA_DE[item.id] === arrastado)
                 ? arrasto
@@ -1760,6 +1873,7 @@ const Cena = memo(function Cena({
             levantado={item.id === arrastado}
             aoComecarArrasto={comecar}
             aoSoltar={soltar}
+            paginas={paginas}
           />
         ),
       )}
@@ -1801,15 +1915,9 @@ const Cena = memo(function Cena({
           {/* A LUZ DOS ITENS: cada um acende pelo que a ficha dele diz
               (`luz`, na `REGUA_DA_LUZ`): o abajur ilumina o quarto, o móbile
               que brilha no escuro só acende de leve. */}
-          {itens.map((item) =>
-            item.luz &&
-            !item.desenhado &&
-            item.id !== arrastado &&
-            EM_CIMA_DE[item.id] !== arrastado &&
-            (!item.acende || luzDaBandejaAcesa(coisas, item.id)) ? (
-              <LuzDoItem key={item.id} item={item} largura={L} altura={A} />
-            ) : null,
-          )}
+          {luzesPintadas.map((item) => (
+            <LuzDoItem key={item.id} item={item} parte="ar" largura={L} altura={A} />
+          ))}
           <Cantos largura={L} altura={A} tom="#070824" forca={0.5} />
           {viva ? <Cintilas pontos={luz.cintilasDaNoite} noite largura={L} altura={A} /> : null}
         </>
@@ -2123,12 +2231,14 @@ function ItemNoQuarto({
   altura,
   aoTocar,
   acesa,
+  luzDeFora,
   arrasto,
   embaixo,
   frente,
   levantado,
   aoComecarArrasto,
   aoSoltar,
+  paginas,
 }: {
   item: ItemDoQuarto;
   novo: boolean;
@@ -2138,6 +2248,8 @@ function ItemNoQuarto({
   aoTocar: (id: IdDoItem) => void;
   /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
   acesa?: boolean;
+  /** À noite, a luz das OUTRAS luzes acesas que chega nele (`luzQueChega`). */
+  luzDeFora: LuzQueChega | null;
   /** O arrasto em curso, se é este item (ou o móvel embaixo dele) que está andando. */
   arrasto: { pan: Animated.ValueXY; escala: Animated.Value } | null;
   /** Quem anda é o móvel embaixo dele: onde o móvel estava (este vai junto, em escala). */
@@ -2148,6 +2260,7 @@ function ItemNoQuarto({
   levantado: boolean;
   aoComecarArrasto: (id: IdDoItem) => void;
   aoSoltar: (id: IdDoItem, dx: number, dy: number) => void;
+  paginas: ControleDasPaginas;
 }) {
   const reduzido = useMovimentoReduzido();
   const movel = podeMover(item);
@@ -2184,52 +2297,98 @@ function ItemNoQuarto({
     [item.id, item.comodo, largura, altura],
   );
   /**
-   * O TOQUE E O ARRASTO (27/11/2026). Um toque rápido mostra o item na
-   * bandeja (ou acende o que acende); SEGURAR um instante levanta o item, e aí
-   * ele anda com o dedo. Arrastar sem segurar é trocar de cômodo: o pager
-   * fica com o gesto.
+   * O TOQUE E O ARRASTO (27/11/2026; refeito em 07/12/2026, o dono: "tem
+   * vezes que eu movo para a esquerda e passa para a tela esquerda"). Um
+   * toque rápido mostra o item na bandeja (ou acende o que acende); SEGURAR
+   * parado trava as páginas dos cômodos (`TRAVAR_PAGINAS_MS`) e, com a trava
+   * já posta, levanta o item, que anda com o dedo. Arrastar de lado sem
+   * levantar troca de cômodo: antes da trava, pela rolagem do iPhone; depois
+   * dela, as páginas andam com o dedo aqui. O porquê está em
+   * `lib/quartinho/gesto.ts`.
+   *
+   * O gesto lê tudo por uma ref: a tela pode se redesenhar no meio dele (o
+   * item levantou, a luz mudou) sem perder o estado do dedo nem a trava.
    */
+  const atual = useRef({ movel, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo, paginas });
+  atual.current = { movel, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo, paginas };
+  const id = item.id;
   const gesto = useMemo(() => {
+    let trava: ReturnType<typeof setTimeout> | null = null;
     let espera: ReturnType<typeof setTimeout> | null = null;
-    let modo: "nada" | "esperando" | "arrastando" = "nada";
+    let modo: "nada" | "esperando" | "arrastando" | "paginas" = "nada";
+    let travou = false;
     const parar = () => {
+      if (trava) clearTimeout(trava);
       if (espera) clearTimeout(espera);
-      espera = null;
+      trava = espera = null;
     };
-    return PanResponder.create({
+    const destravar = () => {
+      if (travou) atual.current.paginas.travar(false);
+      travou = false;
+    };
+    const levantar = () => {
+      /* O item só levanta com a trava já no iPhone: senão a rolagem
+         ficaria com o dedo. */
+      if (!atual.current.paginas.travadas()) {
+        espera = setTimeout(levantar, 32);
+        return;
+      }
+      espera = null;
+      modo = "arrastando";
+      atual.current.aoComecarArrasto(id);
+    };
+    const responder = PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => modo !== "arrastando",
+      onPanResponderTerminationRequest: () => modo === "esperando" || modo === "nada",
       onPanResponderGrant: () => {
         modo = "esperando";
-        if (movel)
-          espera = setTimeout(() => {
-            modo = "arrastando";
-            aoComecarArrasto(item.id);
-          }, 280);
+        trava = setTimeout(() => {
+          trava = null;
+          travou = true;
+          atual.current.paginas.travar(true);
+        }, TRAVAR_PAGINAS_MS);
+        if (atual.current.movel) espera = setTimeout(levantar, SEGURAR_PARA_MOVER_MS);
       },
       onPanResponderMove: (_, g) => {
-        if (modo === "arrastando") {
-          seguirODedo(g.dx, g.dy);
-          return;
-        }
-        if (modo === "esperando" && (Math.abs(g.dx) > 10 || Math.abs(g.dy) > 10)) {
-          parar();
+        if (modo === "arrastando") return atual.current.seguirODedo(g.dx, g.dy);
+        if (modo === "paginas") return atual.current.paginas.arrastar(g.dx);
+        if (modo !== "esperando") return;
+        const quer = intencaoDoDedo(g.dx, g.dy, travou);
+        if (quer === "esperando") return;
+        parar();
+        if (quer === "paginas") {
+          modo = "paginas";
+          atual.current.paginas.arrastar(g.dx);
+        } else {
           modo = "nada";
+          destravar();
         }
       },
       onPanResponderRelease: (_, g) => {
         parar();
-        if (modo === "arrastando") aoSoltar(item.id, g.dx, g.dy);
-        else if (modo === "esperando") aoTocar(item.id);
+        if (modo === "arrastando") atual.current.aoSoltar(id, g.dx, g.dy);
+        else if (modo === "esperando") atual.current.aoTocar(id);
+        else if (modo === "paginas") atual.current.paginas.soltar(g.dx, g.vx);
+        destravar();
         modo = "nada";
       },
       onPanResponderTerminate: () => {
         parar();
-        if (modo === "arrastando") aoSoltar(item.id, 0, 0);
+        if (modo === "arrastando") atual.current.aoSoltar(id, 0, 0);
+        else if (modo === "paginas") atual.current.paginas.soltar(0, 0);
+        destravar();
         modo = "nada";
       },
     });
-  }, [movel, item.id, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo]);
+    /* Se o item sai da tela no meio do gesto, a trava não fica presa. */
+    const limpar = () => {
+      parar();
+      destravar();
+      modo = "nada";
+    };
+    return { responder, limpar };
+  }, [id]);
+  useEffect(() => gesto.limpar, [gesto]);
   const andando = useMemo(() => {
     if (!arrasto) return null;
     if (!embaixo) return { translateX: arrasto.pan.x, translateY: arrasto.pan.y };
@@ -2274,9 +2433,33 @@ function ItemNoQuarto({
   const caixa = caixaDoItem(item, largura, altura);
   const naParede = APOIO[item.id] === "parede";
   /* À noite cada item escurece na SUA forma (a mesma arte, tingida, por
-     cima), e menos quanto mais luz ele tem: a luminária quase nada. */
+     cima), e menos quanto mais luz ele tem — a dele (a luminária quase nada)
+     e a que chega das outras luzes acesas (o pufe ao lado do lampião). */
   const potencia = item.acende && !acesa ? 0 : (item.luz?.potencia ?? 0);
   const escuro = noite ? 0.34 * (1 - 0.78 * potencia) : 0;
+  /* A luz que chega de fora acende e apaga num esmaecer curto, como a
+     lâmpada; depois da primeira vez, a camada dela fica (em zero quando
+     apaga), para poder sumir devagar. */
+  const deFora = noite ? (luzDeFora?.forca ?? 0) : 0;
+  const claro = useRef(new Animated.Value(deFora)).current;
+  const tomDeFora = useRef(luzDeFora?.tom ?? "#ffffff");
+  if (luzDeFora) tomDeFora.current = luzDeFora.tom;
+  const jaClareou = useRef(false);
+  if (deFora > 0) jaClareou.current = true;
+  useEffect(() => {
+    if (reduzido) {
+      claro.setValue(deFora);
+      return;
+    }
+    const a = Animated.timing(claro, {
+      toValue: deFora,
+      duration: 300,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [deFora, reduzido, claro]);
   return (
     <Animated.View
       style={{
@@ -2321,7 +2504,7 @@ function ItemNoQuarto({
         accessible={false}
       />
       <View
-        {...gesto.panHandlers}
+        {...gesto.responder.panHandlers}
         accessible
         accessibilityRole={acesa == null ? "button" : "switch"}
         accessibilityState={acesa == null ? undefined : { checked: acesa }}
@@ -2364,13 +2547,57 @@ function ItemNoQuarto({
           </Animated.View>
         ) : null}
         {escuro ? (
-          <Image
-            source={ARTE[item.id]}
-            tintColor={SOMBRA_DA_NOITE}
-            style={[StyleSheet.absoluteFill, { opacity: escuro }]}
-            contentFit="fill"
-            accessible={false}
-          />
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                /* Menos escuro quanto mais luz chega de fora (o pufe ao lado
+                   do lampião aceso). */
+                opacity: claro.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [escuro, escuro * 0.15],
+                  extrapolate: "clamp",
+                }),
+              },
+            ]}
+          >
+            <Image
+              source={ARTE[item.id]}
+              tintColor={SOMBRA_DA_NOITE}
+              style={{ flex: 1 }}
+              contentFit="fill"
+              accessible={false}
+            />
+          </Animated.View>
+        ) : null}
+        {/* A LUZ QUE CAI NELE (07/12/2026): a mesma arte, na cor da luz que
+            chega, por `soft-light` — esquenta e clareia a cor dele sem lavá-la.
+            Somar (`screen`) deixava os itens claros de pastel quase brancos,
+            medido no simulador com o lampião e as luzes do teto acesos. */}
+        {noite && jaClareou.current ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                mixBlendMode: "soft-light",
+                opacity: claro.interpolate({
+                  inputRange: [0, 0.7, 1],
+                  outputRange: [0, 0.9, 0.9],
+                  extrapolate: "clamp",
+                }),
+              },
+            ]}
+          >
+            <Image
+              source={ARTE[item.id]}
+              tintColor={tomDeFora.current}
+              style={{ flex: 1 }}
+              contentFit="fill"
+              accessible={false}
+            />
+          </Animated.View>
         ) : null}
       </View>
     </Animated.View>
@@ -2385,10 +2612,18 @@ function ItemNoQuarto({
  */
 function LuzDoItem({
   item,
+  parte,
   largura: L,
   altura,
 }: {
   item: ItemDoQuarto;
+  /**
+   * `pintura`: a luz larga e a poça, que caem na parede e no chão — por BAIXO
+   * dos itens (por cima, eram névoa e desbotavam o que estava perto; o item
+   * recebe a luz dele mesmo, `luzQueChega`). `ar`: o brilho da lâmpada, por
+   * cima de tudo.
+   */
+  parte: "pintura" | "ar";
   largura: number;
   altura: number;
 }) {
@@ -2398,18 +2633,34 @@ function LuzDoItem({
   const c = caixaDoItem(item, L, altura);
   const cx = c.left + c.width * luz.de[0];
   const cy = c.top + c.height * luz.de[1];
+  if (parte === "pintura")
+    return (
+      <>
+        {/* A luz larga, na parede e no chão em volta: das luzinhas para cima,
+            do tamanho de até onde ela chega nos itens (`alcanceDaLuz`). */}
+        {p >= REGUA_DA_LUZ.luzinhas ? (
+          <Brilho
+            cx={cx}
+            cy={cy + c.height * 0.3}
+            raio={L * alcanceDaLuz(p)}
+            tom={luz.tom}
+            forca={0.15 + 0.6 * p}
+          />
+        ) : null}
+        {luz.chao ? (
+          <Brilho
+            cx={cx}
+            cy={c.top + c.height}
+            raio={L * 0.3 * p}
+            achatar={0.36}
+            tom={luz.tom}
+            forca={0.5 * p}
+          />
+        ) : null}
+      </>
+    );
   return (
     <>
-      {/* A luz larga, na parede e nos objetos em volta: só de luz noturna para cima. */}
-      {p >= 0.5 ? (
-        <Brilho
-          cx={cx}
-          cy={cy + c.height * 0.3}
-          raio={L * (0.12 + 0.44 * p)}
-          tom={luz.tom}
-          forca={0.5 * p}
-        />
-      ) : null}
       <Brilho cx={cx} cy={cy} raio={L * (0.06 + 0.18 * p)} tom={luz.tom} forca={0.15 + 0.55 * p} />
       <Brilho
         cx={cx}
@@ -2418,16 +2669,6 @@ function LuzDoItem({
         tom={clarear(luz.tom, 0.55)}
         forca={0.3 + 0.7 * p}
       />
-      {luz.chao ? (
-        <Brilho
-          cx={cx}
-          cy={c.top + c.height}
-          raio={L * 0.3 * p}
-          achatar={0.36}
-          tom={luz.tom}
-          forca={0.5 * p}
-        />
-      ) : null}
     </>
   );
 }

@@ -1627,3 +1627,88 @@ export function emOrdemDeDesenho(postos: readonly IdDoItem[], lugares?: Lugares)
 
 /** É noite no quarto (as mesmas horas do céu da noite do app). */
 export const ehNoiteNoQuarto = (hora: number) => hora >= 19 || hora < 5;
+
+/** A pintura de cada cômodo, altura ÷ largura (1536 × 2752): a régua das distâncias da luz. */
+export const PROPORCAO_DA_PINTURA = 2752 / 1536;
+
+/** A altura do item na pintura, em fração da ALTURA dela (o `lugar` mede a largura). */
+const altoNaPintura = (item: ItemDoQuarto) =>
+  (item.lugar.largura * item.proporcao * (item.lugar.achatar ?? 1)) / PROPORCAO_DA_PINTURA;
+
+/**
+ * De onde sai a luz de um item, em frações da pintura (x da largura, y da
+ * altura): o ponto `de` da ficha, dentro da caixa do item NO LUGAR em que ele
+ * está (o que ela moveu leva a luz junto).
+ */
+export function pontoDaLuz(item: ItemDoQuarto): readonly [number, number] | null {
+  if (!item.luz) return null;
+  const { x, base, largura } = item.lugar;
+  const alto = altoNaPintura(item);
+  return [x - largura / 2 + largura * item.luz.de[0], base - alto + alto * item.luz.de[1]];
+}
+
+/** Quanto cada luz acesa do teto clareia TODO o cômodo (as duas juntas: o dobro). */
+export const LUZ_DO_TETO = 0.32;
+
+/** A cor da luz do teto nos itens: branca, um pouco quente. */
+export const TOM_DO_TETO = "#ffe6c4";
+
+/** Até onde uma luz chega (em larguras da pintura): cresce com a potência. */
+export const alcanceDaLuz = (potencia: number) => 0.15 + 0.6 * potencia;
+
+export type LuzQueChega = {
+  /** De 0 a 1: quanto ele clareia (1 é o que está colado numa lâmpada). */
+  forca: number;
+  /** A cor da luz que mais chega nele. */
+  tom: string;
+};
+
+/**
+ * A LUZ QUE CHEGA EM CADA ITEM À NOITE (07/12/2026, o dono: "a iluminação de
+ * noite ainda não ficou claro e ela não ilumina os objetos em si, eles
+ * permanecem escuros"). Antes cada item só escurecia menos pela PRÓPRIA luz:
+ * o pufe ao lado do lampião aceso ficava tão escuro quanto o do outro canto.
+ *
+ * Toda luz acesa do cômodo que ilumina de verdade (das `luzinhas` para cima:
+ * o móbile que brilha no escuro não clareia o berço) chega aos itens em
+ * volta, mais fraca quanto mais longe — `potencia × (1 − d ÷ alcance)²`, com
+ * `d` entre a luz e o item (a meia distância entre a beirada mais perto e o
+ * meio dele: o berço encostado no abajur clareia, mas não por inteiro). Cada
+ * luz do teto acesa clareia o cômodo inteiro por igual (`LUZ_DO_TETO`). A
+ * soma para no 1. A luz do próprio item não entra aqui: ela já está na arte
+ * acesa e na ficha dele.
+ */
+export function luzQueChega(
+  item: ItemDoQuarto,
+  acesas: readonly ItemDoQuarto[],
+  luzesDoTeto: number,
+): LuzQueChega | null {
+  const P = PROPORCAO_DA_PINTURA;
+  const { x, base, largura } = item.lugar;
+  const alto = altoNaPintura(item);
+  /* A caixa do item, em larguras da pintura (o y vezes a proporção). */
+  const [esq, dir, topo, pe] = [x - largura / 2, x + largura / 2, (base - alto) * P, base * P];
+  const [meioX, meioY] = [x, (base - alto / 2) * P];
+  let forca = Math.max(0, luzesDoTeto) * LUZ_DO_TETO;
+  let tom = TOM_DO_TETO;
+  let maior = forca;
+  for (const fonte of acesas) {
+    if (fonte.id === item.id || fonte.comodo !== item.comodo) continue;
+    const luz = fonte.luz;
+    const ponto = pontoDaLuz(fonte);
+    if (!luz || !ponto || luz.potencia < REGUA_DA_LUZ.luzinhas) continue;
+    const [lx, ly] = [ponto[0], ponto[1] * P];
+    const perto = Math.hypot(Math.max(esq - lx, 0, lx - dir), Math.max(topo - ly, 0, ly - pe));
+    const d = (perto + Math.hypot(meioX - lx, meioY - ly)) / 2;
+    const alcance = alcanceDaLuz(luz.potencia);
+    if (d >= alcance) continue;
+    const parte = luz.potencia * (1 - d / alcance) ** 2;
+    forca += parte;
+    if (parte > maior) {
+      maior = parte;
+      tom = luz.tom;
+    }
+  }
+  if (forca < 0.05) return null;
+  return { forca: Math.min(1, forca), tom };
+}

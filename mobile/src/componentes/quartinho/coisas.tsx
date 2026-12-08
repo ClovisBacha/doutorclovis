@@ -517,19 +517,123 @@ export const LuzesDasCoisas = memo(function LuzesDasCoisas({
   comodo,
   estado,
   noite,
+  camada,
   largura: L,
   altura: A,
 }: {
   comodo: Comodo;
   estado: EstadoDasCoisas;
   noite: boolean;
+  /**
+   * `pintura` (07/12/2026): a luz que cai na parede e no chão — o clarão do
+   * cômodo e a poça de cada luz —, por BAIXO dos itens. Por cima, ela era
+   * névoa e desbotava os itens; eles recebem a luz do teto por conta própria
+   * (`luzQueChega`). `ar`: o resto (o cone, o ponto aceso, a sombra da
+   * cortina, a luz das portas), por cima.
+   */
+  camada: "pintura" | "ar";
   largura: number;
   altura: number;
+}) {
+  if (camada === "pintura")
+    return <LuzDoTetoNaPintura comodo={comodo} estado={estado} noite={noite} L={L} A={A} />;
+  return <LuzesNoAr comodo={comodo} estado={estado} noite={noite} L={L} A={A} />;
+});
+
+function LuzDoTetoNaPintura({
+  comodo,
+  estado,
+  noite,
+  L,
+  A,
+}: {
+  comodo: Comodo;
+  estado: EstadoDasCoisas;
+  noite: boolean;
+  L: number;
+  A: number;
 }) {
   const acesas = luzesAcesas(estado, comodo);
   /* De noite, cada luz acesa clareia o cômodo inteiro um pouco (o quarto
      escuro "acende"); de dia a luz do sol já está lá. */
   const clareia = useTransicao(noite && acesas > 0, 420);
+  return (
+    <>
+      {noite ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: clareia }]}>
+          <Clarao
+            cx={0.5 * L}
+            cy={0.5 * A}
+            raio={0.95 * L}
+            achatar={1.5}
+            tom="#ffd2a1"
+            forca={acesas > 1 ? 0.42 : 0.28}
+          />
+        </Animated.View>
+      ) : null}
+      {coisasDoComodo(comodo).map((c) =>
+        c.tipo === "luz" ? (
+          <PocaDoTeto
+            key={c.id}
+            coisa={c}
+            acesa={ligada(estado, chaveDaCoisa(c))}
+            noite={noite}
+            L={L}
+            A={A}
+          />
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/** A poça que a luz do teto acesa faz no chão (por baixo dos itens). */
+function PocaDoTeto({
+  coisa,
+  acesa,
+  noite,
+  L,
+  A,
+}: {
+  coisa: Extract<Coisa, { tipo: "luz" }>;
+  acesa: boolean;
+  noite: boolean;
+  L: number;
+  A: number;
+}) {
+  const v = useTransicao(acesa, 260);
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v }]}>
+      {coisa.pontos.map((p, i) =>
+        p.chao ? (
+          <Clarao
+            key={i}
+            cx={p.chao[0] * L}
+            cy={p.chao[1] * A}
+            raio={0.22 * L}
+            achatar={0.38}
+            tom="#ffd9a0"
+            forca={0.42 * (noite ? 1 : 0.6)}
+          />
+        ) : null,
+      )}
+    </Animated.View>
+  );
+}
+
+function LuzesNoAr({
+  comodo,
+  estado,
+  noite,
+  L,
+  A,
+}: {
+  comodo: Comodo;
+  estado: EstadoDasCoisas;
+  noite: boolean;
+  L: number;
+  A: number;
+}) {
   /* A cortina fechada tira a luz da janela: o cômodo fica um pouco mais na
      sombra (a tela também apaga o sol e o luar que entravam por ela). */
   const fechada = coisasDoComodo(comodo).some(
@@ -551,18 +655,6 @@ export const LuzesDasCoisas = memo(function LuzesDasCoisas({
           },
         ]}
       />
-      {noite ? (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: clareia }]}>
-          <Clarao
-            cx={0.5 * L}
-            cy={0.5 * A}
-            raio={0.95 * L}
-            achatar={1.5}
-            tom="#ffd2a1"
-            forca={acesas > 1 ? 0.34 : 0.22}
-          />
-        </Animated.View>
-      ) : null}
       {coisasDoComodo(comodo).map((c) =>
         c.tipo === "luz" ? (
           <LuzDoTeto
@@ -586,7 +678,7 @@ export const LuzesDasCoisas = memo(function LuzesDasCoisas({
       )}
     </>
   );
-});
+}
 
 function LuzDoTeto({
   coisa,
@@ -710,16 +802,7 @@ function LuzDoTeto({
         </View>
         {coisa.pontos.map((p, i) => (
           <Fragment key={i}>
-            {p.chao ? (
-              <Clarao
-                cx={p.chao[0] * L}
-                cy={p.chao[1] * A}
-                raio={0.22 * L}
-                achatar={0.38}
-                tom="#ffd9a0"
-                forca={0.42 * forca}
-              />
-            ) : null}
+            {/* A poça no chão mora em `PocaDoTeto`, por baixo dos itens. */}
             <Clarao
               cx={p.x * L}
               cy={p.y * A + 2}

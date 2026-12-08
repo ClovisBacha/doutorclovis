@@ -10,6 +10,10 @@ import {
   escalaNaProfundidade,
   GEOMETRIA,
   lugarNoQuarto,
+  LUZ_DO_TETO,
+  luzQueChega,
+  pontoDaLuz,
+  type IdDoItem,
   moverItem,
   podeMover,
   APOIO,
@@ -312,9 +316,13 @@ describe("o quartinho: mover os itens (27/11/2026)", () => {
 
   test("a tela: segurar e arrastar, sem o cômodo trocar de página, e as ações do leitor de tela", () => {
     const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
-    expect(tela).toMatch(/scrollEnabled=\{!arrastando\}/);
+    /* 07/12/2026: a trava das páginas é da rolagem (`PaginasDosComodos`),
+       posta ANTES de o item levantar; o resto está em `gesto.test.ts`. */
+    expect(tela).toMatch(/scrollEnabled=\{!travada\}/);
     expect(tela).toMatch(/PanResponder\.create\(/);
-    expect(tela).toMatch(/onPanResponderTerminationRequest: \(\) => modo !== "arrastando"/);
+    expect(tela).toMatch(
+      /onPanResponderTerminationRequest: \(\) => modo === "esperando" \|\| modo === "nada"/,
+    );
     expect(tela).toMatch(/label: "Mover para a esquerda"/);
     expect(tela).toMatch(/emOrdemDeDesenho\(postos, lugares\)/);
   });
@@ -604,7 +612,7 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
 
   test("a cozinha à direita: as páginas, a pintura cobrindo a tela e o seletor (25/11/2026)", () => {
     const tela = ler("app", "quartinho.tsx");
-    expect(tela).toMatch(/<ScrollView[\s\S]{0,80}horizontal\s+pagingEnabled/);
+    expect(tela).toMatch(/<PaginasDosComodos[\s\S]{0,80}horizontal\s+pagingEnabled/);
     /* A pintura cobre a tela (o dono: "mais centralizada"), e não fica presa à largura. */
     expect(tela).toMatch(/Math\.max\(L, H \/ PROPORCAO_DO_QUARTO\)/);
     expect(tela).toMatch(/<SeletorDeComodo ativo=\{comodo\}/);
@@ -628,5 +636,50 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
     expect(tela).not.toMatch(/estrelinha|comprar sementinhas|pacote de sementinhas/i);
     expect(tela).toMatch(/gravarChave\(CHAVE_DO_QUARTINHO/);
     expect(CHAVE_DO_QUARTINHO.startsWith("dc-path-")).toBe(true);
+  });
+});
+
+describe("a luz acesa clareia os itens em volta, à noite (07/12/2026)", () => {
+  const no = (id: IdDoItem) => ITEM_POR_ID[id];
+  const em = (id: IdDoItem, x: number, base: number) => ({
+    ...no(id),
+    lugar: { ...no(id).lugar, x, base },
+  });
+
+  test("o lampião aceso clareia o pufe ao lado, na cor dele, e não a abelhinha do outro canto", () => {
+    const pufe = luzQueChega(no("pufe"), [no("lampiao")], 0);
+    expect(pufe?.forca).toBeGreaterThan(0.15);
+    expect(pufe?.tom).toBe(no("lampiao").luz!.tom);
+    expect(luzQueChega(no("abelhinha"), [no("lampiao")], 0)).toBeNull();
+  });
+
+  test("as velinhas clareiam a cômoda em que estão", () => {
+    expect(luzQueChega(no("comoda"), [no("velinhas")], 0)?.forca).toBeGreaterThan(0.15);
+  });
+
+  test("mais perto, mais luz; e o ponto da luz anda com o item", () => {
+    const perto = luzQueChega(em("pufe", 0.2, 0.64), [no("lampiao")], 0)!.forca;
+    const longe = luzQueChega(em("pufe", 0.4, 0.68), [no("lampiao")], 0)?.forca ?? 0;
+    expect(perto).toBeGreaterThan(longe);
+    const [x] = pontoDaLuz(em("lampiao", 0.5, 0.6))!;
+    expect(x).toBeCloseTo(0.5, 2);
+  });
+
+  test("o que só brilha no escuro não ilumina nada (o móbile não clareia o berço)", () => {
+    expect(luzQueChega(no("berco"), [no("mobile")], 0)).toBeNull();
+  });
+
+  test("a luz do próprio item não conta de novo, e a de outro cômodo não atravessa a parede", () => {
+    expect(luzQueChega(no("lampiao"), [no("lampiao")], 0)).toBeNull();
+    expect(luzQueChega(no("berco"), [no("pendentes")], 0)).toBeNull();
+  });
+
+  test("as luzes do teto clareiam o cômodo inteiro, e a soma para no 1", () => {
+    expect(luzQueChega(no("abelhinha"), [], 1)?.forca).toBeCloseTo(LUZ_DO_TETO, 5);
+    expect(luzQueChega(no("abelhinha"), [], 2)!.forca).toBeGreaterThan(LUZ_DO_TETO);
+    expect(
+      luzQueChega(no("abajur-cogumelo"), [no("luminaria"), no("lampiao")], 2)!.forca,
+    ).toBeLessThanOrEqual(1);
+    expect(luzQueChega(no("abelhinha"), [], 0)).toBeNull();
   });
 });

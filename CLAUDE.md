@@ -256,9 +256,16 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   lojinha é a da lojinha (sem moeda nova). O que flutua é vidro LILÁS em
   degradê (`VidroLilas`), nunca bloco branco; cada item tem sombra (`APOIO`);
   e a LUZ é o centro: de noite o quarto é uma pintura (`quarto-noite.webp`),
-  os itens escurecem pela própria forma (`tintColor`) e a luz passa por cima
-  — nunca `filter: brightness`, que no iOS pinta névoa cinza. Modo Cuidado
-  não abre. ⚠️ **Item novo do quartinho traz a ficha de LUZ** (`luz`, um
+  os itens escurecem pela própria forma (`tintColor`) — nunca `filter:
+brightness`, que no iOS pinta névoa cinza. Modo Cuidado não abre.
+  ⚠️ **A LUZ ACESA ILUMINA OS ITENS EM VOLTA** (07/12/2026, o dono: "ela não
+  ilumina os objetos em si, eles permanecem escuros"): `luzQueChega`
+  (`quarto.ts`) soma o que chega em cada item das luzes acesas do cômodo
+  (pela distância) e das do teto; o item clareia na própria forma, a arte na
+  cor da luz por `soft-light` (`screen` lava os pastéis, medido). A luz que
+  cai na parede e no chão (o clarão largo, as poças, o clarão do teto) vai
+  POR BAIXO dos itens (`camada="pintura"`); por cima, era névoa que
+  desbotava tudo. Por cima ficam só o brilho da lâmpada e o cone. ⚠️ **Item novo do quartinho traz a ficha de LUZ** (`luz`, um
   degrau da `REGUA_DA_LUZ`, ou `null`): "cada um deve ter seu brilho
   proporcional à realidade" (o dono). A receita do item novo está em
   `docs/proposta-quartinho-e-itens.md`, e `quarto.test.ts` cobra.
@@ -341,6 +348,14 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   móvel (`EM_CIMA_DE`) vai junto com ele; as luzes desenhadas ficam. O lugar
   escolhido mora em `lugares` no quarto guardado; o "Desfazer" volta o lugar
   também; o leitor de tela move pelas ações ("Mover para a esquerda"…).
+  ⚠️ **A trava das páginas vem ANTES de o item levantar** (07/12/2026, o
+  dono: "tem vezes que eu movo para a esquerda e passa para a tela
+  esquerda"): no iPhone a rolagem não respeita o toque do JavaScript de um
+  item DENTRO dela (lido no `RCTScrollViewComponentView.mm`); travar só ao
+  levantar, por um estado da tela inteira, deixava a página virar. A trava
+  vem aos 120 ms, num estado só da rolagem (`PaginasDosComodos`), o item só
+  levanta com ela posta, e quem arrasta de lado antes disso anda as páginas
+  à mão (`lib/quartinho/gesto.ts`, `gesto.test.ts`).
   ⚠️ **O que ela vê no arrasto é onde ele fica** (02/12/2026, o dono: "eles
   fogem um pouco da imagem"): cada passo do dedo passa por `limitarLugar`
   (nunca só ao soltar), com a escala da profundidade; o que fica em pé não

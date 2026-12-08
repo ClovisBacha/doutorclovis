@@ -149,11 +149,18 @@ describe("as coisas do quartinho", () => {
       }
   });
 
-  test("a tela: a porta e a cortina por baixo dos itens, a luz por cima, e o estado no aparelho", () => {
+  test("a tela: a porta, a cortina e a luz que cai na pintura por baixo dos itens, o resto da luz por cima, e o estado no aparelho", () => {
     const tela = codigo("app", "quartinho.tsx");
-    const ordem = ["<PortasECortinas", "<ToquesDasCoisas", "<Cena", "<LuzesDasCoisas"].map((t) =>
-      tela.indexOf(t),
-    );
+    /* 07/12/2026: a luz do teto que cai na parede e no chão vem ANTES dos
+       itens (por cima, era névoa que desbotava os itens); o cone e o ponto
+       aceso, depois. */
+    const ordem = [
+      "<PortasECortinas",
+      'camada="pintura"',
+      "<ToquesDasCoisas",
+      "<Cena",
+      'camada="ar"',
+    ].map((t) => tela.indexOf(t));
     expect(ordem.every((i) => i > 0)).toBe(true);
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
     /* Brincadeira, não posse: no aparelho, por conta, e apagado no sair (`dc-`). */
