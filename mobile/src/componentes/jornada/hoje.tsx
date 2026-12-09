@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router, useScrollToTop } from "expo-router";
+import { useScrollToTop } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -323,11 +323,10 @@ export function TelaDeHoje({
     [topo],
   );
 
-  /* Tocar na Bolha do céu abre o QUARTINHO DO BEBÊ (23/11/2026, o dono:
-     "quando clica no bebê bolha abre um quartinho que ela consegue decorar").
-     Antes o toque rolava até a conversa, que continua logo abaixo do céu. */
+  /* Tocar na Bolha do céu: um pulinho. De 23/11 a 09/12/2026 ele abria o
+     quartinho; agora o quartinho é a aba da Casa (o dono: "você não vai
+     precisar clicar no bebê bolha para entrar na casa"). */
   const yDaBolha = useRef(0);
-  const abrirOQuartinho = useCallback(() => router.push("/quartinho"), []);
 
   /* O alto do céu não muda a cada leitura que chega: o herói não se redesenha. */
   const cabecalho = useMemo(
@@ -373,7 +372,6 @@ export function TelaDeHoje({
           y={y}
           reguaUsada={reguaUsada}
           cabecalho={cabecalho}
-          aoTocarNaBolha={abrirOQuartinho}
         />
 
         {/* Os painéis, soltos sobre o céu, na margem da saudação. */}

@@ -243,16 +243,25 @@ para os tamanhos menores. O app não declara iPad (`supportsTablet: false`).
 **[NOVO 19/11]** As que contam a história, nesta ordem, cada uma com a legenda
 que vai em cima do print (as três primeiras são as que aparecem na busca):
 
-| #   | o que mostra                                                      | legenda                                     |
-| --- | ----------------------------------------------------------------- | ------------------------------------------- |
-| 1   | A aba do Bebê: o céu com o número da semana e a Bolha conversando | Conheça a Bolha, a sua guia na gestação     |
-| 2   | A aula do dia: uma pergunta, com a Bolha no veredito              | Uma aula curta sobre a sua semana           |
-| 3   | Meditar: a pausa para respirar                                    | Uma pausa para respirar, quando quiser      |
-| 4   | Mexer: um movimento leve                                          | Movimentos leves, no seu ritmo              |
-| 5   | Ler para o bebê, ou a carta da gratidão                           | Uma história na sua voz, e o que foi bom    |
-| 6   | A trilha, com a Bolha no nó de hoje e a chama no topo             | Cada dia vira um passo da sua trilha        |
-| 7   | As Amigas: a dupla com a chama                                    | Chame as amigas para a sua dupla            |
-| 8   | O quartinho do bebê, decorado com o que ela ganhou no jogo        | Decore o quartinho com o que você conquista |
+| #   | o que mostra                                                       | legenda                                     |
+| --- | ------------------------------------------------------------------ | ------------------------------------------- |
+| 1   | A aba do Bebê: o céu com o número da semana e a Bolha conversando  | Conheça a Bolha, a sua guia na gestação     |
+| 2   | A aula do dia: uma pergunta, com a Bolha no veredito               | Uma aula curta sobre a sua semana           |
+| 3   | Meditar: a pausa para respirar                                     | Uma pausa para respirar, quando quiser      |
+| 4   | Mexer: um movimento leve                                           | Movimentos leves, no seu ritmo              |
+| 5   | Ler para o bebê, ou a carta da gratidão                            | Uma história na sua voz, e o que foi bom    |
+| 6   | A trilha, com a Bolha no nó de hoje e a chama no topo              | Cada dia vira um passo da sua trilha        |
+| 7   | As Amigas (abertas pela trilha): a dupla com a chama               | Chame as amigas para a sua dupla            |
+| 8   | A Casa: o quartinho do bebê à noite, decorado com o que ela ganhou | Decore o quartinho com o que você conquista |
+
+> **[NOVO 09/12] As oito foram refeitas com a barra nova** (Bebê · Trilha ·
+> Casa, a Trilha com o livro com coração): a 6 tem o botão das Amigas no alto
+> da trilha, a 7 é a página das Amigas aberta por ele (com o voltar, sem a
+> barra) e a 8 é a aba da Casa à noite, com o primeiro lote de itens e a luz
+> que ilumina o quarto. As de 02/12 ficaram em `antigas-02-12/`. Mesma
+> receita, mesmas legendas; a bancada agora diz que ela TEM os itens postos
+> (`&itens=`), e não "Em breve" num item que está no quarto, e a terceira
+> amiga não tem mais o nome da própria usuária.
 
 > **[NOVO 02/12]** As sete foram refeitas com o app de hoje (o céu lilás de
 > dia, a trilha sem enfeites, as folhas de vidro) e entrou a oitava, o
@@ -343,10 +352,12 @@ ou dieta, não promete efeito de saúde, e diz isso no app (Perfil e Bebê), nos
 Termos e nesta descrição. Em emergência, o app orienta a ligar 192.
 
 AMIGAS (diretriz 1.2)
+Onde ficam: na aba Trilha, no botão das Amigas no alto da tela.
 O único conteúdo de usuárias é o nome e a foto de perfil, vistos só pelas
 amigas aceitas (a amizade precisa de aceite dos dois lados). O nome passa por
-um filtro de palavras ofensivas, a amizade pode ser desfeita a qualquer
-momento, e o contato da equipe fica no Perfil: contato@drclovisbacha.com.br.
+um filtro de palavras ofensivas. No perfil de uma amiga, o botão "•••" tem
+Denunciar (abre um e-mail para a equipe), Bloquear e Sair da amizade. O
+contato da equipe fica no Perfil: contato@drclovisbacha.com.br.
 
 CONTA (diretriz 5.1.1(v))
 Perfil → Excluir minha conta: a exclusão é feita dentro do app, na hora.
@@ -426,7 +437,8 @@ até existir a validação da compra no servidor.
 - [ ] Revisão jurídica dos Termos e da Privacidade (`docs/juridico/*.md`): foram
       escritos a partir do que o app faz, mas não por advogado.
 - [ ] Conta de demonstração criada e povoada (as notas acima dependem dela).
-- [ ] As capturas de tela, com a conta de demonstração.
+- [x] As capturas de tela (refeitas em 09/12 com a barra nova, pela bancada,
+      com nomes de exemplo): `mobile/loja/capturas-6.9/com-legenda/`.
 - [ ] O questionário de privacidade, com a tabela acima.
 - [ ] Um build de verdade num iPhone: nada neste repositório substitui isso.
 

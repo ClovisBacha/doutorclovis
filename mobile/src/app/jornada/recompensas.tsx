@@ -1,11 +1,11 @@
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useCallback, useRef, useState } from "react";
 import { Animated, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAviso } from "~/componentes/aviso";
 import { toque, useFimDaRolagem } from "~/componentes/base";
-import { CabecalhoDaPilha } from "~/componentes/cabecalho";
+import { CabecalhoDaPilha, irParaAba } from "~/componentes/cabecalho";
 import {
   lerCarteiraDoDia,
   lerConquistas,
@@ -41,7 +41,7 @@ import {
  * 24/11/2026, o dono: "os itens de fato comprados têm que ser ali na aba do
  * quartinho [...] é o quartinho em si onde você vai usar e gastar". O "Meu
  * Cantinho" (a lojinha de enfeites, peles e cenários da trilha) saiu daqui: a
- * trilha não se enfeita mais, e a venda mora no quartinho (`app/quartinho.tsx`).
+ * trilha não se enfeita mais, e a venda mora no quartinho (`app/(abas)/quartinho.tsx`).
  * `?aba=conquistas` (os links antigos) abre esta mesma tela.
  */
 export default function Recompensas() {
@@ -151,7 +151,7 @@ function PortaDoQuartinho() {
       onPressOut={mola.aoSoltar}
       onPress={() => {
         toque();
-        router.push("/quartinho");
+        irParaAba("/quartinho");
       }}
     >
       <Animated.View

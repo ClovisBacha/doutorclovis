@@ -1,9 +1,8 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Redirect, router, useNavigation } from "expo-router";
+import { Redirect, useIsFocused, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Check from "lucide-react-native/icons/check";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import Dices from "lucide-react-native/icons/dices";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
@@ -47,7 +46,7 @@ import Svg, {
   Rect,
   Stop,
 } from "react-native-svg";
-import { selecao, sucesso, toque } from "~/componentes/base";
+import { selecao, sucesso, toque, useFolgaDaBarra } from "~/componentes/base";
 import { corJornada } from "~/componentes/jornada/cores";
 import { useJornada } from "~/componentes/jornada/usarJornada";
 import {
@@ -149,7 +148,14 @@ import { useSessao } from "~/lib/sessao";
 import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
 
 /**
- * O QUARTINHO DO BEBÊ (23/11/2026) — a tela que abre ao tocar na Bolha do céu.
+ * O QUARTINHO DO BEBÊ (23/11/2026) — a aba da Casa, à direita da barra.
+ *
+ * Desde 09/12/2026 ele é uma ABA (o dono: "você não vai precisar clicar no
+ * bebê bolha para entrar na casa, ela vai ser uma aba só dela"); antes abria
+ * ao tocar na Bolha do céu, por cima das abas. Como aba: sem o voltar; a
+ * bandeja e a folha de compra sobem acima da barra de vidro (`folga`); e a
+ * pintura cabe na altura de cima da barra (`alturaDaCena`), para o quarto
+ * guardar a mesma composição de antes em volta da bandeja.
  *
  * O dono mandou dois mockups de dia ("Seu quarto, do seu jeito!"), um de noite
  * e as ideias que pediu ao ChatGPT: "vamos fazer ficar o mais próximo dessas
@@ -163,7 +169,7 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  * (`assets/quartinho/`); o saldo, os preços, a posse, a missão e a hora são
  * dado.
  *
- * O VIDRO: tudo o que flutua sobre o quarto (o voltar, a fala da Bolha, o
+ * O VIDRO: tudo o que flutua sobre o quarto (a fala da Bolha, o
  * saldo, o presente, a bandeja) é vidro LILÁS em degradê (`VidroLilas`): o
  * Liquid Glass do sistema com a tinta lilás por cima, e nunca um bloco branco.
  *
@@ -197,92 +203,92 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
 
 /** A arte ACESA de quem acende (`item.acende`): a mesma imagem editada, alinhada. */
 const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
-  arandela: require("../../assets/quartinho/arandela-aceso.webp"),
-  "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo-aceso.webp"),
-  lampiao: require("../../assets/quartinho/lampiao-aceso.webp"),
-  velinhas: require("../../assets/quartinho/velinhas-aceso.webp"),
+  arandela: require("../../../assets/quartinho/arandela-aceso.webp"),
+  "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo-aceso.webp"),
+  lampiao: require("../../../assets/quartinho/lampiao-aceso.webp"),
+  velinhas: require("../../../assets/quartinho/velinhas-aceso.webp"),
 };
 
 const ARTE: Record<IdDoItem, number> = {
   /* O banho do bebê (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
-  "banheira-classica": require("../../assets/quartinho/banheira-classica.webp"),
-  banheirinha: require("../../assets/quartinho/banheirinha.webp"),
-  trocador: require("../../assets/quartinho/trocador.webp"),
-  toalheiro: require("../../assets/quartinho/toalheiro.webp"),
-  espelho: require("../../assets/quartinho/espelho.webp"),
-  "tapete-nuvem": require("../../assets/quartinho/tapete-nuvem.webp"),
-  "tapete-listrado": require("../../assets/quartinho/tapete-listrado.webp"),
-  patinho: require("../../assets/quartinho/patinho.webp"),
-  polvinho: require("../../assets/quartinho/polvinho.webp"),
-  arandela: require("../../assets/quartinho/arandela.webp"),
+  "banheira-classica": require("../../../assets/quartinho/banheira-classica.webp"),
+  banheirinha: require("../../../assets/quartinho/banheirinha.webp"),
+  trocador: require("../../../assets/quartinho/trocador.webp"),
+  toalheiro: require("../../../assets/quartinho/toalheiro.webp"),
+  espelho: require("../../../assets/quartinho/espelho.webp"),
+  "tapete-nuvem": require("../../../assets/quartinho/tapete-nuvem.webp"),
+  "tapete-listrado": require("../../../assets/quartinho/tapete-listrado.webp"),
+  patinho: require("../../../assets/quartinho/patinho.webp"),
+  polvinho: require("../../../assets/quartinho/polvinho.webp"),
+  arandela: require("../../../assets/quartinho/arandela.webp"),
   /* O lote piloto (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
-  moises: require("../../assets/quartinho/moises.webp"),
-  elefante: require("../../assets/quartinho/elefante.webp"),
-  "abajur-cogumelo": require("../../assets/quartinho/abajur-cogumelo.webp"),
+  moises: require("../../../assets/quartinho/moises.webp"),
+  elefante: require("../../../assets/quartinho/elefante.webp"),
+  "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo.webp"),
   /* O primeiro lote da lojinha (04/12/2026), preparado por `scripts/preparar-item.mjs`. */
-  cerejeira: require("../../assets/quartinho/cerejeira.webp"),
-  pufe: require("../../assets/quartinho/pufe.webp"),
-  lampiao: require("../../assets/quartinho/lampiao.webp"),
-  velinhas: require("../../assets/quartinho/velinhas.webp"),
-  livrinhos: require("../../assets/quartinho/livrinhos.webp"),
-  joaninha: require("../../assets/quartinho/joaninha.webp"),
-  tartaruga: require("../../assets/quartinho/tartaruga.webp"),
-  abelhinha: require("../../assets/quartinho/abelhinha.webp"),
-  passarinhos: require("../../assets/quartinho/passarinhos.webp"),
-  nuvem: require("../../assets/quartinho/nuvem.webp"),
+  cerejeira: require("../../../assets/quartinho/cerejeira.webp"),
+  pufe: require("../../../assets/quartinho/pufe.webp"),
+  lampiao: require("../../../assets/quartinho/lampiao.webp"),
+  velinhas: require("../../../assets/quartinho/velinhas.webp"),
+  livrinhos: require("../../../assets/quartinho/livrinhos.webp"),
+  joaninha: require("../../../assets/quartinho/joaninha.webp"),
+  tartaruga: require("../../../assets/quartinho/tartaruga.webp"),
+  abelhinha: require("../../../assets/quartinho/abelhinha.webp"),
+  passarinhos: require("../../../assets/quartinho/passarinhos.webp"),
+  nuvem: require("../../../assets/quartinho/nuvem.webp"),
   /* As luzes desenhadas por código: a arte é só a miniatura da bandeja
      (`scripts/gerar-luzes.mjs`); no cômodo, `LuzDesenhada`. */
-  varal: require("../../assets/quartinho/varal.webp"),
-  "neon-lua": require("../../assets/quartinho/neon-lua.webp"),
-  projetor: require("../../assets/quartinho/projetor.webp"),
-  "pisca-pisca": require("../../assets/quartinho/pisca-pisca.webp"),
-  "fita-led": require("../../assets/quartinho/fita-led.webp"),
-  pendentes: require("../../assets/quartinho/pendentes.webp"),
-  berco: require("../../assets/quartinho/berco.webp"),
-  poltrona: require("../../assets/quartinho/poltrona.webp"),
-  comoda: require("../../assets/quartinho/comoda.webp"),
-  luminaria: require("../../assets/quartinho/luminaria.webp"),
-  prateleira: require("../../assets/quartinho/prateleira.webp"),
-  "quadro-urso": require("../../assets/quartinho/quadro-urso.webp"),
-  "quadro-lua": require("../../assets/quartinho/quadro-lua.webp"),
-  mobile: require("../../assets/quartinho/mobile.webp"),
-  ursinho: require("../../assets/quartinho/ursinho.webp"),
-  coelhinho: require("../../assets/quartinho/coelhinho.webp"),
-  cavalinho: require("../../assets/quartinho/cavalinho.webp"),
-  argolas: require("../../assets/quartinho/argolas.webp"),
-  cubos: require("../../assets/quartinho/cubos.webp"),
-  cesto: require("../../assets/quartinho/cesto.webp"),
-  tapete: require("../../assets/quartinho/tapete.webp"),
-  planta: require("../../assets/quartinho/planta.webp"),
+  varal: require("../../../assets/quartinho/varal.webp"),
+  "neon-lua": require("../../../assets/quartinho/neon-lua.webp"),
+  projetor: require("../../../assets/quartinho/projetor.webp"),
+  "pisca-pisca": require("../../../assets/quartinho/pisca-pisca.webp"),
+  "fita-led": require("../../../assets/quartinho/fita-led.webp"),
+  pendentes: require("../../../assets/quartinho/pendentes.webp"),
+  berco: require("../../../assets/quartinho/berco.webp"),
+  poltrona: require("../../../assets/quartinho/poltrona.webp"),
+  comoda: require("../../../assets/quartinho/comoda.webp"),
+  luminaria: require("../../../assets/quartinho/luminaria.webp"),
+  prateleira: require("../../../assets/quartinho/prateleira.webp"),
+  "quadro-urso": require("../../../assets/quartinho/quadro-urso.webp"),
+  "quadro-lua": require("../../../assets/quartinho/quadro-lua.webp"),
+  mobile: require("../../../assets/quartinho/mobile.webp"),
+  ursinho: require("../../../assets/quartinho/ursinho.webp"),
+  coelhinho: require("../../../assets/quartinho/coelhinho.webp"),
+  cavalinho: require("../../../assets/quartinho/cavalinho.webp"),
+  argolas: require("../../../assets/quartinho/argolas.webp"),
+  cubos: require("../../../assets/quartinho/cubos.webp"),
+  cesto: require("../../../assets/quartinho/cesto.webp"),
+  tapete: require("../../../assets/quartinho/tapete.webp"),
+  planta: require("../../../assets/quartinho/planta.webp"),
   /* A cozinha (25/11/2026): a cartela da cozinha, no estilo da referência dela. */
-  potes: require("../../assets/quartinho/potes.webp"),
-  "planta-pendurada": require("../../assets/quartinho/planta-pendurada.webp"),
-  relogio: require("../../assets/quartinho/relogio.webp"),
-  hortela: require("../../assets/quartinho/hortela.webp"),
-  suculenta: require("../../assets/quartinho/suculenta.webp"),
-  cactinho: require("../../assets/quartinho/cactinho.webp"),
-  trevo: require("../../assets/quartinho/trevo.webp"),
-  "tapete-xadrez": require("../../assets/quartinho/tapete-xadrez.webp"),
-  cafeteira: require("../../assets/quartinho/cafeteira.webp"),
-  tulipas: require("../../assets/quartinho/tulipas.webp"),
-  margaridas: require("../../assets/quartinho/margaridas.webp"),
-  girassol: require("../../assets/quartinho/girassol.webp"),
-  colheres: require("../../assets/quartinho/colheres.webp"),
-  panela: require("../../assets/quartinho/panela.webp"),
-  bule: require("../../assets/quartinho/bule.webp"),
-  "planta-grande": require("../../assets/quartinho/planta-grande.webp"),
+  potes: require("../../../assets/quartinho/potes.webp"),
+  "planta-pendurada": require("../../../assets/quartinho/planta-pendurada.webp"),
+  relogio: require("../../../assets/quartinho/relogio.webp"),
+  hortela: require("../../../assets/quartinho/hortela.webp"),
+  suculenta: require("../../../assets/quartinho/suculenta.webp"),
+  cactinho: require("../../../assets/quartinho/cactinho.webp"),
+  trevo: require("../../../assets/quartinho/trevo.webp"),
+  "tapete-xadrez": require("../../../assets/quartinho/tapete-xadrez.webp"),
+  cafeteira: require("../../../assets/quartinho/cafeteira.webp"),
+  tulipas: require("../../../assets/quartinho/tulipas.webp"),
+  margaridas: require("../../../assets/quartinho/margaridas.webp"),
+  girassol: require("../../../assets/quartinho/girassol.webp"),
+  colheres: require("../../../assets/quartinho/colheres.webp"),
+  panela: require("../../../assets/quartinho/panela.webp"),
+  bule: require("../../../assets/quartinho/bule.webp"),
+  "planta-grande": require("../../../assets/quartinho/planta-grande.webp"),
 };
 /**
  * O AR DO QUARTO (24/11/2026, da lojinha da trilha, "No ar"): desenhado por
  * código, sem arte de quarto. Na bandeja, o ícone que ela conhece da lojinha.
  */
 const ARTE_DO_AR: Record<IdDoAr, number> = {
-  petalas: require("../../../src/assets/cantinho/clima-petalas.webp"),
-  bolhas: require("../../../src/assets/cantinho/clima-bolhas.webp"),
-  peninhas: require("../../../src/assets/cantinho/clima-peninhas.webp"),
-  folhas: require("../../../src/assets/cantinho/clima-folhas.webp"),
-  neve: require("../../../src/assets/cantinho/clima-neve.webp"),
-  poeira: require("../../../src/assets/cantinho/clima-poeira.webp"),
+  petalas: require("../../../../src/assets/cantinho/clima-petalas.webp"),
+  bolhas: require("../../../../src/assets/cantinho/clima-bolhas.webp"),
+  peninhas: require("../../../../src/assets/cantinho/clima-peninhas.webp"),
+  folhas: require("../../../../src/assets/cantinho/clima-folhas.webp"),
+  neve: require("../../../../src/assets/cantinho/clima-neve.webp"),
+  poeira: require("../../../../src/assets/cantinho/clima-poeira.webp"),
 };
 const ARES = Object.keys(AR_DO_QUARTO) as IdDoAr[];
 /** A bandeja: as categorias dos itens e o ar. */
@@ -293,17 +299,17 @@ type ACompra = { tipo: "item"; id: IdDoItem } | { tipo: "ar"; id: IdDoAr };
 /** As pinturas dos cômodos (25/11/2026: de frente, a mesma câmera nas duas). */
 const PINTURA: Record<Comodo, { dia: number; noite: number }> = {
   quarto: {
-    dia: require("../../assets/quartinho/quarto-dia.webp"),
-    noite: require("../../assets/quartinho/quarto-noite.webp"),
+    dia: require("../../../assets/quartinho/quarto-dia.webp"),
+    noite: require("../../../assets/quartinho/quarto-noite.webp"),
   },
   cozinha: {
-    dia: require("../../assets/quartinho/cozinha-dia.webp"),
-    noite: require("../../assets/quartinho/cozinha-noite.webp"),
+    dia: require("../../../assets/quartinho/cozinha-dia.webp"),
+    noite: require("../../../assets/quartinho/cozinha-noite.webp"),
   },
   /* O banho com a parede e a janela "a" (as outras em `PINTURA_DO_BANHO`). */
   banho: {
-    dia: require("../../assets/quartinho/banho-a-a-dia.webp"),
-    noite: require("../../assets/quartinho/banho-a-a-noite.webp"),
+    dia: require("../../../assets/quartinho/banho-a-a-dia.webp"),
+    noite: require("../../../assets/quartinho/banho-a-a-noite.webp"),
   },
 };
 /**
@@ -314,35 +320,35 @@ const PINTURA: Record<Comodo, { dia: number; noite: number }> = {
 const PINTURA_DO_BANHO: Record<string, { dia: number; noite: number }> = {
   "a-a": PINTURA.banho,
   "b-a": {
-    dia: require("../../assets/quartinho/banho-b-a-dia.webp"),
-    noite: require("../../assets/quartinho/banho-b-a-noite.webp"),
+    dia: require("../../../assets/quartinho/banho-b-a-dia.webp"),
+    noite: require("../../../assets/quartinho/banho-b-a-noite.webp"),
   },
   "a-b": {
-    dia: require("../../assets/quartinho/banho-a-b-dia.webp"),
-    noite: require("../../assets/quartinho/banho-a-b-noite.webp"),
+    dia: require("../../../assets/quartinho/banho-a-b-dia.webp"),
+    noite: require("../../../assets/quartinho/banho-a-b-noite.webp"),
   },
   "b-b": {
-    dia: require("../../assets/quartinho/banho-b-b-dia.webp"),
-    noite: require("../../assets/quartinho/banho-b-b-noite.webp"),
+    dia: require("../../../assets/quartinho/banho-b-b-dia.webp"),
+    noite: require("../../../assets/quartinho/banho-b-b-noite.webp"),
   },
 };
 const CHAO_B_DO_BANHO = {
-  dia: require("../../assets/quartinho/banho-chao-b-dia.webp"),
-  noite: require("../../assets/quartinho/banho-chao-b-noite.webp"),
+  dia: require("../../../assets/quartinho/banho-chao-b-dia.webp"),
+  noite: require("../../../assets/quartinho/banho-chao-b-noite.webp"),
 };
 /** As miniaturas da aba "Cômodo". */
 const AMOSTRA: Record<Acabamento, Record<OpcaoDeAcabamento, number>> = {
   chao: {
-    a: require("../../assets/quartinho/banho-amostra-chao-a.webp"),
-    b: require("../../assets/quartinho/banho-amostra-chao-b.webp"),
+    a: require("../../../assets/quartinho/banho-amostra-chao-a.webp"),
+    b: require("../../../assets/quartinho/banho-amostra-chao-b.webp"),
   },
   parede: {
-    a: require("../../assets/quartinho/banho-amostra-parede-a.webp"),
-    b: require("../../assets/quartinho/banho-amostra-parede-b.webp"),
+    a: require("../../../assets/quartinho/banho-amostra-parede-a.webp"),
+    b: require("../../../assets/quartinho/banho-amostra-parede-b.webp"),
   },
   janela: {
-    a: require("../../assets/quartinho/banho-amostra-janela-a.webp"),
-    b: require("../../assets/quartinho/banho-amostra-janela-b.webp"),
+    a: require("../../../assets/quartinho/banho-amostra-janela-a.webp"),
+    b: require("../../../assets/quartinho/banho-amostra-janela-b.webp"),
   },
 };
 /** A pintura que está na tela: a do cômodo, e no banho a da parede e da janela dela. */
@@ -352,7 +358,7 @@ function pinturaDe(c: Comodo, noite: boolean, q: Quartinho | null): number {
   return PINTURA_DO_BANHO[`${acabamentoDe(q, "parede")}-${acabamentoDe(q, "janela")}`]![hora];
 }
 /** O brilho das estrelinhas da parede do quarto (tiradas da pintura da noite), para piscarem. */
-const ESTRELAS_DA_NOITE = require("../../assets/quartinho/estrelas-noite.webp");
+const ESTRELAS_DA_NOITE = require("../../../assets/quartinho/estrelas-noite.webp");
 /** As pinturas têm 1536 × 2752. */
 const PROPORCAO_DO_QUARTO = 2752 / 1536;
 /** Segurado, o item "levanta" um pouco. */
@@ -446,13 +452,24 @@ function quartoDaBancada(q: Quartinho): Quartinho {
 
 export default function TelaDoQuartinho() {
   const { cuidado, estadoDoPerfil } = useSessao();
-  if (estadoDoPerfil === "pronto" && cuidado) return <Redirect href="/" />;
+  if (estadoDoPerfil === "pronto" && cuidado) return <Redirect href="/jornada" />;
   return <Quartinho />;
 }
 
 function Quartinho() {
   const area = useSafeAreaInsets();
   const { width: L, height: H } = useWindowDimensions();
+  /* A barra de vidro flutua sobre o pé da aba: a bandeja, os botões e a folha
+     de compra moram acima dela. */
+  const folga = useFolgaDaBarra();
+  /* A altura do quarto: a tela menos o que a barra come ACIMA do traço do
+     iPhone. A pintura cabe nela, e a bandeja fica no mesmo lugar da pintura em
+     que ficava quando o quarto abria por cima das abas (a composição que o
+     dono aprovou). Embaixo da barra, a cor do chão. */
+  const alturaDaCena = H - Math.max(0, folga - area.bottom);
+  /* A barra do relógio só enquanto a Casa está à vista: a aba escondida fica
+     montada (congelada), e a barra dela mandaria nas outras abas. */
+  const aVista = useIsFocused();
   /* Abre a jornada dela (o quarto mora no blob da jornada), como toda tela
      da Jornada: aberta direto, sem passar pela aba, ela também carrega. */
   const { dia, loja } = useJornada();
@@ -912,17 +929,17 @@ function Quartinho() {
    * bandeja, e não há chão liso embaixo. Os itens vivem nas mesmas frações.
    */
   const pintura = useMemo(() => {
-    const largura = Math.max(L, H / PROPORCAO_DO_QUARTO);
+    const largura = Math.max(L, alturaDaCena / PROPORCAO_DO_QUARTO);
     const altura = largura * PROPORCAO_DO_QUARTO;
-    return { largura, altura, left: (L - largura) / 2, top: (H - altura) / 2 };
-  }, [L, H]);
+    return { largura, altura, left: (L - largura) / 2, top: (alturaDaCena - altura) / 2 };
+  }, [L, alturaDaCena]);
   /* ATÉ ONDE O PÉ VEM (02/12/2026): o alto da linha de botões, com a bandeja
      aberta, em frações da pintura. Mais para a frente, o pé do item sumia
      atrás dos botões (o dono: "eles fogem um pouco da imagem"). */
   const frente = useMemo(() => {
-    const topoDosBotoes = H - area.bottom - espaco.xs - alturaDaBandeja - espaco.sm - LADO_DO_BOTAO;
+    const topoDosBotoes = H - folga - espaco.xs - alturaDaBandeja - espaco.sm - LADO_DO_BOTAO;
     return (topoDosBotoes - pintura.top) / pintura.altura - 0.004;
-  }, [H, area.bottom, alturaDaBandeja, pintura]);
+  }, [H, folga, alturaDaBandeja, pintura]);
 
   /* O QUARTO LIMPO (o dono, 24/11/2026: "esconder os elementos de baixo [...]
      deixando a imagem mais clean se a pessoa quiser ver"): o olhinho esconde a
@@ -978,7 +995,7 @@ function Quartinho() {
 
   return (
     <View style={{ flex: 1, backgroundColor: CHAO[comodo][noite ? "noite" : "dia"] }}>
-      <StatusBar style={noite ? "light" : "dark"} animated />
+      {aVista ? <StatusBar style={noite ? "light" : "dark"} animated /> : null}
       {/* OS CÔMODOS, lado a lado: arrastar para a esquerda leva do quarto à
           cozinha (como toda página do iPhone). Cada um é a pintura cobrindo a
           tela e os itens nos lugares dela. */}
@@ -1085,7 +1102,7 @@ function Quartinho() {
         ))}
       </PaginasDosComodos>
 
-      {/* O alto: voltar, a Bolha falando, o saldo e a missão de hoje. */}
+      {/* O alto: a Bolha falando, o saldo e a missão de hoje (é uma aba: sem voltar). */}
       <View
         pointerEvents="box-none"
         style={{ position: "absolute", top: area.top + espaco.xs, left: 0, right: 0 }}
@@ -1099,9 +1116,6 @@ function Quartinho() {
             paddingHorizontal: espaco.md,
           }}
         >
-          <BotaoRedondo rotulo="Voltar" aoTocar={() => router.back()}>
-            <ChevronLeft size={24} color={TINTA} strokeWidth={2.6} />
-          </BotaoRedondo>
           <FalaDaBolha fala={fala} pose={pose} />
           <Saldo cantinho={cantinho} />
         </View>
@@ -1138,7 +1152,7 @@ function Quartinho() {
           left: 0,
           right: 0,
           bottom: 0,
-          paddingBottom: area.bottom + espaco.xs,
+          paddingBottom: folga + espaco.xs,
           paddingHorizontal: espaco.sm,
           gap: espaco.sm,
           /* Limpo, tudo desce a altura da bandeja: o olhinho pousa onde ela
@@ -1245,7 +1259,7 @@ function Quartinho() {
           noite={noite}
           aoComprar={() => void comprar()}
           aoFechar={() => !comprando && setAComprar(null)}
-          fundo={area.bottom}
+          fundo={folga}
         />
       ) : null}
     </View>

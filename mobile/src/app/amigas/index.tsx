@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAviso } from "~/componentes/aviso";
 import { NaoConsegueLer, sucesso, useFimDaRolagem, useFolgaDaBarra } from "~/componentes/base";
 import { BolhaNaEspera } from "~/componentes/bolha/na-espera";
-import { BotaoDoPerfil } from "~/componentes/botao-do-perfil";
+import { BotaoVoltar } from "~/componentes/cabecalho";
 import { CEUS, sombraDoTexto, useCeuDasAbas } from "~/componentes/ceu-vivo";
 import { FundoDeLuz } from "~/componentes/luz";
 import { BolhaViva } from "~/componentes/movimento";
@@ -40,7 +40,13 @@ import { cor, escala, espaco, fonte, luz, margem } from "~/tema";
  * AS AMIGAS — a única parte social do app ("a comunidade da gamificação"): os
  * pedidos de amizade, a DUPLA de sequência, a lista das amigas (o que cada uma
  * construiu, nunca placar e nada clínico) e chamar uma amiga, pelo link ou
- * pelo código. O selo da aba conta os pedidos e o convite da dupla.
+ * pelo código. O selo conta os pedidos e o convite da dupla.
+ *
+ * Desde 09/12/2026 elas NÃO são mais uma aba (o dono: "a aba de amigas fica um
+ * pouco inutilizada [...] a gente vai tentar integrar ela dentro da aba do
+ * jogo"): moram na trilha. O botão das Amigas no alto da trilha e o número
+ * delas no placar abrem esta página, empilhada; o selo vai na aba da Trilha
+ * e no botão. A faixa das amigas na aba do bebê também abre aqui.
  *
  * O grafo é o do convite e dos pedidos entre contas: sem busca por nome e sem
  * estranhos, não há o que moderar. No Modo Cuidado a aba se cala (o servidor
@@ -63,7 +69,7 @@ import { cor, escala, espaco, fonte, luz, margem } from "~/tema";
  * bônus da dupla sai uma vez por dia; o campo de digitar mora no próprio
  * painel (`ChamarUmaAmiga`).
  *
- * Bancada: /amigas?bancada=1 [&amigas=0] [&dupla=sem|enviado|recebido|ativa|pausa]
+ * Bancada: rota=/amigas [&amigas=0] [&dupla=sem|enviado|recebido|ativa|pausa]
  * [&pedidos=0|2] [&falha=1] [&pos=1] [&luto=1] [&hora=8|12|17|21]
  */
 
@@ -96,7 +102,7 @@ export default function Amigas() {
   /* O aviso sobe acima da barra de vidro, que flutua sobre o pé da tela. */
   const { avisar, aviso } = useAviso({ baixo: useFolgaDaBarra() + espaco.sm });
   const { confirmar, folha } = useConfirmar();
-  /* O céu das abas, atrás de tudo; fora das abas (ou no luto), a luz parada. */
+  /* Empilhada sobre as abas, a página tem a luz parada (o céu é das abas). */
   const dasAbas = useCeuDasAbas();
   const ceu = dasAbas ? CEUS[dasAbas.fase] : null;
   const topo = useSafeAreaInsets().top;
@@ -286,12 +292,14 @@ export default function Amigas() {
             flexDirection: "row",
             alignItems: "center",
             minHeight: 52,
-            paddingLeft: margem.tela,
-            paddingRight: margem.tela - 4,
+            gap: espaco.sm,
+            paddingLeft: margem.tela - 4,
+            paddingRight: margem.tela,
             paddingTop: espaco.sm,
             paddingBottom: espaco.sm,
           }}
         >
+          <BotaoVoltar voltarPara="/trilha" />
           <Text
             accessibilityRole="header"
             style={{
@@ -305,7 +313,6 @@ export default function Amigas() {
           >
             Amigas
           </Text>
-          <BotaoDoPerfil />
         </View>
         <View style={{ paddingHorizontal: margem.tela, gap: 14 }}>{corpo}</View>
       </Animated.ScrollView>

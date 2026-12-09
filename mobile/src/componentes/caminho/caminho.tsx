@@ -70,7 +70,7 @@ import { ALVO_MINIMO, canto, cor, escala, espaco, fonte, luz, margem } from "~/t
  * customizada não vai mais existir [...] o fundo será baseado no clima do
  * dia [...] os itens comprados têm que ser ali no quartinho"). Ela sobe pelo
  * céu da hora (o das três abas), e o que ela compra mora no quartinho
- * (`app/quartinho.tsx`). Saíram os enfeites espalhados, o modo Arrumar, o
+ * (`app/(abas)/quartinho.tsx`). Saíram os enfeites espalhados, o modo Arrumar, o
  * cenário, o ar e a pele das bolinhas.
  *
  * Bancada: `&topo=1` abre no alto da trilha.
@@ -609,6 +609,8 @@ const FaixaDoTopo = memo(function FaixaDoTopo({
         <Text style={estilo.rotuloDaFaixa}>{chama === 1 ? "dia" : "dias"}</Text>
       </ItemDaFaixa>
       <Divisor />
+      {/* O selo dos pedidos fica no botão das Amigas, no alto da trilha, e
+          na aba (09/12/2026): aqui, por cima do ícone, era o terceiro. */}
       <ItemDaFaixa rotulo="Abrir as amigas" aoTocar={aoAbrirAmigas}>
         <IconeAmigas cor={corCaminho.amigas} />
         <Text

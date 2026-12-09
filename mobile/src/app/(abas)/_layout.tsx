@@ -2,10 +2,9 @@ import { Redirect, router, Tabs, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Baby from "lucide-react-native/icons/baby";
 import House from "lucide-react-native/icons/house";
+import LivroDaTrilha from "lucide-react-native/icons/book-heart";
 import MessageCircleHeart from "lucide-react-native/icons/message-circle-heart";
-import Route from "lucide-react-native/icons/route";
 import Sun from "lucide-react-native/icons/sun";
-import Users from "lucide-react-native/icons/users";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, AppState, Easing, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,21 +21,26 @@ import { useSessao } from "~/lib/sessao";
 import { COMUNIDADE_NO_APP, SOS_NO_APP } from "~/config";
 import { ALVO_MINIMO, cor, curva, fonte, luz, raio, vidro } from "~/tema";
 
-/** O app abre na aba do bebê, a do meio — inclusive quando outra aba é a
- * primeira da lista (as Amigas, à esquerda). */
+/** O app abre na aba do bebê, a primeira da barra. */
 export const unstable_settings = { initialRouteName: "jornada" };
 
 /**
- * A BARRA: Amigas · Bebê · Trilha (13/11/2026, decisão do dono: "o bebê é o
- * centro [...] ele realmente deve ficar no meio. O jogo deve ficar na direita
- * e a questão das amigas [...] na esquerda"). A aba do meio é a tela do bebê
- * (o céu com o bebê da semana, o acompanhamento e o cuidado do dia — a "Hoje"
- * de 19/10), e o app abre nela; a trilha do jogo fica à direita.
+ * A BARRA: Bebê · Trilha · Casa (09/12/2026, decisão do dono: "a aba de
+ * amigas fica um pouco inutilizada [...] o do bebê vai ficar à esquerda
+ * primeiro [...] a trilha, os ensinamentos estão no meio, a casa vai ficar à
+ * direita [...] você não vai precisar clicar no bebê bolha para entrar na
+ * casa, ela vai ser uma aba só dela e se vai excluir a aba das amigas"). A
+ * primeira é a tela do bebê (o céu com a Bolha, o acompanhamento e o cuidado
+ * do dia), e o app abre nela; no meio, a trilha do jogo; à direita, o
+ * quartinho (o quarto, o banho e a cozinha). As Amigas deixaram de ser aba:
+ * moram na trilha (o botão do alto e o número do placar abrem `/amigas`), e o
+ * selo dos pedidos vai na aba da Trilha. Antes (13/11/2026) era Amigas · Bebê
+ * · Trilha.
  *
  * No Modo Cuidado a barra não fala do bebê nem do jogo. Desde 18/11/2026 o
  * luto é UMA tela só (`TelaDoCuidado`: o acolhimento, os números de ajuda, os
- * cuidados e a agenda), que a aba do meio desenha com o nome "Hoje"; a
- * trilha, as Amigas e o "Início" (que desenhava a mesma tela) saem. Sobrando
+ * cuidados e a agenda), que a aba do bebê desenha com o nome "Hoje"; a
+ * trilha, a Casa e o "Início" (que desenhava a mesma tela) saem. Sobrando
  * uma aba só, a barra some (`BarraDeBaixo`), e o perfil fica no alto da tela.
  *
  * Com as chaves de `config.ts` ligadas, voltam a aba Comunidade
@@ -46,7 +50,7 @@ export const unstable_settings = { initialRouteName: "jornada" };
  */
 export default function LayoutDasAbas() {
   const { sessao, carregandoSessao, cuidado } = useSessao();
-  /* O pós-parto pela mesma régua da aba das Amigas (a da jornada), para o
+  /* O pós-parto pela mesma régua da tela das Amigas (a da jornada), para o
      selo e a tela nunca contarem diferente. */
   const pos = useDiaDaJornada().modo === "pos";
   useSelosDaBarra(!!sessao && !cuidado, pos);
@@ -70,19 +74,19 @@ export default function LayoutDasAbas() {
         }}
         tabBar={(props) => <BarraDeBaixo {...props} aoMedir={setFolga} />}
       >
-        {/* As Amigas à esquerda; no Modo Cuidado elas descansam (está tudo
-            guardado, e voltam quando ela desligar). */}
-        <Tabs.Screen
-          name="amigas"
-          options={{ title: "Amigas", ...(cuidado ? { href: null } : {}) }}
-        />
-        {/* O bebê no meio, e o app abre nele. No Modo Cuidado a aba não fala do
-            bebê: vira "Hoje", com um sol. */}
+        {/* O bebê à esquerda, e o app abre nele. No Modo Cuidado a aba não
+            fala do bebê: vira "Hoje", com um sol. */}
         <Tabs.Screen name="jornada" options={{ title: cuidado ? "Hoje" : "Bebê" }} />
-        {/* O jogo à direita; no Modo Cuidado não há trilha nem placar. */}
+        {/* O jogo no meio, com as Amigas dentro; no Modo Cuidado não há
+            trilha nem placar. */}
         <Tabs.Screen
           name="trilha"
           options={{ title: "Trilha", ...(cuidado ? { href: null } : {}) }}
+        />
+        {/* A casa à direita: o quartinho do bebê. No Modo Cuidado ela não abre. */}
+        <Tabs.Screen
+          name="quartinho"
+          options={{ title: "Casa", ...(cuidado ? { href: null } : {}) }}
         />
         {/* A rota antiga do luto: hoje a aba do meio desenha a mesma tela
             (`TelaDoCuidado`), então ela fica escondida sempre. */}
@@ -95,7 +99,7 @@ export default function LayoutDasAbas() {
     </FolgaDaBarra.Provider>
   );
   /* Ligar ou desligar o Modo Cuidado troca o fundo inteiro, e as abas
-     remontam na do meio: ela cai em "Hoje" (ou no Bebê), nunca numa aba que
+     remontam na primeira: ela cai em "Hoje" (ou no Bebê), nunca numa aba que
      acabou de sumir. */
   return cuidado ? <LuzDasAbas>{abas}</LuzDasAbas> : <CeuDasAbas>{abas}</CeuDasAbas>;
 }
@@ -193,13 +197,16 @@ function useSelosDaBarra(ligado: boolean, pos: boolean) {
   }, [ligado, atualizar]);
 }
 
-/* A Trilha é um caminho (Route), e não o broto: o broto é a sementinha, a
-   moeda do jogo. */
+/* A Trilha é o LIVRO COM CORAÇÃO (09/12/2026, escolha do dono entre doze, na
+   barra: o caminho com duas bolinhas "ficou um ícone meio feio", e o livro
+   "fica melhor para esse tipo de coisa" — as aulas, as histórias, o que ela
+   aprende). Não é o broto: o broto é a sementinha, a moeda do jogo. A Casa é
+   a casa (o quartinho do bebê). */
 const ICONES = {
-  amigas: Users,
   jornada: Baby,
-  trilha: Route,
-  inicio: House,
+  trilha: LivroDaTrilha,
+  quartinho: House,
+  inicio: Sun,
   comunidade: MessageCircleHeart,
 } as const;
 
@@ -256,8 +263,10 @@ function BarraDeBaixo({
     const ativo = state.routes[state.index]?.key === rota.key;
     const titulo = descriptors[rota.key]?.options?.title ?? rota.name;
     const Icone = rota.name === "jornada" && titulo === "Hoje" ? Sun : ICONES[rota.name];
+    /* Os pedidos de amizade e o convite da dupla vão na Trilha, onde as
+       Amigas moram desde 09/12/2026. */
     const n =
-      rota.name === "comunidade" ? selos.comunidade : rota.name === "amigas" ? selos.amigas : 0;
+      rota.name === "comunidade" ? selos.comunidade : rota.name === "trilha" ? selos.amigas : 0;
     const selo = textoDoSelo(n);
     return (
       <Pressable

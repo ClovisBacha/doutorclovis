@@ -16,6 +16,7 @@ import {
   toque,
   useFimDaRolagem,
 } from "~/componentes/base";
+import { BotaoDasAmigas } from "~/componentes/amigas/botao-das-amigas";
 import { AmigasNoHoje } from "~/componentes/amigas/faixa-do-hoje";
 import { BotaoDoPerfil } from "~/componentes/botao-do-perfil";
 import { irParaAba } from "~/componentes/cabecalho";
@@ -508,12 +509,14 @@ export function JornadaDaGestacao({
      coleta, e a figurinha não DESCOLAVA (18/11/2026). */
   const aoAbrirSemana = useCallback((s: number) => ir(`/jornada/semana?semana=${s}`), []);
   /* As sementinhas do placar: as conquistas que esperam o toque (que paga),
-     ou o quartinho, onde ela gasta (24/11/2026: a lojinha mora lá). */
+     ou o quartinho, onde ela gasta (24/11/2026: a lojinha mora lá). O
+     quartinho é a aba da Casa (09/12/2026): troca de aba, sem empurrar. */
   const aoAbrirLoja = useCallback(
-    () => ir(aResgatar > 0 ? "/jornada/recompensas?aba=conquistas" : "/quartinho"),
+    () => (aResgatar > 0 ? ir("/jornada/recompensas?aba=conquistas") : irParaAba("/quartinho")),
     [aResgatar],
   );
-  const aoAbrirAmigas = useCallback(() => irParaAba(rota("/amigas") as never), []);
+  /* As Amigas moram na trilha (09/12/2026): uma página empilhada sobre ela. */
+  const aoAbrirAmigas = useCallback(() => ir("/amigas"), []);
   const aoContarNascimento = useCallback(() => ir("/jornada/nascimento"), []);
   const aoFecharFolha = useCallback(() => setFolha(null), []);
 
@@ -645,9 +648,9 @@ const abrirCuidado = (c: ChaveDoCuidado) => ir(ROTA_DO_CUIDADO[c]);
 const verTrilha = () => irParaAba("/trilha");
 
 /**
- * O topo da trilha quando ela é a aba da direita: o nome da trilha e a semana
- * à esquerda, o perfil à direita — sem voltar (é uma aba). O título é o de
- * aba do app: a serifada em 34/41, na margem de 16 (18/11/2026).
+ * O topo da trilha quando ela é a aba do meio: o nome da trilha e a semana
+ * à esquerda; as Amigas e o perfil à direita — sem voltar (é uma aba). O
+ * título é o de aba do app: a serifada em 34/41, na margem de 16 (18/11/2026).
  */
 function CabecalhoDaTrilha({ sub, ceu }: { sub: string; ceu: Ceu | null }) {
   const sombra = ceu ? sombraDoTexto(ceu) : null;
@@ -686,6 +689,8 @@ function CabecalhoDaTrilha({ sub, ceu }: { sub: string; ceu: Ceu | null }) {
           {sub}
         </Text>
       </View>
+      {/* As Amigas moram na trilha (09/12/2026): o botão delas, com o selo. */}
+      <BotaoDasAmigas escuro={!!ceu && !ceu.claro} />
       <BotaoDoPerfil />
     </View>
   );

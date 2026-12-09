@@ -108,6 +108,15 @@ gamificação"). Exames ficaram para depois.
   a abertura do dia (festa, reconciliação, avisos) roda só na aba do bebê.
   `barra.test.ts` cobra a ordem e por onde o app abre. Não simplifique tirando
   a tela do bebê: "é a alma do aplicativo".
+  ⚠️ **Desde 09/12/2026 a barra é Bebê · Trilha · Casa** (o dono: "a aba de
+  amigas fica um pouco inutilizada [...] o do bebê vai ficar à esquerda
+  primeiro [...] a trilha [...] no meio, a casa vai ficar à direita [...] se
+  vai excluir a aba das amigas"). O app continua abrindo no Bebê. A Casa é o
+  quartinho (`(abas)/quartinho.tsx`). As Amigas viraram uma página empilhada
+  (`app/amigas/index.tsx`) que mora na trilha: o botão delas no alto da
+  trilha (com o selo dos pedidos), o número do placar e a faixa da aba do
+  bebê a abrem; o selo vai também na aba da Trilha. Aba se troca por
+  `irParaAba`, nunca se empurra (`barra.test.ts`).
   ⚠️ Desde 19/11/2026 o céu mostra a BOLHA na frente do número da semana (não
   a ilustração do bebê): a tela continua sendo a da semana dela, com a Bolha
   guia conversando logo abaixo.
@@ -249,9 +258,11 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   `lib/jornada/respiracao.ts`), com "Vibrar no ritmo" no menu.
 - **O cartão da semana segue o céu da hora** (`cartao-da-semana.tsx`,
   23/11/2026): o mesmo céu que ela vê no app, e não mais o pôr do sol fixo.
-- **O quartinho do bebê** (`app/quartinho.tsx`, regras em
-  `lib/quartinho/quarto.ts`, 23/11/2026, primeira versão): abre ao tocar na
-  Bolha do céu. O quarto vazio e cada item são arte do Higgsfield
+- **O quartinho do bebê** (`app/(abas)/quartinho.tsx`, regras em
+  `lib/quartinho/quarto.ts`, 23/11/2026, primeira versão): desde 09/12/2026
+  é a aba **Casa**, à direita (antes abria ao tocar na Bolha do céu, que
+  agora só dá um pulinho). Como aba, não tem voltar, e a bandeja e a folha de
+  compra sobem acima da barra de vidro (`useFolgaDaBarra`). O quarto vazio e cada item são arte do Higgsfield
   (`assets/quartinho/`), cada item num lugar FIXO; a posse dos itens da
   lojinha é a da lojinha (sem moeda nova). O que flutua é vidro LILÁS em
   degradê (`VidroLilas`), nunca bloco branco; cada item tem sombra (`APOIO`);
@@ -275,9 +286,12 @@ brightness`, que no iOS pinta névoa cinza. Modo Cuidado não abre.
   cozinha [...] dar mais profundidade e estar centralizado". Os cômodos são
   páginas lado a lado (`COMODOS`: o quarto, a cozinha), as duas pinturas da
   MESMA câmera de frente (a parede do fundo no centro, as paredes do lado, o
-  teto e o chão), e a pintura COBRE a tela (`Math.max(L, H / PROPORCAO)`: num
-  iPhone comprido sobram 8,8% de cada lado), para a parede do fundo ficar no
-  meio, entre o alto e a bandeja. Por isso todo item mora entre `x` 0,085 e
+  teto e o chão), e a pintura COBRE a tela (`Math.max(L, alturaDaCena /
+PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
+  fundo ficar no meio, entre o alto e a bandeja. Desde que é aba (09/12/2026),
+  `alturaDaCena` é a tela menos o que a barra come acima do traço do iPhone:
+  a composição em volta da bandeja é a mesma de antes, e embaixo da barra
+  fica a cor do chão. Por isso todo item mora entre `x` 0,085 e
   0,915 e com a base até 0,70 (`quarto.test.ts`). Cada item tem `comodo`; o
   guardado e a posse são um só. O seletor "Quarto · Cozinha" (que os mockups
   não têm) é o que mostra que a cozinha existe. A luz de cada cômodo mora em
@@ -421,9 +435,10 @@ que o build 64 fechou, e não se desfaz:
 - **Os textos de permissão e o aviso médico** dizem "app de bem-estar", e o
   Cantinho virou o quartinho nos Termos, na Privacidade e na loja
   (`VERSAO_DOS_TERMOS` 2026-12-02).
-- **As capturas da loja** (`mobile/loja/capturas-6.9`, fora do git) são oito:
-  as sete de 21/11 refeitas com o app de hoje e o quartinho. A receita está
-  no diário, "02/12".
+- **As capturas da loja** (`mobile/loja/capturas-6.9`, fora do git) são oito,
+  refeitas em 09/12 com a barra Bebê · Trilha · Casa. A receita está no
+  diário, "02/12"; a bancada do quartinho leva `&itens=` com a lojinha dos
+  itens postos, ou o item no quarto diz "Em breve".
 
 ## ⚠️ O APP NÃO É CONSELHO MÉDICO (decisão do dono, 21/10/2026)
 

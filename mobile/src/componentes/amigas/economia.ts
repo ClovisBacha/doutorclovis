@@ -112,7 +112,9 @@ function amigasDaBancada(): PerfilDeAmiga[] {
     {
       ...base,
       id: "0b6e1f2a-3333-4c33-8a33-333333333333",
-      nome: "Marina Costa",
+      /* Não "Marina Costa": é o nome da própria bancada (`lib/bancada.ts`), e a
+         lista das amigas mostrava ela mesma como amiga (as capturas da loja). */
+      nome: "Larissa Melo",
       bebe: "Alice",
       sequencia: 0,
       trofeus: 2,

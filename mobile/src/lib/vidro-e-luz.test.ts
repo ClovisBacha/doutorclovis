@@ -73,7 +73,7 @@ describe("o vidro e a luz", () => {
     for (const aba of [
       join("componentes", "jornada", "hoje.tsx"),
       join("componentes", "jornada", "hoje-pos.tsx"),
-      join("app", "(abas)", "amigas.tsx"),
+      join("app", "amigas", "index.tsx"),
     ])
       expect({ aba, usa: /useFimDaRolagem\(/.test(de(aba)) }).toEqual({ aba, usa: true });
     for (const trilha of [
@@ -206,7 +206,7 @@ describe("o vidro e a luz", () => {
     );
     expect(fora).toEqual([]);
     /* E a faixa cor-de-rosa das Amigas (uma imagem com o fundo junto) não volta. */
-    expect(de(join("app", "(abas)", "amigas.tsx"))).not.toMatch(/amigas\/heroi/);
+    expect(de(join("app", "amigas", "index.tsx"))).not.toMatch(/amigas\/heroi/);
   });
 
   test("as três abas flutuam sobre UM céu só", () => {
@@ -217,7 +217,7 @@ describe("o vidro e a luz", () => {
     /* Cada aba lê o céu das abas, e não monta o seu por cima. */
     for (const arquivo of [
       join("componentes", "jornada", "hoje.tsx"),
-      join("app", "(abas)", "amigas.tsx"),
+      join("app", "amigas", "index.tsx"),
       join("app", "(abas)", "jornada.tsx"),
     ])
       expect({ arquivo, le: /useCeuDasAbas\(\)/.test(de(arquivo)) }).toEqual({ arquivo, le: true });

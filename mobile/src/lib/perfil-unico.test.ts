@@ -65,7 +65,9 @@ describe("um perfil só", () => {
   test("a foto dela no topo das abas leva ao Perfil", () => {
     const botao = fonte(join("componentes", "botao-do-perfil.tsx"));
     expect(botao).toContain('router.push(rota("/perfil")');
-    for (const aba of ["jornada", "comunidade", "amigas", "inicio"])
+    /* A Casa (o quartinho) é a exceção: o alto dela é a Bolha falando e o
+       saldo, sobre a pintura do quarto. */
+    for (const aba of ["jornada", "comunidade", "inicio"])
       expect([aba, fonte(join("app", "(abas)", `${aba}.tsx`)).includes("<BotaoDoPerfil")]).toEqual([
         aba,
         true,

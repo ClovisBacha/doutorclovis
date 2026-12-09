@@ -108,7 +108,7 @@ describe("os portões", () => {
       join("app", "jornada", "gratidao.tsx"),
       join("app", "(abas)", "jornada.tsx"),
       join("app", "(abas)", "trilha.tsx"),
-      join("app", "(abas)", "amigas.tsx"),
+      join("app", "amigas", "index.tsx"),
       join("lib", "socorro.ts"),
     ];
     for (const f of livres)

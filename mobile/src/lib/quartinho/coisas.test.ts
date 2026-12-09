@@ -150,7 +150,7 @@ describe("as coisas do quartinho", () => {
   });
 
   test("a tela: a porta, a cortina e a luz que cai na pintura por baixo dos itens, o resto da luz por cima, e o estado no aparelho", () => {
-    const tela = codigo("app", "quartinho.tsx");
+    const tela = codigo("app", "(abas)", "quartinho.tsx");
     /* 07/12/2026: a luz do teto que cai na parede e no chão vem ANTES dos
        itens (por cima, era névoa que desbotava os itens); o cone e o ponto
        aceso, depois. */

@@ -1,10 +1,9 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import UserPlus from "lucide-react-native/icons/user-plus";
 import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Tocavel } from "~/componentes/base";
-import { irParaAba } from "~/componentes/cabecalho";
 import {
   cobrarOBonusDoDia,
   depoisDaTransicao,
@@ -100,7 +99,7 @@ export function AmigasNoHoje({ pos }: { pos: boolean }) {
   return (
     <Tocavel
       rotulo={`Suas amigas. ${sub}. ${pedidosTexto}Abrir as Amigas`}
-      aoTocar={() => irParaAba(rota("/amigas") as never)}
+      aoTocar={() => router.push(rota("/amigas") as never)}
       estilo={{
         flexDirection: "row",
         alignItems: "center",

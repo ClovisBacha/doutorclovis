@@ -165,7 +165,7 @@ describe("a trilha não se enfeita mais (24/11/2026)", () => {
 
   test("as sementinhas do placar levam ao quartinho, onde ela gasta", () => {
     const tela = fonte("app", "(abas)", "jornada.tsx");
-    expect(tela).toMatch(/: "\/quartinho"\)/);
+    expect(tela).toMatch(/: irParaAba\("\/quartinho"\)/);
     expect(fonte("app", "jornada", "recompensas.tsx")).not.toMatch(/AbaDoCantinho|Meu Cantinho/);
   });
 });

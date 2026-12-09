@@ -300,7 +300,9 @@ describe("o quartinho: mover os itens (27/11/2026)", () => {
   });
 
   test("o arrasto segue a regra de soltar a cada passo, e o projetor anda com a cômoda", () => {
-    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
     /* Enquanto anda, o lugar é o de `limitarLugar`, com a frente medida. */
     expect(tela).toMatch(/seguirODedo\(g\.dx, g\.dy\)/);
     expect(tela).toMatch(/limitarLugar\(\s*ITEM_POR_ID\[item\.id\]/);
@@ -315,7 +317,9 @@ describe("o quartinho: mover os itens (27/11/2026)", () => {
   });
 
   test("a tela: segurar e arrastar, sem o cômodo trocar de página, e as ações do leitor de tela", () => {
-    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
     /* 07/12/2026: a trava das páginas é da rolagem (`PaginasDosComodos`),
        posta ANTES de o item levantar; o resto está em `gesto.test.ts`. */
     expect(tela).toMatch(/scrollEnabled=\{!travada\}/);
@@ -527,7 +531,9 @@ describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
       expect(existsSync(join(RAIZ, "assets", "quartinho", `${i.id}-aceso.webp`))).toBe(true);
       expect(i.luz).not.toBeNull();
     }
-    const tela = semComentarios(readFileSync(join(RAIZ, "src", "app", "quartinho.tsx"), "utf8"));
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
     expect(tela).toMatch(/const ARTE_ACESA: Partial<Record<IdDoItem, number>> = \{/);
     expect(tela).toMatch(/aoTocar=\{item\.acende \? aoTocarNaLuz : aoTocar\}/);
   });
@@ -598,12 +604,31 @@ describe("o quartinho: as missões", () => {
 describe("o quartinho: a tela (catraca do fonte)", () => {
   const ler = (...p: string[]) => semComentarios(readFileSync(join(RAIZ, "src", ...p), "utf8"));
 
-  test("a Bolha do céu abre o quartinho", () => {
-    expect(ler("componentes", "jornada", "hoje.tsx")).toMatch(/router\.push\("\/quartinho"\)/);
+  test("o quartinho é a aba da Casa: ninguém o empurra, e a Bolha do céu só dá um pulinho (09/12/2026)", () => {
+    const barra = ler("app", "(abas)", "_layout.tsx");
+    expect(barra).toMatch(/name="quartinho"\s+options=\{\{ title: "Casa"/);
+    /* Empurrar uma aba de uma tela empilhada abre uma segunda barra. */
+    const fontes = [
+      ler("componentes", "jornada", "hoje.tsx"),
+      ler("app", "(abas)", "jornada.tsx"),
+      ler("app", "jornada", "recompensas.tsx"),
+    ];
+    for (const f of fontes)
+      expect(f).not.toMatch(/router\.push\(\s*["'`]\/quartinho|\bir\(\s*["'`]\/quartinho/);
+    expect(ler("app", "jornada", "recompensas.tsx")).toContain('irParaAba("/quartinho")');
+    expect(ler("componentes", "jornada", "hoje.tsx")).not.toMatch(/aoTocarNaBolha=/);
+    /* Como aba: sem voltar, e a bandeja e a compra acima da barra de vidro. */
+    const tela = ler("app", "(abas)", "quartinho.tsx");
+    expect(tela).not.toMatch(/rotulo="Voltar"/);
+    expect(tela).toMatch(/paddingBottom: folga \+ espaco\.xs/);
+    expect(tela).toMatch(/fundo=\{folga\}/);
+    expect(tela).toMatch(/const alturaDaCena = H - Math\.max\(0, folga - area\.bottom\)/);
+    /* A barra do relógio dela só manda enquanto a Casa está à vista. */
+    expect(tela).toMatch(/\{aVista \? <StatusBar /);
   });
 
   test("a compra é ali mesmo, pela mesma compra da lojinha, sem mandar à lojinha", () => {
-    const tela = ler("app", "quartinho.tsx");
+    const tela = ler("app", "(abas)", "quartinho.tsx");
     expect(tela).toMatch(/comprarItem\(s\.lojinha, s\.daFase\)/);
     expect(tela).toMatch(/lerALojaPorFase\(\)/);
     expect(tela).not.toMatch(/router\.push\("\/jornada\/recompensas"\)/);
@@ -611,17 +636,18 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
   });
 
   test("a cozinha à direita: as páginas, a pintura cobrindo a tela e o seletor (25/11/2026)", () => {
-    const tela = ler("app", "quartinho.tsx");
+    const tela = ler("app", "(abas)", "quartinho.tsx");
     expect(tela).toMatch(/<PaginasDosComodos[\s\S]{0,80}horizontal\s+pagingEnabled/);
-    /* A pintura cobre a tela (o dono: "mais centralizada"), e não fica presa à largura. */
-    expect(tela).toMatch(/Math\.max\(L, H \/ PROPORCAO_DO_QUARTO\)/);
+    /* A pintura cobre a tela acima da barra (o dono: "mais centralizada"), e
+       não fica presa à largura. */
+    expect(tela).toMatch(/Math\.max\(L, alturaDaCena \/ PROPORCAO_DO_QUARTO\)/);
     expect(tela).toMatch(/<SeletorDeComodo ativo=\{comodo\}/);
     /* O que se mexe só anda no cômodo da tela. */
     expect(tela).toMatch(/viva=\{acesa && c\.id === comodo\}/);
   });
 
   test("o olhinho esconde a bandeja e a traz de volta (o quarto limpo, 24/11/2026)", () => {
-    const tela = ler("app", "quartinho.tsx");
+    const tela = ler("app", "(abas)", "quartinho.tsx");
     expect(tela).toMatch(/rotulo=\{limpo \? "Mostrar a bandeja" : "Esconder a bandeja/);
     /* Escondida, a bandeja não recebe toque nem aparece para o leitor de tela. */
     expect(tela).toMatch(/pointerEvents=\{limpo \? "none" : "auto"\}/);
@@ -631,7 +657,7 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
   });
 
   test("Modo Cuidado não abre o quarto; sementinha não se compra; o quarto se grava", () => {
-    const tela = ler("app", "quartinho.tsx");
+    const tela = ler("app", "(abas)", "quartinho.tsx");
     expect(tela).toMatch(/estadoDoPerfil === "pronto" && cuidado\) return <Redirect/);
     expect(tela).not.toMatch(/estrelinha|comprar sementinhas|pacote de sementinhas/i);
     expect(tela).toMatch(/gravarChave\(CHAVE_DO_QUARTINHO/);

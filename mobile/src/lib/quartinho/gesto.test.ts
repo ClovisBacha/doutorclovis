@@ -45,7 +45,7 @@ describe("o gesto num item do quartinho e as páginas dos cômodos (07/12/2026)"
 
   test("a tela: a rolagem trava pelo componente das páginas, e o item só levanta com ela travada", () => {
     const tela = semComentarios(
-      readFileSync(join(import.meta.dir, "..", "..", "app", "quartinho.tsx"), "utf8"),
+      readFileSync(join(import.meta.dir, "..", "..", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
     expect(tela).toMatch(/<PaginasDosComodos/);
     expect(tela).toMatch(/scrollEnabled=\{!travada\}/);

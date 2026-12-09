@@ -15,7 +15,7 @@ const RAIZ = join(import.meta.dir, "..");
 const ler = (...p: string[]) => semComentarios(readFileSync(join(RAIZ, ...p), "utf8"));
 
 const ARQUIVOS = [
-  join("app", "(abas)", "amigas.tsx"),
+  join("app", "amigas", "index.tsx"),
   join("app", "amigas", "[id].tsx"),
   ...readdirSync(join(RAIZ, "componentes", "amigas"))
     .filter((n) => /\.tsx?$/.test(n))
@@ -73,7 +73,7 @@ describe("as Amigas no tema", () => {
   });
 
   test("digitar não redesenha a aba, e o teclado não cobre o campo", () => {
-    const aba = ler("app", "(abas)", "amigas.tsx");
+    const aba = ler("app", "amigas", "index.tsx");
     expect(aba).toMatch(/<ChamarUmaAmiga /);
     expect(aba).not.toMatch(/<TextInput\b|setTermo/);
     expect(aba).toMatch(/automaticallyAdjustKeyboardInsets/);
@@ -90,7 +90,7 @@ describe("as Amigas no tema", () => {
     expect(economia).toMatch(/depoisDaVolta\(/);
     expect(economia).not.toMatch(/InteractionManager/);
     for (const arquivo of [
-      join("app", "(abas)", "amigas.tsx"),
+      join("app", "amigas", "index.tsx"),
       join("componentes", "amigas", "faixa-do-hoje.tsx"),
     ]) {
       const f = ler(arquivo);
@@ -106,7 +106,7 @@ describe("as Amigas no tema", () => {
   });
 
   test("a bolha só convida no estado vazio, e nunca no luto", () => {
-    const aba = ler("app", "(abas)", "amigas.tsx");
+    const aba = ler("app", "amigas", "index.tsx");
     expect(aba).toMatch(/\{vazio \? <EstadoVazio pos=\{pos\} \/> : null\}/);
     const luto = aba.indexOf("if (leitura.careMode || cuidadoDoDia)");
     expect(luto).toBeGreaterThan(-1);

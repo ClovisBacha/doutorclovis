@@ -174,7 +174,7 @@ export const REGUA_DA_LUZ = {
 } as const;
 
 /**
- * A FICHA DE LUZ de um item. A tela (`app/quartinho.tsx`, `LuzDoItem`) tira
+ * A FICHA DE LUZ de um item. A tela (`app/(abas)/quartinho.tsx`, `LuzDoItem`) tira
  * tudo daqui: o tamanho e a força do clarão saem da `potencia`; à noite o
  * item escurece menos quanto mais luz ele tem.
  */
