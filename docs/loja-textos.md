@@ -436,10 +436,19 @@ até existir a validação da compra no servidor.
       Privacidade e os Termos estão hospedados", no fim.
 - [ ] Revisão jurídica dos Termos e da Privacidade (`docs/juridico/*.md`): foram
       escritos a partir do que o app faz, mas não por advogado.
-- [ ] Conta de demonstração criada e povoada (as notas acima dependem dela).
+- [x] Conta de demonstração criada e povoada (as notas acima dependem dela);
+      o e-mail e a senha foram postos pelo dono no App Store Connect em 09/12.
+      O contato da revisão é o mesmo do app TapPoint, nunca o
+      contato@drclovisbacha.com.br.
+- [x] **Enviado para a revisão em 09/12/2026, às 23h43**: a versão 1.0 com o
+      build 67, só no Brasil, grátis, lançamento automático depois da aprovação.
 - [x] As capturas de tela (refeitas em 09/12 com a barra nova, pela bancada,
       com nomes de exemplo): `mobile/loja/capturas-6.9/com-legenda/`.
-- [ ] O questionário de privacidade, com a tabela acima.
+- [x] O questionário de privacidade, com a tabela acima (publicado em 09/12,
+      os nove tipos, nenhum para rastrear). No mesmo dia: grátis, só no
+      Brasil, classificação 9+ (a que a Apple calculou), direitos de conteúdo
+      "sim, tenho os direitos", copyright "2026 Clovis Bacha" e lançamento
+      automático depois da aprovação.
 - [ ] Um build de verdade num iPhone: nada neste repositório substitui isso.
 
 ### Onde a Privacidade e os Termos estão hospedados
