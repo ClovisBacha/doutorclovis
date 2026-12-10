@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nova senha — Mãe Esperta</title>
+    <style>
+      :root {
+        --fundo: #fffaf6;
+        --texto: #2f2140;
+        --apagado: #6d5b85;
+        --marca: #b0306a;
+        --linha: #eadfe6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fundo: #1d1622;
+          --texto: #f4eef7;
+          --apagado: #bfb2cc;
+          --marca: #f08bb6;
+          --linha: #3a2e42;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--fundo);
+        color: var(--texto);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+      }
+      h1 {
+        font-size: 1.9rem;
+        line-height: 1.2;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2rem 0 0.5rem;
+      }
+      .data {
+        color: var(--apagado);
+        margin: 0 0 1.5rem;
+      }
+      .resumo {
+        border-left: 4px solid var(--marca);
+        padding: 0.25rem 0 0.25rem 1rem;
+      }
+      a {
+        color: var(--marca);
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+      .rodape {
+        margin-top: 3rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--linha);
+        color: var(--apagado);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <style>
+        label {
+          display: block;
+          font-weight: 600;
+          margin: 1rem 0 0.35rem;
+        }
+        input {
+          width: 100%;
+          box-sizing: border-box;
+          font: inherit;
+          padding: 0.75rem;
+          border: 1px solid var(--linha);
+          border-radius: 12px;
+          background: transparent;
+          color: inherit;
+        }
+        button,
+        .botao {
+          display: inline-block;
+          margin-top: 1.25rem;
+          padding: 0.8rem 1.4rem;
+          border: 0;
+          border-radius: 999px;
+          background: var(--marca);
+          color: #fff;
+          font: inherit;
+          font-weight: 600;
+          text-decoration: none;
+        }
+        .erro {
+          color: var(--marca);
+          font-weight: 600;
+        }
+        [hidden] {
+          display: none;
+        }
+        .pe {
+          margin-top: 2.5rem;
+        }
+      </style>
+      <h1>Mãe Esperta</h1>
+      <form id="form" hidden>
+        <p class="resumo">Escolha a sua senha nova.</p>
+        <label for="senha">Senha nova (8 caracteres ou mais)</label>
+        <input id="senha" type="password" autocomplete="new-password" minlength="8" required />
+        <label for="de-novo">A mesma senha, de novo</label>
+        <input id="de-novo" type="password" autocomplete="new-password" minlength="8" required />
+        <p id="erro" class="erro" role="alert"></p>
+        <button type="submit">Guardar a senha nova</button>
+      </form>
+      <div id="pronto" hidden>
+        <p class="resumo">Senha trocada.</p>
+        <p>Volte ao app Mãe Esperta e entre com o seu e-mail e a senha nova.</p>
+        <a class="botao" href="obstetrica://">Abrir o app</a>
+      </div>
+      <div id="venceu" hidden>
+        <p class="resumo">Este link não vale mais.</p>
+        <p>Ele já foi usado ou passou do prazo. No app, em “Esqueci a senha”, peça um link novo.</p>
+      </div>
+      <p class="data pe">
+        Dúvidas: <a href="mailto:contato@drclovisbacha.com.br">contato@drclovisbacha.com.br</a>
+      </p>
+      <script>
+        (function () {
+          var URL_ = "https://zqmqbnwvrmeabnmaaxfr.supabase.co",
+            CHAVE = "sb_publishable_j8bs67itJ-3Ud_K2mTTrHA_MvT4CAlu",
+            MIN = 8;
+          var q = new URLSearchParams(location.hash.slice(1) + "&" + location.search.slice(1));
+          var token = q.get("access_token");
+          if (location.hash) history.replaceState(null, "", location.pathname);
+          var $ = function (id) {
+            return document.getElementById(id);
+          };
+          if (!token || q.get("type") !== "recovery" || q.get("error")) {
+            $("venceu").hidden = false;
+            return;
+          }
+          $("form").hidden = false;
+          $("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var a = $("senha").value,
+              b = $("de-novo").value;
+            if (a.length < MIN) {
+              $("erro").textContent = "A senha precisa de " + MIN + " caracteres ou mais.";
+              return;
+            }
+            if (a !== b) {
+              $("erro").textContent = "As duas senhas não são iguais.";
+              return;
+            }
+            $("erro").textContent = "";
+            var h = {
+              apikey: CHAVE,
+              Authorization: "Bearer " + token,
+              "Content-Type": "application/json",
+            };
+            fetch(URL_ + "/auth/v1/user", {
+              method: "PUT",
+              headers: h,
+              body: JSON.stringify({ password: a }),
+            })
+              .then(function (r) {
+                if (r.ok) {
+                  $("form").hidden = true;
+                  $("pronto").hidden = false;
+                  fetch(URL_ + "/auth/v1/logout?scope=local", { method: "POST", headers: h }).catch(
+                    function () {},
+                  );
+                  return;
+                }
+                if (r.status === 401 || r.status === 403) {
+                  $("form").hidden = true;
+                  $("venceu").hidden = false;
+                  return;
+                }
+                return r.json().then(function (j) {
+                  $("erro").textContent =
+                    j && (j.error_code === "same_password" || /same/i.test(j.msg || ""))
+                      ? "A senha nova precisa ser diferente da antiga."
+                      : "Não deu para guardar agora. Tente de novo.";
+                });
+              })
+              .catch(function () {
+                $("erro").textContent = "Sem conexão. Tente de novo.";
+              });
+          });
+        })();
+      </script>
+    </main>
+  </body>
+</html>
