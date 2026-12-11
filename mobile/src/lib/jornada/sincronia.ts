@@ -10,6 +10,7 @@
  *   · listas de dias/figurinhas → união ordenada;
  *   · `dc-path-lessons` (nota por semana) → a maior vence;
  *   · `dc-path-(pos-)day-<D>` → OU das flags (uma vez feito, feito);
+ *   · `dc-path-datacao-mudou` (só do app) → a correção mais recente vale;
  *   · o resto (estado mutável) → a nuvem vence;
  *   · chave que só existe aqui → fica (é progresso que ainda não subiu).
  */
@@ -45,7 +46,18 @@ export function mesclarValor(chave: string, local: unknown, nuvem: unknown): unk
     }
     return nuvem;
   }
-  if (/^dc-path-(pos-)?day-\d+$/.test(chave)) {
+  if (chave === "dc-path-datacao-mudou") {
+    if (ehObjeto(local) && ehObjeto(nuvem))
+      return {
+        em: String(local.em) > String(nuvem.em) ? local.em : nuvem.em,
+        ate: Math.max(Number(local.ate) || 0, Number(nuvem.ate) || 0),
+      };
+    return nuvem;
+  }
+  /* A aula que ficou sem recibo: nenhuma anotação some na mescla. */
+  if (chave === "dc-path-aula-sem-recibo" && ehObjeto(local) && ehObjeto(nuvem))
+    return { ...nuvem, ...local };
+  if (/^dc-path-(pos-)?day--?\d+$/.test(chave)) {
     if (ehObjeto(local) && ehObjeto(nuvem)) {
       const fora: Record<string, unknown> = { ...nuvem };
       for (const [t, v] of Object.entries(local)) if (v) fora[t] = true;
@@ -60,10 +72,7 @@ export function mesclarValor(chave: string, local: unknown, nuvem: unknown): unk
  * Mescla o blob local com o da nuvem. `localTinhaExtra` diz se sobrou algo
  * que a nuvem não tem — aí o chamador empurra de volta para ela convergir.
  */
-export function mesclarBlob(
-  local: Blob,
-  nuvem: Blob,
-): { blob: Blob; localTinhaExtra: boolean } {
+export function mesclarBlob(local: Blob, nuvem: Blob): { blob: Blob; localTinhaExtra: boolean } {
   const fora: Blob = {};
   let localTinhaExtra = false;
   const chaves = new Set<string>();

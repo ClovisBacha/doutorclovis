@@ -86,6 +86,17 @@ describe("a aula: uma tentativa por pergunta", () => {
     expect(e.acertos).toBe(1);
   });
 
+  test("a que ela errou volta antes do fim, sem contar de novo", () => {
+    let e = verificar(escolher(comecarPerguntas(INICIO_DA_AULA), unica, 0), unica);
+    e = continuar(e, 2);
+    e = verificar(escolher(e, unica, 2), unica);
+    e = continuar(e, 2);
+    expect(e).toMatchObject({ etapa: "pergunta", indice: 0, voltando: 0, verificada: false });
+    e = verificar(escolher(e, unica, 2), unica);
+    expect(e.acertos).toBe(1);
+    expect(continuar(e, 2).etapa).toBe("fim");
+  });
+
   test("continuar sem verificar não anda", () => {
     const e = escolher(comecarPerguntas(INICIO_DA_AULA), unica, 2);
     expect(continuar(e, 3)).toBe(e);
@@ -360,6 +371,8 @@ describe("a revisão da aula feita", () => {
       verificada: true,
       acertou: true,
       acertos: 0,
+      erradas: [],
+      voltando: null,
     });
     expect(estadoDaOpcao(e, q, 0)).toBe("certa");
     expect(estadoDaOpcao(e, q, 1)).toBe("neutra");
@@ -431,5 +444,22 @@ describe("os textos do Mexer no app", () => {
     );
     expect(NARRACAO_FORA_DO_APP.has("tornozelo")).toBe(true);
     expect(NARRACAO_FORA_DO_APP.has("balanco")).toBe(true);
+  });
+});
+
+describe("o gesto depois da aula e o aviso de erro (10/12/2026)", () => {
+  test("só o que não foi feito, um por dia; com tudo feito, nenhum", async () => {
+    const { gestoDepoisDaAula, GESTOS } = await import("./aula");
+    expect(gestoDepoisDaAula({}, 100)).not.toBe(gestoDepoisDaAula({}, 101));
+    expect(gestoDepoisDaAula({ bonding: true, meditation: true }, 100)).toBe("gratitude");
+    expect(gestoDepoisDaAula({ bonding: true, meditation: true, gratitude: true }, 100)).toBeNull();
+    for (const g of Object.values(GESTOS)) expect(g.rota).toStartWith("/jornada/");
+  });
+
+  test("o e-mail do erro leva o dia e a semana", async () => {
+    const { linkDoErroNaAula } = await import("./aula");
+    const link = decodeURIComponent(linkDoErroNaAula("suporte@exemplo.com", 171));
+    expect(link).toStartWith("mailto:suporte@exemplo.com?subject=Erro na aula do dia 171");
+    expect(link).toContain("Semana 24, dia 171.");
   });
 });

@@ -16,7 +16,10 @@ describe("as fontes do conteúdo", () => {
     const f = FONTES_DO_CONTEUDO;
     expect(f.fontes.length).toBeGreaterThanOrEqual(3);
     for (const x of f.fontes) {
-      expect(x.url).toMatch(/^https:\/\/www\.(gov\.br|who\.int|febrasgo\.org\.br)\//);
+      /* A curva de peso é o artigo da própria OMS, na revista que o publicou. */
+      expect(x.url).toMatch(
+        /^https:\/\/(www\.(gov\.br|who\.int|febrasgo\.org\.br)|journals\.plos\.org)\//,
+      );
       expect(x.nome.length).toBeGreaterThan(3);
       expect(x.quem.length).toBeGreaterThan(2);
     }

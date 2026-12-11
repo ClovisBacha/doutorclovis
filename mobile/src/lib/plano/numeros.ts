@@ -1,7 +1,7 @@
 import { HISTORIAS } from "@/lib/historias-para-dormir";
-import { CARTAS } from "@/lib/cartas-do-bebe";
 import { MOVIMENTOS } from "@/lib/exercicios";
 import { trimesterForWeek } from "@/lib/gestacao";
+import { poolDeHojeNoApp } from "~/lib/jornada/cartas";
 import { paraYmd } from "~/lib/datas";
 import { gestacaoDoPerfil } from "~/lib/gestacao";
 import { diaDaJornada, idadeEmDias, semanaDoDia } from "~/lib/jornada/dia";
@@ -119,6 +119,14 @@ export function rotuloDoTempo(minutosTotais: number): string {
   return `${h} ${h === 1 ? "hora" : "horas"}`;
 }
 
+/** As cartas que ela chega a ler na fase dela (as da gestação, do começo ao fim,
+ *  ou as do pós-parto), e não a soma das duas. */
+function cartasDaFase(posParto: boolean): number {
+  const semanas = posParto ? [null] : [8, 20, 32];
+  return new Set(semanas.flatMap((s) => poolDeHojeNoApp({ semanas: s, posParto }).map((c) => c.id)))
+    .size;
+}
+
 /**
  * O conteúdo de bem-estar que está no app, contado das próprias listas que as
  * telas leem — se uma lista crescer, o número cresce junto.
@@ -128,7 +136,7 @@ export function conteudoDoApp(o: { posParto: boolean }) {
     meditacoes: temasDisponiveis({ cuidado: false, posParto: o.posParto }).length,
     sons: Object.keys(ROTULO_DO_SOM_NO_APP).length,
     movimentos: MOVIMENTOS.length,
-    cartas: CARTAS.length,
+    cartas: cartasDaFase(o.posParto),
     historias: HISTORIAS.length,
   };
 }

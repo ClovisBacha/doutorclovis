@@ -58,7 +58,7 @@ import {
  */
 
 const CONDUTA =
-  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|normal é|é normal)\b/i;
+  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*)\b|normal é(?![a-zà-ú])|(?<![a-zà-ú])é normal/i;
 
 const HOJE = new Date(2026, 10, 20);
 
@@ -232,8 +232,13 @@ describe("o funil: os números são de verdade", () => {
       meditacoes: temasDisponiveis({ cuidado: false, posParto: false }).length,
       sons: Object.keys(ROTULO_DO_SOM_NO_APP).length,
       movimentos: MOVIMENTOS.length,
-      cartas: CARTAS.length,
+      /* Só as da fase dela: somar gestação e pós-parto prometia cartas que ela
+         não chega a ler. */
+      cartas: CARTAS.filter((c) => !c.fases?.includes("pos")).length,
     });
+    expect(conteudoDoApp({ posParto: true }).cartas).toBe(
+      CARTAS.filter((c) => c.fases?.includes("pos")).length,
+    );
   });
 
   test("data que não vale não vira número", () => {

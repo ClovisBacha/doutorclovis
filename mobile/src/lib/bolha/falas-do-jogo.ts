@@ -87,6 +87,8 @@ export function falaDaLicao(o: { D: number; total: number; semana: number | null
 
 /** A aula de hoje já feita (a revisão continua aberta). */
 export const AULA_JA_FEITA = "Você já fez a aula de hoje. Amanhã eu trago outra.";
+/** A aula de um dia que passou, relida (não paga nem acende a chama). */
+export const AULA_DE_ANTES = "Esta é de um dia que já passou. Leia no seu tempo.";
 
 /**
  * O título do veredito, na folha que sobe com a Bolha. No acerto ela festeja;
@@ -146,6 +148,7 @@ export function todasAsFalasDoJogo(): string[] {
     PERGUNTA_DO_HUMOR,
     ABERTURA_DA_AULA,
     AULA_JA_FEITA,
+    AULA_DE_ANTES,
     FALA_DO_DIA_COMPLETO,
   ]);
   for (const total of [3, 5]) {

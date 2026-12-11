@@ -1,8 +1,8 @@
 /**
- * A AULA DO DIA como máquina de estados — uma tentativa por pergunta.
+ * A AULA DO DIA como máquina de estados — uma tentativa que conta por pergunta.
  *
  *   lição → pergunta (escolhe) → Verificar → mostra certo/errado + porquê →
- *   Continuar → … → fim
+ *   Continuar → … → as que ela errou, mais uma vez (não contam nem pagam) → fim
  *
  * A correção é a do site (`isAnswerCorrect`): "marque todas" só vale com o
  * conjunto exato. Sem react-native aqui: é testado pelo bun.
@@ -19,6 +19,10 @@ export type EstadoDaAula = {
   verificada: boolean;
   acertou: boolean | null;
   acertos: number;
+  /** As que ela errou na primeira passada: voltam antes da festa. */
+  erradas: number[];
+  /** A posição em `erradas` quando está na volta; `null` na primeira passada. */
+  voltando: number | null;
 };
 
 export const INICIO_DA_AULA: EstadoDaAula = {
@@ -28,10 +32,21 @@ export const INICIO_DA_AULA: EstadoDaAula = {
   verificada: false,
   acertou: null,
   acertos: 0,
+  erradas: [],
+  voltando: null,
 };
 
 export function comecarPerguntas(e: EstadoDaAula): EstadoDaAula {
-  return { ...e, etapa: "pergunta", indice: 0, escolha: [], verificada: false, acertou: null };
+  return {
+    ...e,
+    etapa: "pergunta",
+    indice: 0,
+    escolha: [],
+    verificada: false,
+    acertou: null,
+    erradas: [],
+    voltando: null,
+  };
 }
 
 /** Toca numa alternativa. Depois de verificar, nada muda. */
@@ -52,13 +67,34 @@ export function verificar(e: EstadoDaAula, q: QuizQuestion): EstadoDaAula {
   if (!podeVerificar(e)) return e;
   const resposta = isMultiQuestion(q) ? e.escolha : e.escolha[0];
   const acertou = isAnswerCorrect(q, resposta);
-  return { ...e, verificada: true, acertou, acertos: e.acertos + (acertou ? 1 : 0) };
+  /* Na volta, a resposta ensina mas não conta de novo. */
+  if (e.voltando != null) return { ...e, verificada: true, acertou };
+  return {
+    ...e,
+    verificada: true,
+    acertou,
+    acertos: e.acertos + (acertou ? 1 : 0),
+    erradas: acertou ? e.erradas : [...e.erradas, e.indice],
+  };
 }
 
 export function continuar(e: EstadoDaAula, total: number): EstadoDaAula {
   if (e.etapa !== "pergunta" || !e.verificada) return e;
-  if (e.indice + 1 >= total) return { ...e, etapa: "fim", escolha: [], verificada: false };
-  return { ...e, indice: e.indice + 1, escolha: [], verificada: false, acertou: null };
+  const fim: EstadoDaAula = { ...e, etapa: "fim", escolha: [], verificada: false };
+  const para = (indice: number, voltando: number | null): EstadoDaAula => ({
+    ...e,
+    indice,
+    voltando,
+    escolha: [],
+    verificada: false,
+    acertou: null,
+  });
+  if (e.voltando == null) {
+    if (e.indice + 1 < total) return para(e.indice + 1, null);
+    return e.erradas.length ? para(e.erradas[0]!, 0) : fim;
+  }
+  const proxima = e.voltando + 1;
+  return proxima < e.erradas.length ? para(e.erradas[proxima]!, proxima) : fim;
 }
 
 /** Os índices corretos de uma pergunta, sempre como lista. */
@@ -79,6 +115,8 @@ export function revisao(q: QuizQuestion, indice: number): EstadoDaAula {
     verificada: true,
     acertou: true,
     acertos: 0,
+    erradas: [],
+    voltando: null,
   };
 }
 
@@ -136,4 +174,31 @@ export function tituloCurtoDaAula(teach: string): string {
   /* Sem vírgula ou dois-pontos colados nas reticências (",…" lia como erro). */
   const base = (espacoFinal > 24 ? corte.slice(0, espacoFinal) : corte).replace(/[\s,;:–—-]+$/, "");
   return `${base}…`;
+}
+
+/**
+ * O GESTO DEPOIS DA AULA (10/12/2026, a auditoria da trilha): um convite
+ * opcional para levar a aula para fora da tela. Um por vez, girando pelo dia,
+ * e só o que ainda não foi feito hoje.
+ */
+export type Gesto = "bonding" | "meditation" | "gratitude";
+export const GESTOS: Readonly<Record<Gesto, { rotulo: string; rota: string }>> = {
+  bonding: { rotulo: "Ler para o bebê", rota: "/jornada/bebe" },
+  meditation: { rotulo: "Respirar um pouco", rota: "/jornada/meditar" },
+  gratitude: { rotulo: "Guardar uma coisa boa", rota: "/jornada/gratidao" },
+};
+
+export function gestoDepoisDaAula(
+  feitos: Readonly<Partial<Record<Gesto, boolean>>>,
+  D: number,
+): Gesto | null {
+  const abertos = (Object.keys(GESTOS) as Gesto[]).filter((g) => !feitos[g]);
+  return abertos.length ? abertos[D % abertos.length]! : null;
+}
+
+/** "Achei um erro nesta aula": o e-mail ao suporte, com o dia já escrito. */
+export function linkDoErroNaAula(contato: string, D: number): string {
+  const assunto = `Erro na aula do dia ${D} (Mãe Esperta)`;
+  const corpo = [`Semana ${Math.floor(D / 7)}, dia ${D}.`, "", "O que está errado:", ""].join("\n");
+  return `mailto:${contato}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
 }

@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Botao, Cartao, sucesso, T } from "~/componentes/base";
 import { Entrada, useMovimentoReduzido } from "~/componentes/movimento";
-import { pagarAula, pagarDiaFechado, pagarMomento } from "~/componentes/jornada/economia";
+import { pagarAulaGuardando, pagarDiaFechado, pagarMomento } from "~/componentes/jornada/economia";
 import { corJornada } from "~/componentes/jornada/cores";
 import { marcarLivre } from "~/componentes/jornada/livres";
 import { Constelacao, SementesSubindo } from "~/componentes/jornada/efeitos";
@@ -25,7 +25,9 @@ import { Bolha, Confete, Estrela, Estrelas, voltarParaJornada } from "~/componen
 import { TrofeuSeConstruindo } from "~/componentes/caminho/pecas";
 import { FALA_DO_DIA_COMPLETO } from "~/lib/bolha/falas-do-jogo";
 import { contarMomentos, feito, flagsDoDia, type Momento } from "~/lib/jornada/momentos";
-import { marcar, useLoja } from "~/lib/jornada/loja";
+import { marcar, useLoja, estadoAtual } from "~/lib/jornada/loja";
+import { ymdLocal } from "~/lib/gestacao";
+import { depoisDaCorrecao } from "~/lib/jornada/datacao";
 import { comAlfa } from "~/lib/cor";
 import { canto, cor, curva, escala, espaco, fonte, sombra, veu } from "~/tema";
 
@@ -64,11 +66,15 @@ export async function concluirMomento(o: {
     await marcarLivre(o.uid, o.momento);
     return { ganhou: null, fechou: false, bonus: null, semPagamento: true };
   }
-  const { fechouAgora } = marcar(o.D, o.momento, o.pos);
+  const { fechouAgora, jaEstava } = marcar(o.D, o.momento, o.pos);
   if (o.pos) return { ganhou: null, fechou: false, bonus: null, semPagamento: true };
+  /* Feito antes de a data ser corrigida: o recibo está noutro número, e o
+     servidor pagaria de novo. */
+  if (jaEstava && !depoisDaCorrecao(estadoAtual().blob, o.D, ymdLocal()).pagar)
+    return { ganhou: 0, fechou: false, bonus: null, semPagamento: false };
   const ganhou =
     o.momento === "aula"
-      ? await pagarAula(o.D, o.acertos ?? 0)
+      ? await pagarAulaGuardando(o.D, o.acertos ?? 0)
       : await pagarMomento(o.D, o.momento);
   const bonus = fechouAgora ? await pagarDiaFechado(o.D) : null;
   if (fechouAgora && Platform.OS !== "web") {
@@ -123,6 +129,7 @@ export function FimDoMomento({
   acertos,
   momento,
   cor: corDoBotao,
+  semFesta,
 }: {
   titulo: string;
   fala?: string;
@@ -155,6 +162,8 @@ export function FimDoMomento({
   momento?: Momento;
   /** A cor do botão final (a da atividade); sem ela, o roxo do jogo. */
   cor?: string;
+  /** A atividade não contou (tudo pulado): sem raios nem toque de sucesso. */
+  semFesta?: boolean;
 }) {
   const loja = useLoja();
   const reduzido = useMovimentoReduzido();
@@ -188,7 +197,7 @@ export function FimDoMomento({
         useNativeDriver: true,
       }).start();
     }
-    const comemora = !cuidado && (acertos ? acertos.feitos > 0 : true);
+    const comemora = !cuidado && !semFesta && (acertos ? acertos.feitos > 0 : true);
     const t = comemora ? setTimeout(sucesso, 300) : null;
     return () => {
       if (t) clearTimeout(t);
@@ -252,7 +261,9 @@ export function FimDoMomento({
         <View style={{ alignItems: "center", justifyContent: "center", minHeight: 236 }}>
           {/* O sol de raios atrás da bolha: o "você conseguiu" (não no Modo
               Cuidado, que não festeja desempenho). */}
-          {cuidado ? null : <Raios tamanho={340} forca={festa ? 0.75 : 0.55} atraso={120} />}
+          {cuidado || semFesta ? null : (
+            <Raios tamanho={340} forca={festa ? 0.75 : 0.55} atraso={120} />
+          )}
           <Animated.View
             style={{
               opacity: chegada.interpolate({

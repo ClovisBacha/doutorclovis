@@ -164,7 +164,8 @@ export const PERGUNTAS_NO_APP: Readonly<
     },
     app: {
       texto: "O que da espera está sendo bom, mesmo com o cansaço?",
-      fichas: ["O carinho das pessoas 💛", "Conversar com o bebê 💬", "Saber que falta pouco 📆"],
+      /* Abre na 28ª: "falta pouco" ali é doze semanas. */
+      fichas: ["O carinho das pessoas 💛", "Conversar com o bebê 💬", "Contar as semanas 📆"],
     },
   },
   "pos-so-voces": {
@@ -214,8 +215,9 @@ const comATroca = (p: Pergunta): Pergunta => {
   return t ? { ...p, ...t.app } : p;
 };
 
-/** As perguntas que servem em qualquer fase e não citam o bebê — a roda do luto. */
-const DE_QUALQUER_DIA = PERGUNTAS.filter((p) => !p.fases && !p.bebe);
+/** As perguntas que servem em qualquer fase e não citam o bebê — a roda do luto.
+ *  A do corpo fica de fora: depois de uma perda, ele pode ser o assunto que dói. */
+const DE_QUALQUER_DIA = PERGUNTAS.filter((p) => !p.fases && !p.bebe && p.id !== "u-corpo");
 
 /** A pergunta de hoje, como o app a faz (os mesmos parâmetros do site). */
 export function perguntaDoDiaNoApp(o: Parameters<typeof perguntaDoDia>[0]): Pergunta {
@@ -225,3 +227,7 @@ export function perguntaDoDiaNoApp(o: Parameters<typeof perguntaDoDia>[0]): Perg
   }
   return comATroca(perguntaDoDia(o));
 }
+
+/** Humores do "Como você está hoje?" que mudam o tom da pergunta (o check-in não
+ *  escreve no diário, e é ele que ela responde todo dia). */
+export const CHECKINS_DE_DIA_DIFICIL: ReadonlySet<string> = new Set(["Enjoada", "Triste"]);

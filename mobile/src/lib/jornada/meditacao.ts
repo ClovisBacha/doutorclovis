@@ -11,6 +11,7 @@
  * Sem react-native aqui: é testado pelo bun.
  */
 
+import { ROTEIROS } from "@/lib/meditacao-roteiros";
 import { CICLO, planejarSessao, type Densidade, type Plano } from "@/lib/meditacao-sessao";
 import { sequenciaDeDatas } from "@/lib/sequencia";
 import { TEXTO_REGRAVADO } from "~/lib/audio/regravadas-texto";
@@ -59,6 +60,25 @@ export function temasDisponiveis(o: { cuidado: boolean; posParto: boolean }): Te
 /** O tema "do dia" — o selo na lista, e o que já vem marcado. */
 export function indiceDoTemaDoDia(D: number, quantos: number): number {
   return quantos > 0 ? ((Math.floor(D) % quantos) + quantos) % quantos : 0;
+}
+
+/**
+ * O "do dia" olha a semana e a hora: "Estou com medo do parto" não vem marcado
+ * antes da 28ª semana, nem "Não consigo dormir" de dia. Ela continua podendo
+ * escolher qualquer um.
+ */
+export function temaSugerido(
+  temas: readonly TemaDeMeditacao[],
+  o: { D: number; semanas: number | null; hora: number },
+): number {
+  const noite = o.hora >= 19 || o.hora < 5;
+  const servem = temas.filter(
+    (t) =>
+      !(t.tema === "Coragem pro parto" && (o.semanas ?? 0) < 28) &&
+      !(t.tema === TEMA_DE_SONO && !noite),
+  );
+  const escolhido = servem[indiceDoTemaDoDia(o.D, servem.length)];
+  return escolhido ? temas.indexOf(escolhido) : 0;
 }
 
 /** As durações do app antigo; "um minutinho de calma" também conta. */
@@ -138,13 +158,40 @@ export function planoDaSessao(o: {
       !(o.posParto && (FORA_DO_POS.test(texto) || (!regravada && FALAS_FORA_DO_POS.has(id))))
     );
   };
+  const deSono = o.tema === TEMA_DE_SONO;
   const deixas = plano.deixas
     .map((d) => {
-      const texto = regravadas[d.fala.id];
-      return texto ? { ...d, fala: { ...d.fala, texto } } : d;
+      /* A fala do "respire no seu ritmo" nunca tocava (peso 1). Ela entra no
+         lugar da que prometia um efeito sobre o corpo (an-3). */
+      const fala = d.fala.id === "an-3" ? (RESPIRE_NO_SEU ?? d.fala) : d.fala;
+      const texto = regravadas[fala.id];
+      return { ...d, fala: texto ? { ...fala, texto } : fala };
     })
-    .filter((d) => fica(d.fala.id, d.fala.texto));
+    .filter((d) => fica(d.fala.id, d.fala.texto))
+    /* No luto a semana não conta (senão a sessão podia ficar sem fala). */
+    .filter((d) => servePara(d.fala.id, o.cuidado ? null : o.semanas, deSono))
+    /* Quem pediu ajuda para dormir não é chamada de volta no fim. */
+    .filter((d) => !(deSono && d.fala.momento === "volta"));
   return { ...plano, deixas };
+}
+
+export const TEMA_DE_SONO = "Sono tranquilo";
+
+const RESPIRE_NO_SEU = ROTEIROS.find((f) => f.id === "an-5");
+
+/**
+ * Falas gravadas que só valem numa parte da gestação: "Você chegou no meio do
+ * caminho" (do 2º trimestre inteiro, e ela toca na 14), "há meses" sobre o que
+ * o bebê faz (dito na semana 6), "reta final" e "falta pouco" (do 3º trimestre
+ * inteiro, e elas tocavam na 28, a doze semanas do fim) e, na de dormir do fim
+ * da gestação, "não existe posição certa".
+ */
+function servePara(id: string, semanas: number | null, deSono: boolean): boolean {
+  if (id === "fase-2a") return semanas != null && semanas >= 18 && semanas <= 22;
+  if (id === "coragem-1-2") return semanas != null && semanas >= 20;
+  if (id === "fase-3a" || id === "fase-3b") return semanas != null && semanas >= 36;
+  if (id === "ac-1") return !(deSono && (semanas ?? 0) >= 28);
+  return true;
 }
 
 /**
@@ -154,6 +201,8 @@ export function planoDaSessao(o: {
  * voz dizendo a frase antiga. Então a fala que foge das regras SAI do plano, e
  * aquele ciclo fica em silêncio — a meditação já é feita de silêncio.
  *
+ * - "No dia ela vem" (promete a coragem) e "Só da que estiver acontecendo",
+ *   que perdeu o sentido quando a fala de antes foi regravada.
  * - Em qualquer fase: "Se você tiver dúvida, ela cabe na consulta", "é normal
  *   que seja", "Acordar de madrugada não é sinal de nada", "Não precisa sentir
  *   para ser verdade", o bebê "neste mesmo lugar seguro que você" (tranquilizar
@@ -176,7 +225,9 @@ export const FALAS_FORA_DO_APP: ReadonlySet<string> = new Set([
   "fase-3a",
   "calma-3-4",
   "sono-2-5",
+  "coragem-1-3",
   "coragem-1-5",
+  "coragem-2-3",
   "coragem-2-4",
   "coragem-3-3",
   "prog-6-4",
@@ -277,4 +328,4 @@ export function falaDoFechamento(
 }
 
 /** A escala do círculo e da bolha em cada fase (`ESCALA_RESPIRO` de `bolha.tsx`). */
-export const ESCALA_RESPIRO = { inspire: 1.16, segure: 1.16, solte: 0.9 } as const;
+export const ESCALA_RESPIRO = { inspire: 1.16, segure: 1.16, solte: 0.9, livre: 0.9 } as const;

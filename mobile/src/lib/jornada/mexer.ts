@@ -257,6 +257,19 @@ export function movimentoNoApp(m: Movimento): Movimento {
   };
 }
 
+/**
+ * "HOJE SEM ABRIR OU CRUZAR AS PERNAS" (10/12/2026, a auditoria da trilha):
+ * os movimentos que pedem um dos dois. É uma escolha dela, como "não desço ao
+ * chão", e não uma queixa nem uma orientação.
+ */
+export const ABRE_OU_CRUZA_AS_PERNAS: ReadonlySet<string> = new Set([
+  "quadril",
+  "piriforme",
+  "joelho-ao-peito",
+  "agachamento-parede",
+  "circulos-bola",
+]);
+
 export function montarSessao(o: {
   D: number;
   minutos: DuracaoMexer;
@@ -268,17 +281,73 @@ export function montarSessao(o: {
   sintoma: Sintoma | null;
   /** "Hoje eu não desço ao chão": cama, sofá ou de pé, sem tapete. */
   semChao?: boolean;
+  /** "Hoje sem abrir ou cruzar as pernas" (`ABRE_OU_CRUZA_AS_PERNAS`). */
+  semAbrir?: boolean;
   notas?: NotasDoCorpo;
 }): Movimento[] {
-  return sessaoDoDia({
-    dia: o.D,
-    minutos: o.minutos,
-    semana: o.cuidado ? null : o.semana,
-    posParto: o.posParto || o.cuidado,
-    sintoma: o.sintoma,
-    semChao: o.semChao ?? false,
-    notas: o.notas ?? {},
-  }).map(movimentoNoApp);
+  const regua = (minutos: number) =>
+    sessaoDoDia({
+      dia: o.D,
+      minutos,
+      semana: o.cuidado ? null : o.semana,
+      posParto: o.posParto || o.cuidado,
+      sintoma: o.sintoma,
+      semChao: o.semChao ?? false,
+      notas: o.notas ?? {},
+    });
+  const pedido = (minutos: number) =>
+    regua(minutos).filter((m) => !o.semAbrir || !ABRE_OU_CRUZA_AS_PERNAS.has(m.id));
+  return noTempoEscolhido(pedido, o.minutos).map(movimentoNoApp);
+}
+
+/** Um exercício de assoalho pélvico por sessão: no catálogo eles são vizinhos,
+ *  e o rodízio os punha em fila. */
+function umAssoalhoSo(seq: Movimento[]): Movimento[] {
+  let ja = false;
+  return seq.filter((m) => {
+    if (m.tipo !== "assoalho") return true;
+    if (ja) return false;
+    ja = true;
+    return true;
+  });
+}
+
+/**
+ * A SESSÃO DURA O QUE ELA ESCOLHEU. A régua do site reserva 6 s de troca entre
+ * os movimentos, que o app não tem (`TROCA_SEGUNDOS`), e para no primeiro que
+ * não cabe: "2 min" saía com 40 a 90 segundos. O tempo que sobra é preenchido
+ * com os movimentos seguintes da mesma régua que ainda cabem, na ordem de
+ * posições dela, sem passar do escolhido.
+ */
+function noTempoEscolhido(
+  pedido: (minutos: number) => Movimento[],
+  minutos: DuracaoMexer,
+): Movimento[] {
+  const alvo = minutos * 60;
+  const base = umAssoalhoSo(pedido(minutos));
+  const escolhidos = new Set(base.map((m) => m.id));
+  let total = base.reduce((s, m) => s + m.secs, 0);
+  let temAssoalho = base.some((m) => m.tipo === "assoalho");
+  const todos = pedido(minutos * 10);
+  for (const m of todos) {
+    if (escolhidos.has(m.id) || total + m.secs > alvo) continue;
+    if (m.tipo === "assoalho") {
+      if (temAssoalho) continue;
+      temAssoalho = true;
+    }
+    escolhidos.add(m.id);
+    total += m.secs;
+  }
+  return escolhidos.size === base.length ? base : todos.filter((m) => escolhidos.has(m.id));
+}
+
+/**
+ * Pular um movimento que não serve vale (o app diz isso). Passar por quase tudo
+ * não é ter feito: com mais da metade do tempo pulada, o Mexer não conta, não
+ * paga e não acende a chama ("só aumenta se a pessoa fizer", o dono, 26/11).
+ */
+export function mexerContaComoFeito(total: number, pulados: number): boolean {
+  return pulados <= total / 2;
 }
 
 /**

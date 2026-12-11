@@ -4,7 +4,7 @@ import type { Marco } from "~/lib/jornada/marcos";
 
 /** O que a Bolha NUNCA diz: conduta, clínica, promessa de efeito (a régua de `conversa.test.ts`). */
 const CONDUTA =
-  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|normal é|é normal|fortalec\w*|alivi\w*|recomend\w*|faz bem)\b/i;
+  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|fortalec\w*|alivi\w*|recomend\w*|faz bem)\b|normal é(?![a-zà-ú])|(?<![a-zà-ú])é normal/i;
 
 const marco = (m: Partial<Marco> & Pick<Marco, "tipo">): Marco =>
   ({ sementinhas: 25, chave: "x", ...m }) as Marco;
@@ -46,7 +46,7 @@ describe("a Bolha na festa dos marcos", () => {
   test("a semana nova: a Bolha comemora na frente do número, e a fala liga a semana à aula", () => {
     const f = festaDaBolha(marco({ tipo: "semana", semana: 24 }), "Helena");
     expect(f).toMatchObject({ numero: 24, pose: "comemorando", titulo: "Semana 24" });
-    expect(f.dado).toBe("Do tamanho de milho · 30\u00a0cm");
+    expect(f.dado).toBe("Do tamanho de uma abobrinha · 31\u00a0cm");
     for (let s = 4; s <= 42; s++)
       expect(festaDaBolha(marco({ tipo: "semana", semana: s }), null).fala).toMatch(/aula/);
   });
@@ -59,10 +59,14 @@ describe("a Bolha na festa dos marcos", () => {
 
   test("o trimestre, o nascimento e os meses: a Bolha, e o número só onde há um", () => {
     const t1 = festaDaBolha(marco({ tipo: "trimestre", trimestre: 1 }), null);
-    expect(t1).toMatchObject({ numero: 13, pose: "orgulhosa", titulo: "Fim do 1º trimestre" });
-    expect(t1.fala).toContain("começa o segundo");
+    expect(t1).toMatchObject({
+      numero: 13,
+      pose: "orgulhosa",
+      titulo: "Última semana do 1º trimestre",
+    });
+    expect(t1.fala).toContain("Já vem o segundo");
     expect(festaDaBolha(marco({ tipo: "trimestre", trimestre: 2 }), null).fala).toContain(
-      "começa o terceiro",
+      "Já vem o terceiro",
     );
     const nasceu = festaDaBolha(marco({ tipo: "nascimento" }), "Helena");
     expect(nasceu).toMatchObject({ numero: null, pose: "apaixonado" });

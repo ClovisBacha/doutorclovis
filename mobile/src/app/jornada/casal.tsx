@@ -30,7 +30,13 @@ import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
 import { useMovimentoReduzido } from "~/componentes/movimento";
 import { pararCanal, tocarVoz } from "~/lib/audio/voz";
 import { VOZ_DA_NOITE } from "~/lib/audio/vozes";
-import { blocosDoCasalNoApp, casalAberto, SEMANA_DO_CASAL } from "~/lib/jornada/casal";
+import {
+  BLOCOS_COM_PRESSAO,
+  blocosDoCasalNoApp,
+  casalAberto,
+  SEMANA_DO_CASAL,
+  TEXTO_SEM_VOZ_DO_CASAL,
+} from "~/lib/jornada/casal";
 import { escurecer } from "~/lib/cor";
 import { desenhoDoCasal } from "~/lib/jornada/figura-casal";
 import { coresDaFigura } from "~/lib/jornada/figura-cores";
@@ -123,7 +129,8 @@ function Casal() {
     const seguir = () => {
       espera = setTimeout(() => setI((x) => x + 1), b.pausa * 1000);
     };
-    const fonte = VOZ_REGRAVADA[b.id] ?? VOZ_DA_NOITE[b.id];
+    const fonte =
+      VOZ_REGRAVADA[b.id] ?? (b.id in TEXTO_SEM_VOZ_DO_CASAL ? undefined : VOZ_DA_NOITE[b.id]);
     if (!fonte || Platform.OS === "web") espera = setTimeout(seguir, 1500);
     else tocarVoz(fonte, { canal: "guia", aoAcabar: seguir });
     return () => {
@@ -297,6 +304,19 @@ function Casal() {
         >
           {bloco.texto}
         </Text>
+        {BLOCOS_COM_PRESSAO.has(bloco.id) ? (
+          <Text
+            style={{
+              marginTop: 10,
+              textAlign: "center",
+              ...fonte.normal,
+              ...escala.nota,
+              color: corNoite.textoApagado,
+            }}
+          >
+            Se estiver forte, é só pedir mais leve, ou parar.
+          </Text>
+        ) : null}
         {pausado ? (
           <View style={{ marginTop: espaco.xl, alignSelf: "stretch" }}>
             <BolhaComBalao lado escuro humor="feliz" tamanho={52} fala={FALA_DO_CASAL.pausa} />

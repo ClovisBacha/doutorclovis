@@ -25,7 +25,7 @@ import {
 
 /** O que a Bolha NUNCA diz: conduta, clínica, promessa de efeito. */
 const CONDUTA =
-  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|alivi\w*|fortalec\w*|agradece|normal é|é normal)\b/i;
+  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|alivi\w*|fortalec\w*|agradece)\b|normal é(?![a-zà-ú])|(?<![a-zà-ú])é normal/i;
 
 const foraDaRegua = (frases: string[]) =>
   frases.flatMap((f) => {

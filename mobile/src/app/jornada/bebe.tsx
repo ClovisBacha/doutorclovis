@@ -23,13 +23,7 @@ import {
   type LeiturasDeCartas,
 } from "@/lib/cartas-do-bebe";
 import { periodoDaHora } from "@/lib/frases-do-mascote";
-import {
-  cartaDasGratidoes,
-  ehGratidao,
-  PREFIXO_GRATIDAO,
-  textoDaGratidao,
-  type Gratidao,
-} from "@/lib/gratidao";
+import { ehGratidao, PREFIXO_GRATIDAO, textoDaGratidao, type Gratidao } from "@/lib/gratidao";
 import { paraLike } from "@/lib/like-seguro";
 import { haQuantoTempo } from "@/lib/quando-foi";
 import { toque } from "~/componentes/base";
@@ -55,7 +49,13 @@ import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { Entrada, lacoQueDescansa, useMovimentoReduzido } from "~/componentes/movimento";
 import { tocarSomDeFundo, type SomDeFundo } from "~/lib/audio/som-de-fundo";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
-import { cartaDoDiaNoApp, falaDaBolhaNaCartaNoApp, poolDeHojeNoApp } from "~/lib/jornada/cartas";
+import {
+  cartaDoDiaNoApp,
+  falaDaBolhaNaCartaNoApp,
+  poolDeHojeNoApp,
+  cartaDasGratidoesNoApp,
+  desdeDestaGestacao,
+} from "~/lib/jornada/cartas";
 import { falaDaLeitura } from "~/lib/jornada/bolha-nos-cuidados";
 import { gravarChave, useLoja } from "~/lib/jornada/loja";
 import { CHAVE_CARTAS_LIDAS } from "~/lib/jornada/momentos";
@@ -135,6 +135,12 @@ function Bebe() {
   const fundo = useRef<SomDeFundo | null>(null);
 
   const nome = at.perfil?.baby_name ?? null;
+  /* O dia em que a contagem desta gestação começou (a carta das gratidões não
+     leva o que é de antes). */
+  const inicioDaGestacao = useMemo(
+    () => desdeDestaGestacao(at.perfil ?? null, new Date()),
+    [at.perfil],
+  );
   const cartaHoje = useMemo(() => {
     if (!at.pronto || at.cuidado) return null;
     /* A carta do dia sem repetir a de ontem (a troca de fase repetia). */
@@ -151,8 +157,11 @@ function Bebe() {
     [at.semana, at.pos, nome],
   );
   const cartaDelas = useMemo(
-    () => (at.cuidado || !gratidoes ? null : cartaDasGratidoes(gratidoes, { nomeDoBebe: nome })),
-    [at.cuidado, gratidoes, nome],
+    () =>
+      at.cuidado || !gratidoes
+        ? null
+        : cartaDasGratidoesNoApp(gratidoes, { nomeDoBebe: nome, desde: inicioDaGestacao }),
+    [at.cuidado, gratidoes, nome, inicioDaGestacao],
   );
   const cartaAtiva = cartaEscolhida ?? cartaHoje;
   const carta = lendoAsDelas && cartaDelas ? cartaDelas : cartaAtiva;
@@ -545,7 +554,9 @@ function Bebe() {
                 </>
               ) : (
                 <>
-                  Ache um lugar calmo, ponha a mão na barriga e leia{" "}
+                  {at.pos
+                    ? "Ache um lugar calmo, com o bebê por perto, e leia "
+                    : "Ache um lugar calmo, ponha a mão na barriga e leia "}
                   <Text style={{ ...fonte.forte }}>em voz alta</Text>, devagar. É um minuto só de
                   vocês dois.
                 </>
@@ -562,7 +573,7 @@ function Bebe() {
               texto={
                 lendoAsDelas
                   ? "Ler a carta de hoje"
-                  : `Ler as ${gratidoes?.length ?? 0} coisas boas que você anotou`
+                  : `Ler as ${gratidoes?.filter((g) => !inicioDaGestacao || g.quando.slice(0, 10) >= inicioDaGestacao).length ?? 0} coisas boas que você anotou`
               }
               aoTocar={() => {
                 setLendoAsDelas((v) => !v);

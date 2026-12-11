@@ -18,12 +18,17 @@
 
 export type Fase = { n: number; from: number; to: number; emoji: string; name: string };
 
+/**
+ * ⚠️ Duas fases com nome do app (a auditoria da trilha): "Primeiros chutes" de
+ * 15 a 21 virava prazo para sentir o bebê, e "Reta final" começava a onze
+ * semanas do fim, com o mesmo nome do cartão das 40+.
+ */
 export const FASES: readonly Fase[] = [
   { n: 1, from: 1, to: 7, emoji: "🌱", name: "Primeiros passos" },
   { n: 2, from: 8, to: 14, emoji: "💗", name: "Coração e forma" },
-  { n: 3, from: 15, to: 21, emoji: "🦋", name: "Primeiros chutes" },
+  { n: 3, from: 15, to: 21, emoji: "🦋", name: "Sentidos despertando" },
   { n: 4, from: 22, to: 28, emoji: "🌈", name: "Crescendo forte" },
-  { n: 5, from: 29, to: 35, emoji: "🌙", name: "Reta final" },
+  { n: 5, from: 29, to: 35, emoji: "🌙", name: "Ganhando corpo" },
   { n: 6, from: 36, to: 40, emoji: "🎉", name: "Chegada" },
 ];
 
@@ -43,8 +48,11 @@ export function fasesDaGestacao(diaCru: number): Fase[] {
  */
 export const MARCOS: Readonly<Record<number, { emoji: string; label: string }>> = {
   4: { emoji: "🌱", label: "Início da jornada" },
-  8: { emoji: "💗", label: "Coração batendo" },
-  16: { emoji: "🫐", label: "Sente a luz" },
+  /* O coração começa a bater na 5ª; na 8ª o destaque são os dedinhos. */
+  8: { emoji: "💗", label: "Dedinhos surgindo" },
+  /* Na 16ª os olhos seguem fechados: o destaque é o que muda neles, sem
+     cravar o que o bebê percebe. */
+  16: { emoji: "🫐", label: "Olhinhos amadurecendo" },
   28: { emoji: "💜", label: "3º Trimestre!" },
   36: { emoji: "🏠", label: "Quase em casa" },
   40: { emoji: "🎊", label: "Data prevista do parto!" },

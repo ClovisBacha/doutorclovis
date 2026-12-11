@@ -26,6 +26,7 @@ import { BolhaViva } from "~/componentes/movimento";
 import { corJornada } from "~/componentes/jornada/cores";
 import { CartaoDoDia } from "~/componentes/jornada/dia-de-hoje";
 import {
+  pagarAulaGuardando,
   lerCarteiraDoDia,
   lerContagemDeAmigas,
   lerConquistas,
@@ -41,7 +42,11 @@ import { FolhasDoPlacar, type FolhaDoPlacar } from "~/componentes/jornada/placar
 import { FestaDoMarco } from "~/componentes/jornada/marco";
 import { CHAVE_MARCOS_VISTOS, festaDoExtrato, lerVistos, marcarVistos } from "~/lib/jornada/marcos";
 import { Caminho } from "~/componentes/caminho/caminho";
-import { useJornada, type DiaDaJornada } from "~/componentes/jornada/usarJornada";
+import {
+  useJornada,
+  type DiaDaJornada,
+  acertarPeloPerfil,
+} from "~/componentes/jornada/usarJornada";
 import { ehBancada, parametroDaBancada, recarregarNaBancada } from "~/lib/bancada";
 import { depoisDaVolta } from "~/lib/depois-da-volta";
 import { TelaDeHoje } from "~/componentes/jornada/hoje";
@@ -82,16 +87,17 @@ import {
   saudacao,
   type ChaveDoCuidado,
 } from "~/lib/jornada/hoje";
-import { primeiroNome } from "~/lib/gestacao";
+import { primeiroNome, ymdLocal } from "~/lib/gestacao";
 import { ConversaComABolha } from "~/componentes/bolha/conversa";
 import type { ContextoDaBolha, Destino } from "~/lib/bolha/conversa";
 import { BarraDoTopo, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { FundoDeLuz } from "~/componentes/luz";
 import { CEUS, sombraDoTexto, useCeuDasAbas, type Ceu } from "~/componentes/ceu-vivo";
-import { useSessao } from "~/lib/sessao";
+import { useSessao, type Perfil } from "~/lib/sessao";
 import { conquistaNoApp, montarGrade, paraResgatar } from "~/lib/jornada/conquistas";
 import { type ConquistaDef } from "@/lib/conquistas";
 import { diaLongo } from "~/lib/jornada/dia";
+import { CHAVE_ORIGEM, depoisDaCorrecao, origemDoPerfil } from "~/lib/jornada/datacao";
 import {
   estadoAtual,
   gravarChave,
@@ -116,7 +122,10 @@ import {
 } from "~/lib/jornada/momentos";
 import {
   atividadesSemRecibo,
+  aulasSemRecibo,
   bonusResolvido,
+  CHAVE_AULA_SEM_RECIBO,
+  comAulaSemRecibo,
   diasDaReconciliacao,
 } from "~/lib/jornada/reconciliacao";
 import type { Atividade } from "~/servidor/economia";
@@ -337,7 +346,14 @@ const bonusResolvidos = new Set<number>();
  * reconfere as quatro atividades antes de pagá-lo: repetir é seguro. Começa
  * depois da animação de volta (`depoisDaVolta`).
  */
-function useReconciliacao(D: number, pronta: boolean, aoMudarSaldo: () => void) {
+function useReconciliacao(
+  D: number,
+  pronta: boolean,
+  /** `null` no Modo Cuidado: a data não é conferida. */
+  perfil: Perfil | null,
+  aoMudarSaldo: () => void,
+) {
+  const { recarregarPerfil } = useSessao();
   const emVoo = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -348,10 +364,36 @@ function useReconciliacao(D: number, pronta: boolean, aoMudarSaldo: () => void) 
         void (async () => {
           try {
             let pagou = false;
+            /* A data mudou? O blob anda antes de qualquer conta com o D. */
+            if (perfil) await acertarPeloPerfil(perfil, false, recarregarPerfil);
+            /* O blob contando de uma data e esta tela de outra (sem nuvem, ou
+               perfil velho aqui): nada se confere até as duas baterem. */
+            const origem = origemDoPerfil(perfil);
+            const guardada = estadoAtual().blob[CHAVE_ORIGEM];
+            if (origem && typeof guardada === "string" && guardada !== origem) return;
+            /* Anotação de um dia que o servidor já não paga (mais de um dia
+               atrás) sai: ninguém vai atendê-la. */
+            for (const velha of Object.keys(aulasSemRecibo(estadoAtual().blob)))
+              if (!diasDaReconciliacao(D).includes(Number(velha)))
+                gravarChave(
+                  CHAVE_AULA_SEM_RECIBO,
+                  comAulaSemRecibo(estadoAtual().blob, Number(velha), null),
+                );
             for (const dia of diasDaReconciliacao(D)) {
+              const calendario = new Date();
+              calendario.setDate(calendario.getDate() - (D - dia));
+              const pode = depoisDaCorrecao(estadoAtual().blob, dia, ymdLocal(calendario));
+              const acertos = aulasSemRecibo(estadoAtual().blob)[String(dia)];
+              if (acertos != null && pode.pagar) {
+                const g = await pagarAulaGuardando(dia, acertos);
+                if (g && g > 0) pagou = true;
+              }
               const noServidor = await lerProgressoDoDia(dia);
               if (!noServidor) continue;
-              for (const a of noServidor) marcar(dia, a);
+              if (pode.importar) for (const a of noServidor) marcar(dia, a);
+              /* Antes da correção da data, o recibo está noutro número: pagar
+                 aqui seria pagar de novo. */
+              if (!pode.pagar) continue;
               const pagas: Atividade[] = [];
               for (const a of atividadesSemRecibo(
                 flagsDoDia(estadoAtual().blob, dia),
@@ -374,7 +416,7 @@ function useReconciliacao(D: number, pronta: boolean, aoMudarSaldo: () => void) 
           }
         })();
       });
-    }, [D, pronta, aoMudarSaldo]),
+    }, [D, pronta, perfil, recarregarPerfil, aoMudarSaldo]),
   );
 }
 
@@ -429,7 +471,12 @@ export function JornadaDaGestacao({
     if (conquistas.resgatadas === null) return 0;
     return paraResgatar(montarGrade(conquistas.unlocked, conquistas.resgatadas));
   }, [conquistas]);
-  useReconciliacao(D, loja.pronto && abre, recarregar);
+  useReconciliacao(
+    D,
+    loja.pronto && loja.nuvem !== "esperando" && abre,
+    dia.cuidado ? null : perfil,
+    recarregar,
+  );
   const amigas = useContagemDeAmigas(trilha);
   const [folha, setFolha] = useState<FolhaDoPlacar>(folhaDaBancada);
 

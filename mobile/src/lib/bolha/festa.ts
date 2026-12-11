@@ -16,7 +16,7 @@
  * semana, e é a mesma em todo aparelho).
  */
 
-import { bebeDaSemana } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import type { PoseDaBolha } from "~/lib/bolha/conversa";
 import type { Marco } from "~/lib/jornada/marcos";
 
@@ -52,7 +52,9 @@ export function festaDaBolha(m: Marco, nomeDoBebe: string | null): FestaDaBolha 
         sobrelinha: "Novo marco",
         titulo: `Semana ${m.semana}`,
         /* O número e a unidade não se separam na quebra de linha ("30 cm"). */
-        dado: `Do tamanho de ${b.fruit.toLowerCase()} · ${b.size.replace(" ", "\u00a0")}`,
+        dado: b.fruit
+          ? `Do tamanho de ${frutaComArtigo(b.fruit)} · ${b.size.replace(" ", "\u00a0")}`
+          : null,
         fala: FALAS_DA_SEMANA[m.semana % FALAS_DA_SEMANA.length]!,
       };
     }
@@ -61,9 +63,11 @@ export function festaDaBolha(m: Marco, nomeDoBebe: string | null): FestaDaBolha 
         numero: m.trimestre === 1 ? 13 : 27,
         pose: "orgulhosa",
         sobrelinha: "Novo marco",
-        titulo: `Fim do ${m.trimestre}º trimestre`,
+        /* O marco chega no começo da última semana (13s0d e 27s0d), e quem
+           entrou tarde não fez "um trimestre inteiro de aulas". */
+        titulo: `Última semana do ${m.trimestre}º trimestre`,
         dado: null,
-        fala: `Um trimestre inteiro de aulas e de tempo para você. Agora começa o ${ORDINAL[(m.trimestre + 1) as 2 | 3]}, e eu sigo junto.`,
+        fala: `Já vem o ${ORDINAL[(m.trimestre + 1) as 2 | 3]} trimestre, e eu sigo junto.`,
       };
     case "nascimento":
       return {

@@ -202,5 +202,14 @@ function VigiaDosLembretes() {
     }
     anterior.current = chave;
   }, [chave]);
+  /* O da meditação ("seu momento de calma") não se refaz no Modo Cuidado: os
+     já agendados saem assim que o app sabe dele. A escolha da hora fica. */
+  const luto = perfil?.care_mode === true;
+  useEffect(() => {
+    if (!luto) return;
+    void import("~/lib/lembrete-da-meditacao")
+      .then((m) => m.cancelarLembretesDaMeditacao())
+      .catch(() => {});
+  }, [luto]);
   return null;
 }

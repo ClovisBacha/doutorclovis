@@ -14,6 +14,12 @@ import { RARIDADES } from "@/lib/conquistas";
 import { conquistaNoApp } from "~/lib/jornada/conquistas";
 import { contarAmigas } from "~/servidor/amigas";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
+import { estadoAtual, gravarChave } from "~/lib/jornada/loja";
+import {
+  aulasSemRecibo,
+  CHAVE_AULA_SEM_RECIBO,
+  comAulaSemRecibo,
+} from "~/lib/jornada/reconciliacao";
 import { estadoDaBancada } from "~/componentes/jornada/bancada";
 
 /**
@@ -74,6 +80,19 @@ function lancamentoDoMarcoDaBancada(): { amount: number; reason: string; created
     default:
       return [];
   }
+}
+
+/**
+ * Paga a aula e guarda no aparelho se a resposta não veio: é essa anotação que
+ * faz o app tentar de novo ao abrir a aba (`~/lib/jornada/reconciliacao`).
+ */
+export async function pagarAulaGuardando(day: number, correct: number): Promise<number | null> {
+  const g = await pagarAula(day, correct);
+  const blob = estadoAtual().blob;
+  const anotada = String(day) in aulasSemRecibo(blob);
+  if (g == null) gravarChave(CHAVE_AULA_SEM_RECIBO, comAulaSemRecibo(blob, day, correct));
+  else if (anotada) gravarChave(CHAVE_AULA_SEM_RECIBO, comAulaSemRecibo(blob, day, null));
+  return g;
 }
 
 /** Quanto o servidor creditou; `null` = não sabemos (falhou). */

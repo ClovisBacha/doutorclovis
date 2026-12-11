@@ -7,7 +7,12 @@
  * Sem react-native aqui: é testado pelo bun.
  */
 
-import { bebeDaSemana, emojiDaFrutaNoApp, figurinhaDaSemana } from "~/lib/bebe-da-semana";
+import {
+  bebeDaSemana,
+  emojiDaFrutaNoApp,
+  figurinhaDaSemana,
+  frutaComArtigo,
+} from "~/lib/bebe-da-semana";
 import { RARIDADES, type ConquistaDef } from "@/lib/conquistas";
 import type { DadosDoCartaoDeConquista } from "~/componentes/jornada/cartao-de-conquista";
 import { descricaoNoApp } from "~/lib/jornada/conquistas";
@@ -33,16 +38,18 @@ export function cartaoDoMarco(m: Marco, nomeDoBebe: string | null): DadosDoCarta
       titulo: `Semana ${m.semana}!`,
       arte: figurinhaDaSemana(m.semana),
       /* O número e a unidade não se separam na quebra de linha ("30 cm"). */
-      detalhe: `${quem ?? "O bebê"} tem o tamanho de ${b.fruit.toLowerCase()} · ${b.size.replace(" ", "\u00a0")}`,
+      detalhe: b.fruit
+        ? `${quem ?? "O bebê"} tem o tamanho de ${frutaComArtigo(b.fruit)} · ${b.size.replace(" ", "\u00a0")}`
+        : b.desc,
       fundo: "aurora",
     };
   }
   if (m.tipo === "trimestre") {
     return {
       eyebrow: "Novo marco",
-      titulo: `Fim do ${m.trimestre}º trimestre!`,
+      titulo: `Última semana do ${m.trimestre}º trimestre!`,
       arte: "🎊",
-      detalhe: "Três meses inteiros de aulas, cuidados e estrelas.",
+      detalhe: "Já vem um trimestre novo.",
       fundo: "aurora",
     };
   }

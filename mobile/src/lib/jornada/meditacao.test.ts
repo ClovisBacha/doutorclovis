@@ -225,6 +225,22 @@ describe("as falas que o app não diz", () => {
     expect([...fora]).toEqual([]);
   });
 
+  test("'reta final' e 'falta pouco' só da 36ª semana em diante", () => {
+    const falas = (semanas: number) =>
+      [1, 2, 3].flatMap((n) =>
+        planoDaSessao({
+          minutos: 10,
+          tema: "Calma",
+          semanas,
+          cuidado: false,
+          densidade: "guiada",
+          registro: { dias: Array.from({ length: n }, String), minutos: 0, humores: [] },
+        }).deixas.map((d) => d.fala.id),
+      );
+    expect(falas(28).filter((id) => id.startsWith("fase-3"))).toEqual([]);
+    expect(falas(36).some((id) => id.startsWith("fase-3"))).toBe(true);
+  });
+
   test("no luto e no pós-parto, nada da gestação; no pós-parto, nem o bebê 'aqui dentro'", () => {
     const fora = new Set<string>();
     for (const { cuidado, posParto, plano } of planos())

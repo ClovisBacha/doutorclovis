@@ -890,7 +890,8 @@ export function Escolha({
           justifyContent: centro ? "center" : "flex-start",
           gap: 10,
           minHeight: centro ? 48 : 58,
-          paddingHorizontal: centro ? espaco.md : 10,
+          /* Quatro tempos num iPhone estreito: com a folga cheia, "10 min" quebrava. */
+          paddingHorizontal: centro ? espaco.xs : 10,
           paddingVertical: espaco.sm,
           borderRadius: 18,
           ...curva,

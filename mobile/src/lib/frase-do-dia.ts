@@ -39,6 +39,12 @@ export const FRASES_TROCADAS_NO_APP: readonly { site: string; app: string }[] = 
   },
 ];
 
+/** Boas de dizer na gestação, e que ferem quem perdeu a gestação ou o bebê
+ *  (o site as marca para o luto; o app não as diz ali). */
+export const FRASES_FORA_DO_LUTO: ReadonlySet<string> = new Set([
+  "Nada de novo por aqui — o que é uma boa notícia 🌿",
+]);
+
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const TROCAS = FRASES_TROCADAS_NO_APP.map((t) => ({
@@ -60,10 +66,11 @@ function trocada(f: string): string {
  * resto dos dias.
  */
 export function fraseDoDiaNoApp(o: Parameters<typeof fraseDoDia>[0]): string | null {
-  for (let passo = 0; passo < 3; passo++) {
+  for (let passo = 0; passo < 4; passo++) {
     const f = fraseDoDia({ ...o, dia: o.dia + passo });
     if (f == null) return f;
-    if (!FRASES_FORA_DO_APP.has(f)) return trocada(f);
+    if (!FRASES_FORA_DO_APP.has(f) && !(o.careMode && FRASES_FORA_DO_LUTO.has(f)))
+      return trocada(f);
   }
   return null;
 }

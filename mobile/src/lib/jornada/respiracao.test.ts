@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { semComentarios } from "@/lib/sem-comentarios";
-import { DURACAO_DA_FASE, toquesDaFase } from "./respiracao";
+import { DURACAO_DA_FASE, instanteNoTempo, toquesDaFase } from "./respiracao";
 
 const intervalos = (ms: number[]) => ms.slice(1).map((t, i) => t - ms[i]!);
 
@@ -51,5 +51,23 @@ describe("a tela de respirar (catraca do fonte)", () => {
     expect(flor).toMatch(/isolation: "isolate"/);
     expect(flor).toMatch(/source=\{BOLHA\.dormindo\}/);
     expect(flor).toMatch(/florDoRespiro\.petalas/);
+  });
+});
+
+describe("sem segurar o ar (10/12/2026)", () => {
+  test("o ciclo tem os mesmos 16 s, sem a pausa de ar preso", () => {
+    const ciclo = Array.from({ length: 16 }, (_, s) => instanteNoTempo(s, true).fase);
+    expect(ciclo).toEqual([
+      ...Array(4).fill("inspire"),
+      ...Array(8).fill("solte"),
+      ...Array(4).fill("livre"),
+    ]);
+    expect(instanteNoTempo(16, true)).toMatchObject({ ciclo: 1, fase: "inspire" });
+    expect(toquesDaFase("livre")).toEqual([]);
+  });
+
+  test("sem a escolha, o compasso continua o 4-4-8 do site", () => {
+    expect(instanteNoTempo(4).fase).toBe("segure");
+    expect(instanteNoTempo(8).fase).toBe("solte");
   });
 });

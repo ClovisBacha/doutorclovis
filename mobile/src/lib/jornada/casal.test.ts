@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { casalAberto, SEMANA_DO_CASAL } from "~/lib/jornada/casal";
+import { SESSAO_DO_CASAL } from "@/lib/sessao-do-casal";
+import {
+  casalAberto,
+  SEMANA_DO_CASAL,
+  blocosDoCasalNoApp,
+  TEXTO_SEM_VOZ_DO_CASAL,
+} from "~/lib/jornada/casal";
 
 describe("quando 'Para vocês dois' abre", () => {
   test("só na gestação, fora do luto, a partir da 28ª semana", () => {
@@ -13,5 +19,14 @@ describe("quando 'Para vocês dois' abre", () => {
     expect(casalAberto({ cuidado: false, posParto: true, semana: 34 })).toBe(false);
     /* Sem a data, não se sabe a semana: não abre. */
     expect(casalAberto({ cuidado: false, posParto: false, semana: null })).toBe(false);
+  });
+});
+
+describe("as falas do casal sem voz", () => {
+  test("a frase trocada ainda existe no site, e o app não a diz", () => {
+    for (const [id, t] of Object.entries(TEXTO_SEM_VOZ_DO_CASAL)) {
+      expect(SESSAO_DO_CASAL.blocos.find((b) => b.id === id)?.texto).toContain(t.site);
+      expect(blocosDoCasalNoApp({}).find((b) => b.id === id)?.texto).toBe(t.app);
+    }
   });
 });

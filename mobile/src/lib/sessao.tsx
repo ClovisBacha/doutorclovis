@@ -57,7 +57,8 @@ type Valor = {
   carregandoSessao: boolean;
   perfil: Perfil | null;
   estadoDoPerfil: EstadoDoPerfil;
-  recarregarPerfil: () => Promise<void>;
+  /** Relê o perfil no servidor e o devolve (`undefined` se não deu para ler). */
+  recarregarPerfil: () => Promise<Perfil | null | undefined>;
   /** O Modo Cuidado (luto). "Não sei" conta como LIGADO para o que fala do
    *  bebê: o pior caso é calar uma vez; o oposto é mostrar o bebê a quem
    *  acabou de perdê-lo. Nunca governa socorro. */
@@ -156,13 +157,13 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       setPerfil(p);
       setEstado("pronto");
       setConfirmado(true);
-      return;
+      return p;
     }
     if (!uid) {
       perfilEmTexto.current = null;
       setPerfil(null);
       setEstado("sem-perfil");
-      return;
+      return null;
     }
     setEstado((e) => (e === "pronto" ? e : "carregando"));
     lidoEm.current = Date.now();
@@ -178,7 +179,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
          releitura que falhou (sem rede, ao voltar do segundo plano) fica com
          ele, em vez de derrubar as telas. */
       setEstado((e) => (e === "pronto" ? e : "falhou"));
-      return;
+      return undefined;
     }
     const p = (data as Perfil | null) ?? null;
     const emTexto = p ? JSON.stringify(p) : null;
@@ -201,6 +202,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         void guardarKitDoSos(kit);
       }
     }
+    return p;
   }, [uid]);
 
   useEffect(() => {

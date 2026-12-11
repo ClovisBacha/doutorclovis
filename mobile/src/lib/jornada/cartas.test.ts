@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { CARTAS, cartaDoDia } from "@/lib/cartas-do-bebe";
 import {
   CARTAS_INTEIRAS_NO_APP,
+  cartaDasGratidoesNoApp,
   cartaDoDiaNoApp,
   cartaNoApp,
   falaDaBolhaNaCartaNoApp,
@@ -67,6 +68,26 @@ describe("as cartas como o app as lê", () => {
       ),
     );
     expect(fora).toEqual([]);
+  });
+
+  test("na gestação, nenhuma carta põe o bebê já no colo", () => {
+    const naGestacaoToda = [6, 20, 30].flatMap((semanas) => poolDeHojeNoApp({ semanas }));
+    const fora = naGestacaoToda
+      .flatMap((c) => c.lines)
+      .filter((l) => /aqui, no meu colo|bem no meu colo|pronto pra chegar/i.test(l));
+    expect(fora).toEqual([]);
+  });
+
+  test("a carta das coisas boas abre e fecha com as frases do app", () => {
+    const lista = Array.from({ length: 8 }, (_, i) => ({
+      texto: `Coisa boa ${i}`,
+      quando: `2026-05-0${i + 1}T12:00:00Z`,
+    }));
+    const carta = cartaDasGratidoesNoApp(lista);
+    expect(carta).not.toBeNull();
+    /* Se o site mudar a moldura, a frase dele volta a aparecer e isto acusa. */
+    expect(carta!.lines.join(" ")).not.toMatch(/aqui dentro|estava junto/);
+    expect(carta!.lines.at(-1)).toContain("você fez parte");
   });
 
   test("a carta do dia e o álbum passam pela troca; o id segue o do site", () => {

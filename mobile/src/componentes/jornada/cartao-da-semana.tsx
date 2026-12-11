@@ -12,7 +12,7 @@ import { CEUS, faseDeAgora, useCeuDasAbas, type Ceu } from "~/componentes/ceu-vi
 import { LinhaDoAtalho } from "~/componentes/jornada/atalhos";
 import { FolhaDeCompartilhar } from "~/componentes/jornada/compartilhar";
 import { parametroDaBancada } from "~/lib/bancada";
-import { bebeDaSemana } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { comAlfa } from "~/lib/cor";
 import { legendaDaSemana } from "~/lib/jornada/cartoes";
 import { canto, cor, curva, escala, fonte, fonteDoNumero, sombra, veu } from "~/tema";
@@ -184,7 +184,9 @@ export function CartaoDaSemana({ d }: { d: DadosDoCartao }) {
             color: comAlfa(cor.branco, 0.94),
           }}
         >
-          Tamanho de {bebe.fruit.toLowerCase()} · {bebe.size.replace(" ", "\u00a0")}
+          {bebe.fruit
+            ? `Do tamanho de ${frutaComArtigo(bebe.fruit)} · ${bebe.size.replace(" ", "\u00a0")}`
+            : bebe.desc}
         </Text>
         <View style={{ marginTop: 12, width: "100%", gap: 6 }}>
           {d.diasCheios > 0 ? (

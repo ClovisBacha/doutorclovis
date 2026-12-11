@@ -78,6 +78,7 @@ import { pararVozes, tocarVoz } from "~/lib/audio/voz";
 import {
   definirLembreteDaMeditacao,
   lerLembreteDaMeditacao,
+  cancelarLembretesDaMeditacao,
   reagendarLembreteDaMeditacao,
 } from "~/lib/lembrete-da-meditacao";
 import { HORA_PADRAO, HORARIOS, horaValida } from "~/lib/jornada/lembrete";
@@ -103,7 +104,8 @@ import {
   falaDoFechamento,
   FECHAMENTO,
   formatarRestante,
-  indiceDoTemaDoDia,
+  temaSugerido,
+  TEMA_DE_SONO,
   lerRegistro,
   minutosAoEncerrar,
   planoDaSessao,
@@ -120,6 +122,7 @@ import {
   toquesDaFase,
   type ForcaDoToque,
 } from "~/lib/jornada/respiracao";
+import { gravarJson, lerJson } from "~/lib/armazem";
 import {
   ALVO_MINIMO,
   brilhoDe,
@@ -175,9 +178,17 @@ const CHAMA = require("../../../../src/assets/chama-sequencia.webp");
 
 type Som = SomKey | "silencio";
 type Etapa = "escolha" | "sessao" | "reflexo" | "fim";
-type SessaoEmCurso = { plano: Plano; minutos: number; programa: DiaDoPrograma | null };
+type SessaoEmCurso = {
+  plano: Plano;
+  minutos: number;
+  programa: DiaDoPrograma | null;
+  /** Para dormir: sem o aviso vibrando no fim. */
+  deSono?: boolean;
+};
 
 const rotuloDoSom = (k: Som) => (k === "silencio" ? "Sem som" : ROTULO_DO_SOM_NO_APP[k].label);
+
+const chaveDeSemSegurar = (uid: string) => `dc-meditar-sem-segurar:${uid}`;
 
 /** O portão do plano completo (com a chave da assinatura desligada, abre direto). */
 export default function TelaDoMeditar() {
@@ -195,7 +206,11 @@ function Meditar() {
     () => temasDisponiveis({ cuidado: at.cuidado, posParto: at.pos }),
     [at.cuidado, at.pos],
   );
-  const sugerida = indiceDoTemaDoDia(at.D ?? new Date().getDate(), temas.length);
+  const sugerida = temaSugerido(temas, {
+    D: at.D ?? new Date().getDate(),
+    semanas: at.semana,
+    hora: new Date().getHours(),
+  });
   const [temaIdx, setTemaIdx] = useState<number | null>(null);
   const tema = temas[Math.min(temaIdx ?? sugerida, temas.length - 1)];
   const [minutos, setMinutos] = useState<DuracaoMeditar>(DURACAO_PADRAO_MEDITAR);
@@ -203,6 +218,18 @@ function Meditar() {
   const [voz, setVoz] = useState(true);
   /* A vibração no ritmo (23/11/2026): ligada, como no Respirar da Apple. */
   const [vibrar, setVibrar] = useState(true);
+  /* "Sem segurar o ar" é escolha dela e fica guardada no aparelho. */
+  const [semSegurar, setSemSegurar] = useState(false);
+  useEffect(() => {
+    if (!at.uid) return;
+    let vivo = true;
+    void lerJson(chaveDeSemSegurar(at.uid), false).then((v) => {
+      if (vivo) setSemSegurar(v === true);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [at.uid]);
   const [densidade, setDensidade] = useState<Densidade>("guiada");
   const [menuAberto, setMenuAberto] = useState(false);
   const [folhaDoSom, setFolhaDoSom] = useState(false);
@@ -319,7 +346,12 @@ function Meditar() {
     });
     fundo.current?.parar();
     fundo.current = tocarSomDeFundo(som);
-    setSessao({ plano, minutos: mins, programa: prog ?? null });
+    setSessao({
+      plano,
+      minutos: mins,
+      programa: prog ?? null,
+      deSono: (prog?.tema ?? tema.tema) === TEMA_DE_SONO,
+    });
     setMinutosFeitos(mins);
     setHumor(null);
     setDesfecho(null);
@@ -334,7 +366,11 @@ function Meditar() {
     gravarChave(CHAVE_LOG_MEDITACAO, novoRegistro);
     /* Meditou hoje: o lembrete de hoje fica quieto ("e fico quieto se você já
        tiver meditado", como no site). */
-    if (at.uid) void reagendarLembreteDaMeditacao(at.uid, novoRegistro.dias);
+    if (at.uid) {
+      void (at.cuidado
+        ? cancelarLembretesDaMeditacao()
+        : reagendarLembreteDaMeditacao(at.uid, novoRegistro.dias));
+    }
     if (completa && sessao?.programa) {
       const novo = Math.max(feitosDoPrograma, sessao.programa.dia);
       setProgFeitos(novo);
@@ -401,8 +437,10 @@ function Meditar() {
     miolo = (
       <Sessao
         plano={sessao.plano}
+        semAviso={!!sessao.deSono}
         voz={voz}
         vibrar={vibrar}
+        semSegurar={semSegurar}
         aoTrocarVoz={() => setVoz((v) => !v)}
         som={som}
         aoEscolherSom={escolherSom}
@@ -574,6 +612,15 @@ function Meditar() {
                     rotulo="Voz"
                     valor={DENSIDADES.find((d) => d.chave === densidade)?.rotulo ?? ""}
                     aoTocar={() => setFolhaDaVoz(true)}
+                  />
+                  <LinhaDeResumo
+                    rotulo="Segurar o ar"
+                    valor={semSegurar ? "Não" : "Sim"}
+                    aoTocar={() => {
+                      const v = !semSegurar;
+                      setSemSegurar(v);
+                      if (at.uid) void gravarJson(chaveDeSemSegurar(at.uid), v);
+                    }}
                   />
                   <LinhaDeResumo
                     rotulo="Vibrar no ritmo"
@@ -1176,8 +1223,10 @@ function TempoQueFalta({
 
 function Sessao({
   plano,
+  semAviso,
   voz,
   vibrar,
+  semSegurar,
   aoTrocarVoz,
   som,
   aoEscolherSom,
@@ -1188,9 +1237,12 @@ function Sessao({
   aoEncerrar,
 }: {
   plano: Plano;
+  semAviso: boolean;
   voz: boolean;
   /** Os toques no ritmo da respiração (`toquesDaFase`). */
   vibrar: boolean;
+  /** Sem a pausa de ar preso (`instanteNoTempo`). */
+  semSegurar: boolean;
   aoTrocarVoz: () => void;
   som: Som;
   aoEscolherSom: (k: Som) => void;
@@ -1232,7 +1284,7 @@ function Sessao({
     };
   }, [pausada]);
 
-  const inst = instanteNoTempo(Math.min(t, total - 0.001));
+  const inst = instanteNoTempo(Math.min(t, total - 0.001), semSegurar);
   const falaAgora = falaNoCiclo(plano, inst.ciclo);
 
   /* A próxima troca de fase: um `setTimeout`, e um render por fase. */
@@ -1333,7 +1385,9 @@ function Sessao({
      ao mesmo tempo viram ruído), no canal do pulso, um pouco mais baixas. */
   useEffect(() => {
     if (pausada || !voz || falaAgora || inst.ciclo >= plano.palavrasAte) return;
-    tocarVoz(VOZ_DA_RESPIRACAO[inst.fase], { canal: "pulso", volume: 0.85 });
+    /* O tempo livre não tem palavra: é o silêncio. */
+    if (inst.fase !== "livre")
+      tocarVoz(VOZ_DA_RESPIRACAO[inst.fase], { canal: "pulso", volume: 0.85 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inst.fase, inst.ciclo, voz, pausada, retomada]);
 
@@ -1344,11 +1398,11 @@ function Sessao({
   useEffect(() => {
     if (t >= total && !terminou.current) {
       terminou.current = true;
-      if (Platform.OS !== "web")
+      if (Platform.OS !== "web" && !semAviso)
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       aoTerminar(Math.round(total / 60));
     }
-  }, [t, total, aoTerminar]);
+  }, [t, total, aoTerminar, semAviso]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -1396,6 +1450,17 @@ function Sessao({
             }}
           >
             {ROTULO_DA_FASE[inst.fase]}
+          </Text>
+          <Text
+            style={{
+              marginTop: 4,
+              opacity: pausada ? 0 : 1,
+              ...fonte.normal,
+              ...escala.nota,
+              color: corNoite.textoApagado,
+            }}
+          >
+            No seu ritmo. Se incomodar, respire normal.
           </Text>
           <Text
             key={inst.ciclo}

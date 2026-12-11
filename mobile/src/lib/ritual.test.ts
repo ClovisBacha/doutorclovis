@@ -138,7 +138,7 @@ function todasAsFalas(): { passo: number; texto: string; dela: string | null }[]
 
 /** O que a Bolha NUNCA diz: conduta, clínica, promessa de efeito (a régua de `conversa.test.ts`). */
 const CONDUTA =
-  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|normal é|é normal|faz bem|alivia\w*|fortalec\w*)\b/i;
+  /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*|faz bem|alivia\w*|fortalec\w*)\b|normal é(?![a-zà-ú])|(?<![a-zà-ú])é normal/i;
 
 describe("a Bolha conduz o ritual", () => {
   test("cada pergunta é fala da Bolha, e a resposta anterior aparece do lado dela", () => {

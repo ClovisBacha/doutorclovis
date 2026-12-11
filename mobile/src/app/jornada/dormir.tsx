@@ -10,12 +10,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
-import {
-  duracaoAproximada,
-  HISTORIAS,
-  pausaDepoisDo,
-  type Historia,
-} from "@/lib/historias-para-dormir";
+import { duracaoAproximada, pausaDepoisDo, type Historia } from "@/lib/historias-para-dormir";
 import {
   CAUDA_SEGS,
   faltando,
@@ -25,7 +20,7 @@ import {
   type Tempo,
 } from "@/lib/som-continuo";
 import { familiasDeSom, type SomKey } from "@/lib/som-receitas";
-import { ROTULO_DO_SOM_NO_APP } from "~/lib/jornada/sons";
+import { ROTULO_DO_SOM_NO_APP, HISTORIAS_NO_APP } from "~/lib/jornada/sons";
 import { toque } from "~/componentes/base";
 import {
   BolhaComBalao,
@@ -95,7 +90,9 @@ export default function TelaDosSons() {
 
 function Dormir() {
   const dia = useDiaDaJornada();
-  const cuidado = dia.modo !== "carregando" && dia.modo !== "falhou" && dia.cuidado;
+  /* Sem saber ainda (carregando, ou a leitura falhou), vale o cuidado: os sons
+     de ninar e de ventre só aparecem quando se sabe que não há luto. */
+  const cuidado = dia.modo === "carregando" || dia.modo === "falhou" || dia.cuidado;
   const [som, setSom] = useState<SomKey | null>(null);
   const [pausado, setPausado] = useState(false);
   const [tempo, setTempo] = useState<Tempo>(30);
@@ -108,7 +105,7 @@ function Dormir() {
   const guardado = useRef<number | null>(null);
 
   const familias = useMemo(() => familiasDeSom(cuidado), [cuidado]);
-  const historias = HISTORIAS.filter((h) => !cuidado || h.noLuto);
+  const historias = HISTORIAS_NO_APP.filter((h) => !cuidado || h.noLuto);
 
   useEffect(() => () => fundo.current?.parar(150), []);
 
@@ -121,7 +118,7 @@ function Dormir() {
       if (parametroDaBancada("pausado") === "1") setPausado(true);
       else setAlvo(quandoDesligar(30, Date.now()));
     }
-    const h = HISTORIAS.find((x) => x.chave === parametroDaBancada("historia"));
+    const h = HISTORIAS_NO_APP.find((x) => x.chave === parametroDaBancada("historia"));
     if (h) setHistoria(h);
   }, [aplicouBancada]);
 

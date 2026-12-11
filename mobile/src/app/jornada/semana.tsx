@@ -15,7 +15,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { bebeDaSemana, figurinhaDaSemana } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, figurinhaDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { Botao, Cartao, Carregando, Sobrelinha, T, Tela, toque, Tocavel } from "~/componentes/base";
 import { AnelPequeno } from "~/componentes/caminho/pecas";
 import { rota } from "~/componentes/jornada/bancada";
@@ -294,10 +294,12 @@ const PaginaDaSemana = memo(function PaginaDaSemana({
       <Cartao>
         <Sobrelinha tinta={cor.jogo}>Nesta semana</Sobrelinha>
         <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoCorpo }}>{bebe.desc}</Text>
-        <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>
-          Tamanho de {bebe.fruit.toLowerCase()} · {bebe.size}
-          {bebe.weight && bebe.weight !== "—" ? ` · ${bebe.weight}` : ""}
-        </Text>
+        {bebe.fruit ? (
+          <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>
+            Do tamanho de {frutaComArtigo(bebe.fruit)} · {bebe.size}
+            {bebe.weight && bebe.weight !== "—" ? ` · ${bebe.weight}` : ""}
+          </Text>
+        ) : null}
       </Cartao>
 
       <Cartao estilo={{ padding: 0, gap: 0, overflow: "hidden" }}>
@@ -582,10 +584,12 @@ function MemoriaDaSemana({
       <Cartao>
         <Sobrelinha tinta={cor.jogo}>Nessa semana</Sobrelinha>
         <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoCorpo }}>{bebe.desc}</Text>
-        <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>
-          Tamanho de {bebe.fruit.toLowerCase()} · {bebe.size}
-          {bebe.weight && bebe.weight !== "—" ? ` · ${bebe.weight}` : ""}
-        </Text>
+        {bebe.fruit ? (
+          <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>
+            Do tamanho de {frutaComArtigo(bebe.fruit)} · {bebe.size}
+            {bebe.weight && bebe.weight !== "—" ? ` · ${bebe.weight}` : ""}
+          </Text>
+        ) : null}
       </Cartao>
       {marco ? (
         <Cartao estilo={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>

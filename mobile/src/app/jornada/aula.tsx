@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import BookOpen from "lucide-react-native/icons/book-open";
 import Check from "lucide-react-native/icons/check";
@@ -24,7 +24,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isMultiQuestion, type DailyQuiz } from "@/lib/daily-quizzes";
 import { carregarAulaDoDia } from "~/lib/jornada/aulas-do-app";
-import { Cartao, NaoConsegueLer, selecao, Sobrelinha, sucesso, T } from "~/componentes/base";
+import { Botao, Cartao, NaoConsegueLer, selecao, Sobrelinha, sucesso, T } from "~/componentes/base";
+import { rota } from "~/componentes/jornada/bancada";
+import { CONTATO_EMAIL } from "~/config";
+import { abrir } from "~/lib/links";
+import { useLoja } from "~/lib/jornada/loja";
 import { BotaoDaAtividade } from "~/componentes/jornada/atividade";
 import { FundoDeLuz } from "~/componentes/luz";
 import {
@@ -35,7 +39,7 @@ import {
 } from "~/componentes/movimento";
 import { corJornada } from "~/componentes/jornada/cores";
 import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
-import { pagarAula } from "~/componentes/jornada/economia";
+import { pagarAulaGuardando } from "~/componentes/jornada/economia";
 import { useBalanco, useQuique } from "~/componentes/jornada/efeitos";
 import {
   BarraDoTopo,
@@ -49,6 +53,7 @@ import { BolhaNaEspera } from "~/componentes/bolha/na-espera";
 import { useAtividade, useJornada } from "~/componentes/jornada/usarJornada";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import {
+  AULA_DE_ANTES,
   AULA_JA_FEITA,
   falaDaLicao,
   falaDoFimDaAula,
@@ -60,6 +65,9 @@ import {
   corretas,
   escolher,
   estadoDaOpcao,
+  gestoDepoisDaAula,
+  GESTOS,
+  linkDoErroNaAula,
   INICIO_DA_AULA,
   podeVerificar,
   dividirLicao,
@@ -91,9 +99,10 @@ import { AvisoMedico } from "~/componentes/aviso-medico";
  * Lição → perguntas (uma tentativa cada: Verificar mostra certo/errado e o
  * porquê; Continuar anda) → fim, que paga 5 + 3 por acerto.
  *
- * Só a aula de HOJE abre: dia passado mostra na trilha se foi feito, e não
- * reabre. Se o banco de aulas não descer, o desafio do dia (local) entra no
- * lugar — o momento do dia não fica refém da rede.
+ * Só a aula de HOJE vale: paga e acende a chama. A de um dia que passou abre
+ * só para ler (`?ler=D`, pela folha do dia): a lição e as respostas, sem
+ * pontuar (10/12/2026). Se o banco de aulas não descer, o desafio do dia
+ * (local) entra no lugar — o momento do dia não fica refém da rede.
  *
  * Abre com a abertura de 1,5 s no roxo da aula (`AberturaDaAula`, o
  * `QuizIntro` do site), que o banco de aulas aproveita para descer.
@@ -118,6 +127,9 @@ import { AvisoMedico } from "~/componentes/aviso-medico";
  */
 export default function Aula() {
   const { dia, loja } = useJornada();
+  const { ler } = useLocalSearchParams<{ ler?: string }>();
+  const pedido = Number(ler);
+  const lerD = Number.isInteger(pedido) && pedido >= 7 ? pedido : null;
   /* A abertura só vale para a aula de HOJE ainda por fazer (e nunca no luto
      nem no pós-parto, que não têm aula). Na bancada, `&etapa=` a dispensa. */
   const [abertura, setAbertura] = useState<"decidindo" | "mostrando" | "saindo" | "feita">(
@@ -125,14 +137,14 @@ export default function Aula() {
   );
   useEffect(() => {
     if (abertura !== "decidindo" || dia.modo === "carregando") return;
-    if (dia.modo !== "gestacao" || dia.cuidado) return setAbertura("feita");
+    if (dia.modo !== "gestacao" || dia.cuidado || lerD != null) return setAbertura("feita");
     if (ehBancada()) return setAbertura(parametroDaBancada("etapa") ? "feita" : "mostrando");
     if (!loja.pronto) return;
     setAbertura(feito(flagsDoDia(loja.blob, dia.D), "aula") ? "feita" : "mostrando");
-  }, [abertura, dia, loja.pronto, loja.blob]);
+  }, [abertura, dia, loja.pronto, loja.blob, lerD]);
   return (
     <View style={{ flex: 1 }}>
-      <AulaDoDia cortina={abertura === "decidindo" || abertura === "mostrando"} />
+      <AulaDoDia cortina={abertura === "decidindo" || abertura === "mostrando"} lerD={lerD} />
       {(abertura === "mostrando" || abertura === "saindo") && dia.modo === "gestacao" ? (
         <AberturaDaAula
           semana={dia.semana}
@@ -167,7 +179,7 @@ function toqueMacio() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
 }
 
-function AulaDoDia({ cortina }: { cortina: boolean }) {
+function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null }) {
   const at = useAtividade("aula");
   const navigation = useNavigation();
   const [quiz, setQuiz] = useState<DailyQuiz | null | "carregando">("carregando");
@@ -187,7 +199,9 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
      vivem só nesta tela. Vale nos dois jeitos de abrir a aula (empilhada ou
      subindo de baixo): o gesto nativo também é barrado. Na lição, na revisão e
      no fim, sai direto. */
-  const noMeio = e.etapa === "pergunta" && !revisando && (e.indice > 0 || e.verificada);
+  /* Na volta das erradas a aula já está guardada: sai direto. */
+  const noMeio =
+    e.etapa === "pergunta" && !revisando && e.voltando == null && (e.indice > 0 || e.verificada);
   const saidaLivre = useRef(false);
   usePreventRemove(noMeio, ({ data }) => {
     if (saidaLivre.current) return navigation.dispatch(data.action);
@@ -212,7 +226,9 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
       voltarParaJornada();
     }
   }, [at.D, diaDaAula]);
-  const D = diaDaAula ?? at.D;
+  /* Só um dia que já passou se lê; o de hoje é a aula de verdade. */
+  const leitura = lerD != null && at.D != null && lerD < at.D ? lerD : null;
+  const D = leitura ?? diaDaAula ?? at.D;
 
   useEffect(() => {
     if (D == null || at.pos || at.cuidado) return;
@@ -272,19 +288,18 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
     }
   }, [quiz, bancadaAplicada]);
 
-  /* O fim da aula: marca e paga uma vez só. */
+  /* O fim da primeira passada: marca e paga uma vez só (as erradas que
+     voltam depois não contam, e sair no meio delas não perde a aula). */
+  const respondeuTudo = e.etapa === "fim" || e.voltando != null;
   useEffect(() => {
     if (
-      e.etapa !== "fim" ||
+      !respondeuTudo ||
       desfecho ||
       !at.uid ||
       (ehBancada() && parametroDaBancada("etapa") === "fim")
     )
       return;
     let vivo = true;
-    /* A comemoração do site, para quem acertou alguma (calada no luto, à
-       noite e depois da terceira do dia). */
-    if (e.acertos > 0) void tocarConquista({ cuidado: at.cuidado });
     void concluirMomento({
       uid: at.uid,
       D,
@@ -299,12 +314,21 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [respondeuTudo]);
+
+  /* A comemoração do site, na hora da festa, para quem acertou alguma (calada
+     no luto, à noite e depois da terceira do dia). */
+  useEffect(() => {
+    if (e.etapa !== "fim" || e.acertos <= 0) return;
+    if (ehBancada() && parametroDaBancada("etapa") === "fim") return;
+    void tocarConquista({ cuidado: at.cuidado });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [e.etapa]);
 
   /* Pergunta nova: o miolo volta ao alto (e entra subindo, pela `Entrada`). */
   useEffect(() => {
     if (e.etapa === "pergunta") rolagem.current?.scrollTo({ y: 0, animated: false });
-  }, [e.etapa, e.indice]);
+  }, [e.etapa, e.indice, e.voltando]);
 
   /* O veredito: a folha sobe, e o leitor de tela vai direto ao "Isso mesmo!"
      e ao porquê (no Android, o anúncio sai no toque do Verificar). */
@@ -315,18 +339,20 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
       if (no) AccessibilityInfo.setAccessibilityFocus(no);
     }, 450);
     return () => clearTimeout(foco);
-  }, [e.etapa, e.indice, e.verificada]);
+  }, [e.etapa, e.indice, e.voltando, e.verificada]);
   /* O que ficou por baixo da folha rola para cima dela (depois de a folha se
      medir: é a altura dela que abre o espaço no fim do miolo). */
   useEffect(() => {
     if (e.etapa !== "pergunta" || !e.verificada || !alturaDaFolha) return;
     const rola = setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 120);
     return () => clearTimeout(rola);
-  }, [e.etapa, e.indice, e.verificada, alturaDaFolha]);
+  }, [e.etapa, e.indice, e.voltando, e.verificada, alturaDaFolha]);
 
   const aoMedirPe = (h: number) => setAlturaDoPe((a) => (Math.abs(a - h) < 1 ? a : h));
   const aoMedirFolha = (h: number) => setAlturaDaFolha((a) => (Math.abs(a - h) < 1 ? a : h));
-  const topoSimples = <BarraDoTopo fechar titulo="Aula de hoje" />;
+  const topoSimples = (
+    <BarraDoTopo fechar titulo={leitura != null ? "Aula que passou" : "Aula de hoje"} />
+  );
 
   if (!at.pronto) {
     return (
@@ -353,7 +379,7 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
     );
   }
 
-  if (at.jaFeita && !revisando && e.etapa !== "fim") {
+  if ((at.jaFeita || leitura != null) && !revisando && e.etapa !== "fim" && e.voltando == null) {
     const qs = quiz && quiz !== "carregando" ? quiz.questions : null;
     return (
       <CascaDaAula
@@ -362,7 +388,7 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
         pe={
           qs && qs.length ? (
             <BotaoDaAtividade
-              rotulo="Revisar as respostas"
+              rotulo={leitura != null ? "Ver as perguntas respondidas" : "Revisar as respostas"}
               cor={corJornada.roxo}
               aoTocar={() => {
                 setRevisando(true);
@@ -373,8 +399,11 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
         }
         aoMedirPe={aoMedirPe}
       >
-        <BolhaFalando humor="estudiosa" fala={AULA_JA_FEITA} />
-        {quiz && quiz !== "carregando" ? <Licao quiz={quiz} /> : null}
+        <BolhaFalando humor="estudiosa" fala={leitura != null ? AULA_DE_ANTES : AULA_JA_FEITA} />
+        {quiz && quiz !== "carregando" ? (
+          <Licao quiz={quiz} rotulo={leitura != null ? "A lição daquele dia" : undefined} />
+        ) : null}
+        {quiz && quiz !== "carregando" ? <AcheiUmErro D={D} /> : null}
       </CascaDaAula>
     );
   }
@@ -430,8 +459,9 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
           D={D}
           cuidado={false}
           pos={false}
+          extra={<GestoDepois D={D} />}
           aoTentarPagar={async () => {
-            const g = await pagarAula(D, e.acertos);
+            const g = await pagarAulaGuardando(D, e.acertos);
             setDesfecho((d) => (d ? { ...d, ganhou: g } : d));
           }}
         />
@@ -442,10 +472,13 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
   const licao = e.etapa === "licao";
   const q = quiz.questions[Math.min(e.indice, total - 1)];
   const multi = isMultiQuestion(q);
-  const ultima = e.indice + 1 >= total;
+  const ultima =
+    e.voltando == null
+      ? e.indice + 1 >= total && !e.erradas.length
+      : e.voltando + 1 >= e.erradas.length;
   /* A barra anda de verdade: a lição é o primeiro passo, e cada pergunta
      verificada é mais um. Nunca aparece vazia. */
-  const passo = licao ? 1 : e.indice + 1 + (e.verificada ? 1 : 0);
+  const passo = licao ? 1 : e.voltando != null ? total + 1 : e.indice + 1 + (e.verificada ? 1 : 0);
 
   /* O veredito é a Bolha reagindo (na revisão, só o gabarito). */
   const tituloDaFolha = revisando
@@ -525,11 +558,18 @@ function AulaDoDia({ cortina }: { cortina: boolean }) {
           <BolhaFalando humor="estudiosa" fala={falaDaLicao({ D, total, semana: at.semana })} />
           <Licao quiz={quiz} />
           <AvisoMedico curto fontes />
+          <AcheiUmErro D={D} />
         </Entrada>
       ) : (
-        <Entrada key={`p${e.indice}`} deslocamento={14} estilo={{ gap: espaco.md }}>
+        <Entrada
+          key={`p${e.indice}-${e.voltando ?? ""}`}
+          deslocamento={14}
+          estilo={{ gap: espaco.md }}
+        >
           <Sobrelinha tinta={corJornada.roxo}>
-            Pergunta {e.indice + 1} de {total}
+            {e.voltando == null
+              ? `Pergunta ${e.indice + 1} de ${total}`
+              : `Mais uma vez · ${e.voltando + 1} de ${e.erradas.length}`}
           </Sobrelinha>
           <View style={{ gap: espaco.sm }}>
             <Text
@@ -857,14 +897,14 @@ const TOPO_DA_FOLHA = espaco.lg + 2;
 
 /* ── A lição ───────────────────────────────────────────────────────────── */
 
-function Licao({ quiz }: { quiz: DailyQuiz }) {
+function Licao({ quiz, rotulo = "A lição de hoje" }: { quiz: DailyQuiz; rotulo?: string }) {
   const { titulo, corpo } = dividirLicao(quiz.teach);
   return (
     <>
       <Cartao>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <BookOpen size={15} color={corJornada.roxo} strokeWidth={2.4} />
-          <Sobrelinha tinta={corJornada.roxo}>A lição de hoje</Sobrelinha>
+          <Sobrelinha tinta={corJornada.roxo}>{rotulo}</Sobrelinha>
         </View>
         {/* A lição se lê como um artigo: o título na serifada e o corpo com ar. */}
         {titulo ? (
@@ -906,6 +946,48 @@ function Licao({ quiz }: { quiz: DailyQuiz }) {
         </Cartao>
       ) : null}
     </>
+  );
+}
+
+/** O link discreto para avisar de um erro na aula. */
+function AcheiUmErro({ D }: { D: number }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => abrir(linkDoErroNaAula(CONTATO_EMAIL, D))}
+      style={({ pressed }) => ({
+        minHeight: ALVO_MINIMO,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Text style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}>
+        Achei um erro nesta aula
+      </Text>
+    </Pressable>
+  );
+}
+
+/** O convite opcional no fim da aula (`gestoDepoisDaAula`). */
+function GestoDepois({ D }: { D: number }) {
+  const loja = useLoja();
+  const flags = flagsDoDia(loja.blob, D);
+  const gesto = gestoDepoisDaAula(
+    {
+      bonding: feito(flags, "bonding"),
+      meditation: feito(flags, "meditation"),
+      gratitude: feito(flags, "gratitude"),
+    },
+    D,
+  );
+  if (!gesto) return null;
+  return (
+    <Botao
+      rotulo={GESTOS[gesto].rotulo}
+      tipo="secundario"
+      aoTocar={() => router.replace(rota(GESTOS[gesto].rota) as never)}
+    />
   );
 }
 

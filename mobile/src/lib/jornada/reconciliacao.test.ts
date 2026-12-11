@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { atividadesSemRecibo, bonusResolvido, diasDaReconciliacao } from "./reconciliacao";
+import {
+  atividadesSemRecibo,
+  bonusResolvido,
+  diasDaReconciliacao,
+  aulasSemRecibo,
+  CHAVE_AULA_SEM_RECIBO,
+  comAulaSemRecibo,
+} from "./reconciliacao";
 
 describe("a reconciliação da aba", () => {
   test("hoje e ontem — a janela de ±1 dia do servidor —, nunca antes do dia 7", () => {
@@ -18,5 +25,22 @@ describe("a reconciliação da aba", () => {
     expect(bonusResolvido(["movement", "meditation", "bonding"], ["gratitude"])).toBe(true);
     /* O pagamento da quarta falhou agora: o zero é provisório. */
     expect(bonusResolvido(["movement", "meditation", "bonding"], [])).toBe(false);
+  });
+});
+
+describe("a aula sem recibo", () => {
+  const vazio = {};
+
+  test("anota o dia com os acertos e tira quando o servidor responde", () => {
+    const blob = { [CHAVE_AULA_SEM_RECIBO]: comAulaSemRecibo(vazio, 100, 4) };
+    expect(aulasSemRecibo(blob)).toEqual({ "100": 4 });
+    expect(comAulaSemRecibo(blob, 100, null)).toEqual({});
+    /* Sem mexer no blob que veio. */
+    expect(aulasSemRecibo(blob)).toEqual({ "100": 4 });
+  });
+
+  test("lixo na chave não vira pagamento", () => {
+    expect(aulasSemRecibo({ [CHAVE_AULA_SEM_RECIBO]: [1, 2] })).toEqual({});
+    expect(aulasSemRecibo({ [CHAVE_AULA_SEM_RECIBO]: { x: 3, "9": "4" } })).toEqual({});
   });
 });

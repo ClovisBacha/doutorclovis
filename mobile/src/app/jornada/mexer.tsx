@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import BatteryLow from "lucide-react-native/icons/battery-low";
 import BedDouble from "lucide-react-native/icons/bed-double";
+import Footprints from "lucide-react-native/icons/footprints";
 import Hand from "lucide-react-native/icons/hand";
 import Play from "lucide-react-native/icons/play";
 import SkipForward from "lucide-react-native/icons/skip-forward";
@@ -68,6 +69,7 @@ import {
   DURACOES_MEXER,
   inicioDoProximo,
   linhaDoTempo,
+  mexerContaComoFeito,
   montarSessao,
   narracaoNoApp,
   posicaoNoTempo,
@@ -144,11 +146,14 @@ function Mexer() {
   const [minutos, setMinutos] = useState<DuracaoMexer>(DURACAO_PADRAO);
   const [energia, setEnergia] = useState<Energia | null>(null);
   const [semChao, setSemChao] = useState(false);
+  const [semAbrir, setSemAbrir] = useState(false);
   const [etapa, setEtapa] = useState<Etapa>("escolha");
   /* A sequência nasce no "Começar", e não do desenho: derivada, ela mudaria
      debaixo dela se o dia virasse no meio da sessão. */
   const [seqDaSessao, setSeqDaSessao] = useState<Movimento[]>([]);
   const [desfecho, setDesfecho] = useState<Desfecho | null>(null);
+  /* `false`: quase tudo foi pulado, e a tela do fim não festeja. */
+  const [contou, setContou] = useState(true);
   const [aplicouBancada, setAplicouBancada] = useState(false);
   const [inicioDaBancada, setInicioDaBancada] = useState(0);
 
@@ -169,9 +174,10 @@ function Mexer() {
                leves. Com energia, a sessão do dia, girando pelo dia. */
             sintoma: energia === "cansada" ? "cansaco" : null,
             semChao: temChao && semChao,
+            semAbrir,
           })
         : [],
-    [at.pronto, at.D, minutos, at.semana, at.pos, at.cuidado, energia, semChao, temChao],
+    [at.pronto, at.D, minutos, at.semana, at.pos, at.cuidado, energia, semChao, temChao, semAbrir],
   );
 
   useEffect(() => {
@@ -182,6 +188,7 @@ function Mexer() {
     const m = Number(parametroDaBancada("minutos"));
     if (ehUmaDuracao(m)) setMinutos(m);
     if (parametroDaBancada("semchao") === "1") setSemChao(true);
+    if (parametroDaBancada("semabrir") === "1") setSemAbrir(true);
     setInicioDaBancada(Math.max(0, Number(parametroDaBancada("t") ?? 0) || 0));
     const e = parametroDaBancada("etapa");
     if (e === "sessao" || e === "fazendo") {
@@ -204,25 +211,34 @@ function Mexer() {
     if (!seq.length) return;
     setSeqDaSessao(seq);
     setDesfecho(null);
+    setContou(true);
     setEtapa("sessao");
   }
 
   /* Do fim do último movimento direto para a festa: a tela-ponte "Terminou!",
      só com a bolha e um "Continuar", era sobra do "Melhorou / Piorou" que saiu
      em 21/10. O fim já diz "Somando as suas sementinhas…" enquanto paga. */
-  const terminar = useCallback(async () => {
-    setEtapa("fim");
-    if (!at.uid) return;
-    setDesfecho(
-      await concluirMomento({
-        uid: at.uid,
-        D: at.D,
-        momento: "movement",
-        cuidado: at.cuidado,
-        pos: at.pos,
-      }),
-    );
-  }, [at.uid, at.D, at.cuidado, at.pos]);
+  const terminar = useCallback(
+    async (fez: boolean) => {
+      setEtapa("fim");
+      setContou(fez);
+      if (!fez) {
+        setDesfecho({ ganhou: null, fechou: false, bonus: null, semPagamento: true });
+        return;
+      }
+      if (!at.uid) return;
+      setDesfecho(
+        await concluirMomento({
+          uid: at.uid,
+          D: at.D,
+          momento: "movement",
+          cuidado: at.cuidado,
+          pos: at.pos,
+        }),
+      );
+    },
+    [at.uid, at.D, at.cuidado, at.pos],
+  );
 
   if (!at.pronto) return <CarregandoAtividade paleta={PALETA} />;
 
@@ -240,8 +256,16 @@ function Mexer() {
               <FimDoMomento
                 momento="movement"
                 cor={PALETA.acao}
-                titulo="Corpo soltinho"
-                balao={falaDoFimDoMexer({ cuidado: at.cuidado })}
+                titulo={contou ? "Corpo soltinho" : "Tudo bem"}
+                semFesta={!contou}
+                balao={
+                  contou
+                    ? falaDoFimDoMexer({ cuidado: at.cuidado })
+                    : /* Já feito hoje, ou no luto: não há o que "não contar". */
+                      at.jaFeita || at.cuidado
+                      ? "Pular também vale. Dá para voltar quando quiser."
+                      : "Pular também vale. Como quase tudo ficou para trás, o Mexer de hoje não contou. Dá para voltar quando quiser."
+                }
                 desfecho={desfecho}
                 D={at.D}
                 cuidado={at.cuidado}
@@ -256,7 +280,7 @@ function Mexer() {
                     />
                   </View>
                 }
-                confete
+                confete={contou}
               />
             </ScrollView>
           </>
@@ -271,6 +295,8 @@ function Mexer() {
             temChao={temChao}
             semChao={semChao}
             aoTrocarChao={() => setSemChao((v) => !v)}
+            semAbrir={semAbrir}
+            aoTrocarAbrir={() => setSemAbrir((v) => !v)}
           />
         )}
       </TrocaDeEtapa>
@@ -300,6 +326,8 @@ function Abertura({
   temChao,
   semChao,
   aoTrocarChao,
+  semAbrir,
+  aoTrocarAbrir,
 }: {
   fala: string;
   titulo: string;
@@ -310,6 +338,8 @@ function Abertura({
   temChao: boolean;
   semChao: boolean;
   aoTrocarChao: () => void;
+  semAbrir: boolean;
+  aoTrocarAbrir: () => void;
 }) {
   return (
     <>
@@ -360,7 +390,22 @@ function Abertura({
         </View>
         {/* Só aparece quando há chão a tirar: a partir da 37ª semana, no
             pós-parto e no Modo Cuidado a régua já o tirou sozinha. */}
-        {temChao ? <SemChao ligado={semChao} aoTocar={aoTrocarChao} /> : null}
+        {temChao ? (
+          <Interruptor
+            Icone={BedDouble}
+            titulo="Hoje eu não desço ao chão"
+            legenda="Na cama, no sofá ou de pé, sem tapete"
+            ligado={semChao}
+            aoTocar={aoTrocarChao}
+          />
+        ) : null}
+        <Interruptor
+          Icone={Footprints}
+          titulo="Hoje sem abrir as pernas"
+          legenda="Nada de abrir ou cruzar"
+          ligado={semAbrir}
+          aoTocar={aoTrocarAbrir}
+        />
 
         {/* Sem "sentiu algo estranho? ligue 192" (23/11/2026, o dono: "isso
             lembra a pessoa de ficar preocupada, o app é de bem-estar e de
@@ -373,7 +418,8 @@ function Abertura({
             color: cor.textoApagado,
           }}
         >
-          Vá no seu ritmo e pule o que não for confortável para você.
+          Vá no seu ritmo e pule o que não for confortável. Em dia de repouso, o Mexer pode ficar
+          para outra hora.
         </Text>
       </ScrollView>
     </>
@@ -381,16 +427,28 @@ function Abertura({
 }
 
 /**
- * "Hoje eu não desço ao chão" — cama de hospital, repouso, o tapete que não
- * existe. É um liga-desliga, e por isso tem a cara de um: o interruptor do
- * iPhone, e não um botão que muda de cor.
+ * As escolhas de hoje ("não desço ao chão": cama de hospital, repouso, o tapete
+ * que não existe; "sem abrir as pernas"). É um liga-desliga, e por isso tem a
+ * cara de um: o interruptor do iPhone, e não um botão que muda de cor.
  */
-function SemChao({ ligado, aoTocar }: { ligado: boolean; aoTocar: () => void }) {
+function Interruptor({
+  Icone,
+  titulo,
+  legenda,
+  ligado,
+  aoTocar,
+}: {
+  Icone: typeof BedDouble;
+  titulo: string;
+  legenda: string;
+  ligado: boolean;
+  aoTocar: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: ligado }}
-      accessibilityLabel="Hoje eu não desço ao chão"
+      accessibilityLabel={titulo}
       onPress={() => {
         toque();
         aoTocar();
@@ -411,15 +469,11 @@ function SemChao({ ligado, aoTocar }: { ligado: boolean; aoTocar: () => void }) 
       })}
     >
       <Ficha fundo={MATERIAL.ficha}>
-        <BedDouble size={18} color={PALETA.acao} strokeWidth={2.2} />
+        <Icone size={18} color={PALETA.acao} strokeWidth={2.2} />
       </Ficha>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...fonte.forte, ...escala.legenda, color: cor.texto }}>
-          Hoje eu não desço ao chão
-        </Text>
-        <Text style={{ ...fonte.normal, ...escala.nota, color: cor.textoApagado }}>
-          Na cama, no sofá ou de pé, sem tapete
-        </Text>
+        <Text style={{ ...fonte.forte, ...escala.legenda, color: cor.texto }}>{titulo}</Text>
+        <Text style={{ ...fonte.normal, ...escala.nota, color: cor.textoApagado }}>{legenda}</Text>
       </View>
       {/* O toque é da linha inteira; o interruptor só mostra o estado. */}
       <View
@@ -627,9 +681,12 @@ function Sessao({
   seq: Movimento[];
   /** Na bancada, o segundo da sessão em que ela abre. */
   inicio: number;
-  aoTerminar: () => void;
+  /** `fez`: passou pela maior parte (`mexerContaComoFeito`). */
+  aoTerminar: (fez: boolean) => void;
 }) {
-  const { trechos } = useMemo(() => linhaDoTempo(seq), [seq]);
+  const { trechos, total } = useMemo(() => linhaDoTempo(seq), [seq]);
+  /* Os segundos que o "Pular" deixou para trás. */
+  const pulados = useRef(0);
   /* O segundo da sessão — mas só reescrito nas fronteiras (o fim de um
      movimento, a pausa, o pulo), nunca de quadro em quadro. */
   const [t, setT] = useState(inicio);
@@ -726,9 +783,9 @@ function Sessao({
       terminou.current = true;
       if (Platform.OS !== "web")
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      aoTerminar();
+      aoTerminar(mexerContaComoFeito(total, pulados.current));
     }
-  }, [pos, aoTerminar]);
+  }, [pos, aoTerminar, total]);
 
   /* A voz lê o nome e a dica quando o movimento ENTRA na tela — na troca, para
      ela ouvir o que vem enquanto muda de posição. Pausar cala; continuar lê de
@@ -749,6 +806,7 @@ function Sessao({
 
   function pular() {
     const alvo = inicioDoProximo(trechos, agora());
+    pulados.current += Math.max(0, alvo - agora());
     relogio.current.acumulado = alvo;
     relogio.current.desde = Date.now();
     setT(alvo);

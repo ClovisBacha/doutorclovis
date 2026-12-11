@@ -79,7 +79,14 @@ export function festaDoExtrato(
     .map(marcoDoLancamento)
     .filter((m): m is Marco => m != null);
   if (!novos.length) return null;
-  const principal = [...novos].sort((a, b) => PESO[b.tipo] - PESO[a.tipo])[0]!;
+  /* Quem chega depois recebe de uma vez os trimestres que já passaram: a festa
+     é da semana de agora, e não do trimestre atrasado ("última semana do 1º"
+     na 30ª). As sementinhas continuam todas. */
+  const semanaDeAgora = Math.max(0, ...novos.map((m) => (m.tipo === "semana" ? m.semana : 0)));
+  const festejaveis = novos.filter(
+    (m) => !(m.tipo === "trimestre" && semanaDeAgora > (m.trimestre === 1 ? 13 : 27)),
+  );
+  const principal = [...festejaveis].sort((a, b) => PESO[b.tipo] - PESO[a.tipo])[0]!;
   return {
     principal,
     sementinhas: novos.reduce((s, m) => s + m.sementinhas, 0),

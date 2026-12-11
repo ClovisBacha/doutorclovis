@@ -146,7 +146,7 @@ describe("o vidro e a luz", () => {
     const topo = de(join("componentes", "jornada", "ceu-do-bebe.tsx"));
     expect(topo).toMatch(/accessibilityElementsHidden/);
     expect(topo).toMatch(/importantForAccessibility="no-hide-descendants"/);
-    expect(topo).toMatch(/\{semana\} semanas/);
+    expect(topo).toMatch(/"semana" : "semanas"/);
     /* O bebê é da tela do bebê, com o acompanhamento logo abaixo (13/11/2026). */
     const tela = de(join("componentes", "jornada", "hoje.tsx"));
     expect(tela).toMatch(/<CeuDoBebe/);

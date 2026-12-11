@@ -56,3 +56,26 @@ describe("os marcos do calendário, lidos do extrato", () => {
     expect(v.at(-1)).toBe("m59");
   });
 });
+
+describe("quem chega depois não festeja o trimestre atrasado", () => {
+  const agora = new Date("2026-12-10T12:00:00Z");
+  const l = (reason: string, amount: number) => ({
+    reason,
+    amount,
+    created_at: "2026-12-10T10:00:00Z",
+  });
+  test("na 30ª semana, a festa é a da semana, com todas as sementinhas", () => {
+    const f = festaDoExtrato(
+      [l("Semana 30 🎉", 25), l("Fim do 1º trimestre 🎊", 100), l("Fim do 2º trimestre 🎊", 100)],
+      [],
+      agora,
+    )!;
+    expect(f.principal).toMatchObject({ tipo: "semana", semana: 30 });
+    expect(f.sementinhas).toBe(225);
+    expect(f.chaves).toHaveLength(3);
+  });
+  test("na 27ª, o do 2º trimestre ainda é o de agora", () => {
+    const f = festaDoExtrato([l("Semana 27 🎉", 25), l("Fim do 2º trimestre 🎊", 100)], [], agora)!;
+    expect(f.principal).toMatchObject({ tipo: "trimestre", trimestre: 2 });
+  });
+});

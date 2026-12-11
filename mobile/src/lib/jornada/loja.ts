@@ -15,6 +15,7 @@ import {
   type TarefaDoPos,
 } from "~/lib/jornada/pos-parto";
 import { mesclarBlob } from "~/lib/jornada/sincronia";
+import { ajustarADatacao, alinharADatacao } from "~/lib/jornada/datacao";
 import { supabase } from "~/servidor/supabase";
 
 /**
@@ -157,7 +158,9 @@ export async function abrirLoja(uid: string, bancada?: Blob): Promise<void> {
   const doAparelho: Blob = reg?.blob && typeof reg.blob === "object" ? reg.blob : {};
   /* Uma marca feita enquanto o aparelho era lido não pode ser apagada por ele. */
   const jaMarcado = estado.blob;
-  const blob = Object.keys(jaMarcado).length ? mesclarBlob(jaMarcado, doAparelho).blob : doAparelho;
+  const blob = Object.keys(jaMarcado).length
+    ? mesclarBlob(alinharADatacao(jaMarcado, doAparelho), doAparelho).blob
+    : doAparelho;
   if (Object.keys(jaMarcado).length) sujar();
   definir({ blob, pronto: true });
   await puxar();
@@ -185,7 +188,8 @@ function puxar(agendar = true): Promise<boolean> {
         if (linha?.data && typeof linha.data === "object") {
           const naoMudou = marca != null && marca >= linha.updated_at;
           if (!naoMudou) {
-            const r = mesclarBlob(estado.blob, linha.data);
+            /* Os dois na mesma contagem de dias antes de juntar. */
+            const r = mesclarBlob(alinharADatacao(estado.blob, linha.data), linha.data);
             /* A aula feita lá e as quatro atividades aqui: o dia completou na
                mescla, e só agora entra nos feitos (e pede o bônus na aba). */
             const f = fecharDiasCompletos(r.blob);
@@ -288,6 +292,21 @@ export function fecharLoja() {
   ultimoPull = 0;
   estado = VAZIO;
   ouvintes.forEach((f) => f());
+}
+
+/**
+ * A data da gestação (ou do nascimento) mudou? Os cuidados já feitos andam
+ * junto (`~/lib/jornada/datacao`). Só depois de um pull que deu certo, para
+ * não mexer num blob velho do aparelho.
+ */
+export function acertarADatacao(origem: string, pos: boolean, hoje: Date, ciclo: string) {
+  if (!estado.uid || estado.bancada || estado.nuvem !== "ok") return;
+  const novo = ajustarADatacao(estado.blob, origem, pos, hoje, ciclo);
+  if (!novo) return;
+  definir({ blob: novo });
+  sujar();
+  void salvarLocal();
+  agendarPush();
 }
 
 /** Grava uma chave `dc-path-*` qualquer (notas do exercício, cartas lidas…). */

@@ -13,7 +13,21 @@ import {
   idadeEmDias,
   semanaDoDia,
 } from "~/lib/jornada/dia";
-import { abrirLoja, useLoja, type EstadoDaLoja } from "~/lib/jornada/loja";
+import { cicloDoPerfil } from "@/lib/ciclo-da-gestacao";
+import {
+  ajustarADatacao,
+  CHAVE_CICLO,
+  CHAVE_ORIGEM,
+  CHAVE_ORIGEM_POS,
+  origemDoPerfil,
+} from "~/lib/jornada/datacao";
+import {
+  abrirLoja,
+  acertarADatacao,
+  estadoAtual,
+  useLoja,
+  type EstadoDaLoja,
+} from "~/lib/jornada/loja";
 import { feito, flagsDoDia, type Momento } from "~/lib/jornada/momentos";
 import { nascimentoDoSite } from "~/lib/jornada/nascimento";
 import { useSessao, type Perfil } from "~/lib/sessao";
@@ -149,7 +163,53 @@ export function useJornada() {
     void abrirLoja(uid, ehBancada() ? (D != null ? blobDaBancada(D, pos) : {}) : undefined);
   }, [uid, D, pos]);
   useNascimentoDoSite(dia, loja);
+  useDatacaoCorrigida(dia, loja);
   return { dia, loja };
+}
+
+/**
+ * Leva a contagem guardada para a das datas do perfil. Quando a diferença pode
+ * ser o perfil VELHO deste aparelho (a data foi corrigida noutro, e a jornada
+ * chegou antes), confere o perfil no servidor antes de andar.
+ */
+export async function acertarPeloPerfil(
+  perfil: Perfil,
+  pos: boolean,
+  recarregarPerfil: () => Promise<Perfil | null | undefined>,
+) {
+  const origem = origemDoPerfil(perfil);
+  if (!origem) return;
+  const { blob } = estadoAtual();
+  if (!ajustarADatacao(blob, origem, pos, new Date(), cicloDoPerfil(perfil))) return;
+  let atual = perfil;
+  if (typeof blob[pos ? CHAVE_ORIGEM_POS : CHAVE_ORIGEM] === "string") {
+    const fresco = await recarregarPerfil();
+    /* O nascimento registrado noutro aparelho troca a contagem: quem acerta é
+       a tela da outra fase. */
+    if (!fresco || !!fresco.birth_date !== pos) return;
+    atual = fresco;
+  }
+  const certa = origemDoPerfil(atual);
+  if (certa) acertarADatacao(certa, pos, new Date(), cicloDoPerfil(atual));
+}
+
+/**
+ * Ela corrigiu a data (a DUM, o ultrassom, o nascimento)? O que já fez muda de
+ * número junto, para continuar no mesmo dia do calendário.
+ */
+function useDatacaoCorrigida(dia: DiaDaJornada, loja: EstadoDaLoja) {
+  const { recarregarPerfil } = useSessao();
+  const pos = dia.modo === "pos";
+  const vale = (dia.modo === "gestacao" || dia.modo === "pos") && !dia.cuidado;
+  const perfil = vale ? dia.perfil : null;
+  const uid = vale ? dia.uid : null;
+  const pronta = loja.uid === uid && loja.pronto && loja.nuvem === "ok" && !loja.bancada;
+  /* O guardado entra nas dependências: um pull pode trazer a contagem antiga. */
+  const guardada = loja.blob[pos ? CHAVE_ORIGEM_POS : CHAVE_ORIGEM];
+  const ciclo = loja.blob[CHAVE_CICLO];
+  useEffect(() => {
+    if (pronta && perfil) void acertarPeloPerfil(perfil, pos, recarregarPerfil);
+  }, [pronta, perfil, pos, guardada, ciclo, recarregarPerfil]);
 }
 
 /** As contas cujo nascimento do site já foi passado ao perfil neste processo. */

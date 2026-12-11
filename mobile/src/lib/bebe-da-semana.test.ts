@@ -26,10 +26,30 @@ describe("o bebê da semana no app", () => {
     for (let s = 1; s <= 45; s++) expect(bebeDaSemana(s).desc).not.toMatch(/\b(dele|dela)\b/i);
   });
 
-  test("o resto da semana é o do site", () => {
-    expect(bebeDaSemana(24).fruit).toBe(babyForWeek(24).fruit);
-    expect(bebeDaSemana(21)).toEqual(babyForWeek(21));
+  test("o que o app não troca é o do site", () => {
+    expect(bebeDaSemana(24).fruit).not.toBe(babyForWeek(24).fruit);
+    expect(bebeDaSemana(21)).toEqual({ ...babyForWeek(21), weight: "400 g" });
     expect(bebeDaSemana(20).size).toBe(babyForWeek(20).size);
+    expect(bebeDaSemana(7)).toEqual(babyForWeek(7));
+  });
+
+  test("da 4 à 42 a medida cresce, o peso nunca diminui e nenhuma fruta se repete", () => {
+    const semanas = Array.from({ length: 39 }, (_, i) => bebeDaSemana(i + 4));
+    const emNumero = (texto: string, grande: string) => {
+      const n = Number(texto.replace(/[^\d,]/g, "").replace(",", "."));
+      return texto.endsWith(grande) ? n * (grande === "kg" ? 1000 : 10) : n;
+    };
+    const medidas = semanas.map((b) => emNumero(b.size, "cm"));
+    expect(medidas.every((m, i) => i === 0 || m > medidas[i - 1]!)).toBe(true);
+    const pesos = semanas.filter((b) => b.weight !== "—").map((b) => emNumero(b.weight, "kg"));
+    expect(pesos.every((p, i) => i === 0 || p >= pesos[i - 1]!)).toBe(true);
+    expect(new Set(semanas.map((b) => b.fruit)).size).toBe(semanas.length);
+  });
+
+  test("antes da curva da OMS (14ª) o app não diz peso", () => {
+    for (let s = 4; s <= 13; s++) expect(bebeDaSemana(s).weight).toBe("—");
+    expect(bebeDaSemana(14).weight).toBe("90 g");
+    expect(bebeDaSemana(43)).toEqual(bebeDaSemana(42));
   });
 });
 

@@ -34,6 +34,11 @@ export const FONTES_DO_CONTEUDO = {
       url: "https://www.who.int/publications/i/item/9789241549912",
     },
     {
+      nome: "Curvas de crescimento fetal da OMS (o peso aproximado de cada semana)",
+      quem: "PLOS Medicine, Kiserud et al., 2017",
+      url: "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002220",
+    },
+    {
       nome: "Federação Brasileira das Associações de Ginecologia e Obstetrícia",
       quem: "FEBRASGO",
       url: "https://www.febrasgo.org.br/",

@@ -2,7 +2,7 @@ import { babyForWeek, retaFinalMensagem } from "@/lib/gestacao";
 
 /**
  * O BEBÊ DA SEMANA COMO O APP O DIZ — a tabela do site (`babyForWeek`,
- * congelada), com catorze semanas trocadas.
+ * congelada), com as frases, os pesos, duas medidas e algumas frutas trocados.
  *
  * ⚠️ 21/10/2026, decisão do dono: o app é rede social + gamificação, e não
  * conselho médico. Quatro descrições falavam como prontuário ("Risco de
@@ -33,9 +33,43 @@ import { babyForWeek, retaFinalMensagem } from "@/lib/gestacao";
  * ela também. A catraca do teste confere que o texto do site ainda é o trocado.
  */
 export const DESCRICAO_NO_APP: Readonly<Record<number, { site: string; app: string }>> = {
+  /* A auditoria da trilha (12/2026): adiantados (feto, reconhecer sons e voz)
+     ou apresentados como estreia o que vem de semanas antes. */
+  9: {
+    site: "Já se chama feto. Movimentos pequenos.",
+    app: "Está virando feto. Já faz movimentos bem pequenos.",
+  },
+  15: {
+    site: "Pode sentir a luz através das pálpebras.",
+    app: "Os olhinhos, ainda fechados, vão amadurecendo.",
+  },
+  17: {
+    site: "Esqueleto começa a endurecer.",
+    app: "O esqueleto segue ficando mais firme.",
+  },
+  22: {
+    site: "Reconhece sons externos.",
+    app: "Os sons de fora começam a chegar aí dentro.",
+  },
+  23: {
+    site: "Pode soluçar dentro do útero.",
+    app: "As linhas das mãozinhas e dos pezinhos vão se desenhando.",
+  },
+  27: {
+    site: "Reconhece sua voz.",
+    app: "A sua voz já chega aí dentro.",
+  },
+  31: {
+    site: "Pode girar a cabeça.",
+    app: "As pupilas começam a reagir à luz.",
+  },
+  10: {
+    site: "Órgãos vitais começam a funcionar.",
+    app: "Os principais órgãos, já formados, seguem amadurecendo.",
+  },
   12: {
     site: "Reflexos surgem. Risco de aborto diminui muito.",
-    app: "Reflexos surgem: os dedinhos já abrem e fecham.",
+    app: "Os reflexos ganham força: os dedinhos já abrem e fecham.",
   },
   20: {
     site: "Você já pode sentir os movimentos!",
@@ -92,6 +126,61 @@ export const DESCRICAO_NO_APP: Readonly<Record<number, { site: string; app: stri
 };
 
 /**
+ * MEDIDA, PESO E FRUTA QUE O APP TROCA (10/12/2026, a auditoria da trilha).
+ *
+ * Pesos: o meio da curva de crescimento fetal da OMS (Kiserud et al., PLOS
+ * Medicine 2017, tabela 11, os dois sexos juntos), arredondado. A tabela do
+ * site ficava de 15% a 30% abaixo em várias semanas, e quem compara com o
+ * laudo lia um bebê "grande". A curva começa na 14: antes dela não há número
+ * de referência, e o app não mostra peso. Depois da 40 ela acaba, e ficam os
+ * números do site.
+ *
+ * Medida: a 24 e a 25 vinham de duas contas diferentes (30 cm e 34,6 cm); viram
+ * o caminho entre a 23 e a 26.
+ *
+ * Fruta: milho, melão e abóbora se repetiam, "honeydew" é inglês, e o pepino
+ * não chega a 40 cm.
+ */
+export const TABELA_NO_APP: Readonly<
+  Record<number, { size?: string; weight?: string; fruit?: string }>
+> = {
+  8: { weight: "—" },
+  9: { weight: "—" },
+  10: { weight: "—" },
+  11: { weight: "—" },
+  12: { weight: "—" },
+  13: { weight: "—" },
+  14: { weight: "90 g" },
+  15: { weight: "115 g" },
+  16: { weight: "145 g" },
+  17: { weight: "180 g" },
+  18: { weight: "220 g" },
+  19: { weight: "270 g" },
+  20: { weight: "330 g" },
+  21: { weight: "400 g" },
+  22: { weight: "475 g" },
+  23: { weight: "565 g" },
+  24: { weight: "665 g", size: "31 cm", fruit: "Abobrinha" },
+  25: { weight: "780 g", size: "33 cm" },
+  26: { weight: "900 g" },
+  27: { weight: "1 kg" },
+  28: { weight: "1,2 kg" },
+  29: { weight: "1,35 kg" },
+  30: { weight: "1,5 kg", fruit: "Mandioca" },
+  31: { weight: "1,7 kg" },
+  32: { weight: "1,9 kg" },
+  33: { weight: "2,1 kg" },
+  34: { weight: "2,3 kg" },
+  35: { weight: "2,5 kg", fruit: "Graviola" },
+  36: { weight: "2,7 kg" },
+  37: { weight: "3 kg" },
+  38: { weight: "3,2 kg" },
+  39: { weight: "3,4 kg" },
+  40: { weight: "3,6 kg", fruit: "Cacho de bananas" },
+  42: { fruit: "Cesta de frutas" },
+};
+
+/**
  * A FRUTA DA SEMANA EM EMOJI, como o app a desenha (18/11/2026, a vistoria).
  * O emoji do site (`fruitEmojiForWeek`) usa "o parente mais próximo" quando a
  * fruta não existe no Unicode, e a tela mostrava uma cebola ao lado de
@@ -119,19 +208,16 @@ export const EMOJI_DA_FRUTA_NO_APP: Readonly<Record<string, string>> = {
   Cenoura: "🥕",
   "Espiga de milho": "🌽",
   "Manga grande": "🥭",
-  Milho: "🌽",
   Berinjela: "🍆",
-  "Pepino grande": "🥒",
   Coco: "🥥",
   Abacaxi: "🍍",
   Melão: "🍈",
-  "Melão honeydew": "🍈",
   "Melancia pequena": "🍉",
 };
 
 /** O emoji fiel da fruta da semana, ou `null` (a tela desenha a régua). */
 export function emojiDaFrutaNoApp(semana: number): string | null {
-  return EMOJI_DA_FRUTA_NO_APP[babyForWeek(semana).fruit] ?? null;
+  return EMOJI_DA_FRUTA_NO_APP[bebeDaSemana(semana).fruit] ?? null;
 }
 
 /**
@@ -143,10 +229,56 @@ export function figurinhaDaSemana(semana: number): string {
   return emojiDaFrutaNoApp(semana) ?? "✨";
 }
 
+/** A tabela começa na 4ª semana; antes dela não há tamanho nem fruta para dizer. */
+export const PRIMEIRA_SEMANA_COM_TAMANHO = 4;
+
+const ANTES_DA_TABELA: Readonly<Record<number, string>> = {
+  1: "A contagem começa no primeiro dia da última menstruação: o bebê ainda está por vir.",
+  2: "A contagem já corre, e o bebê ainda está por vir.",
+  3: "É por volta daqui que tudo costuma começar.",
+};
+
+/**
+ * O tamanho tem duas réguas: da cabeça ao bumbum até a 19ª, e da cabeça aos
+ * pés dali em diante. Sem dizer qual é, o número parece saltar na 20ª.
+ */
+export function rotuloDoTamanho(semana: number): string {
+  return semana < 20 ? "Cabeça-bumbum" : "Cabeça-pés";
+}
+
+/** Frutas de nome masculino; as outras são "uma". */
+const FRUTAS_NO_MASCULINO = new Set([
+  "Mirtilo",
+  "Morango",
+  "Figo",
+  "Limão",
+  "Limão siciliano",
+  "Abacate",
+  "Pimentão",
+  "Tomate",
+  "Repolho",
+  "Coco",
+  "Aipo",
+  "Abacaxi",
+  "Melão",
+  "Mamão",
+  "Alho-poró",
+  "Cacho de bananas",
+]);
+
+/** "uma lentilha", "um abacaxi": a frase "do tamanho de …" pede o artigo. */
+export function frutaComArtigo(fruta: string): string {
+  return `${FRUTAS_NO_MASCULINO.has(fruta) ? "um" : "uma"} ${fruta.toLowerCase()}`;
+}
+
 export function bebeDaSemana(semana: number) {
+  if (semana < PRIMEIRA_SEMANA_COM_TAMANHO)
+    return { size: "—", weight: "—", fruit: "", desc: ANTES_DA_TABELA[Math.max(1, semana)]! };
   const b = babyForWeek(semana);
   const troca = Object.values(DESCRICAO_NO_APP).find((t) => t.site === b.desc);
-  return troca ? { ...b, desc: troca.app } : b;
+  /* Como o site, a 43 em diante é a 42. */
+  const outra = TABELA_NO_APP[Math.min(semana, 42)];
+  return troca || outra ? { ...b, ...outra, ...(troca ? { desc: troca.app } : {}) } : b;
 }
 
 /**

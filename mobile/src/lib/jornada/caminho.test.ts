@@ -36,16 +36,27 @@ function quase(obtido: string, esperado: string) {
 }
 
 describe("o Caminho do app é o mesmo do site", () => {
-  test("as fases são as mesmas, com os mesmos nomes e semanas", () => {
+  test("as fases são as mesmas semanas; só duas têm nome do app", () => {
+    /* "Primeiros chutes" virava prazo e "Reta final" começava na 29ª. */
+    const NOMES_DO_APP: Record<string, string> = {
+      "Sentidos despertando": "Primeiros chutes",
+      "Ganhando corpo": "Reta final",
+    };
     for (const f of [...FASES, FASE_BONUS]) {
-      const linha = `{ n: ${f.n}, from: ${f.from}, to: ${f.to}, emoji: "${f.emoji}", name: "${f.name}" }`;
+      const nome = NOMES_DO_APP[f.name] ?? f.name;
+      const linha = `{ n: ${f.n}, from: ${f.from}, to: ${f.to}, emoji: "${f.emoji}", name: "${nome}" }`;
       expect(SITE).toContain(linha);
     }
   });
 
   test("os marcos que ficaram são os do site; os de exame e conduta saíram", () => {
     for (const [semana, m] of Object.entries(MARCOS)) {
-      expect(SITE).toContain(`${semana}: { emoji: "${m.emoji}", label: "${m.label}" }`);
+      const trocados: Record<string, string> = {
+        "Dedinhos surgindo": "Coração batendo",
+        "Olhinhos amadurecendo": "Sente a luz",
+      };
+      const label = trocados[m.label] ?? m.label;
+      expect(SITE).toContain(`${semana}: { emoji: "${m.emoji}", label: "${label}" }`);
       expect(m.label).not.toMatch(
         /nucal|morfológico|viabilidade|crescimento|monitoramento|indução/i,
       );

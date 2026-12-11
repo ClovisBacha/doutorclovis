@@ -24,7 +24,7 @@ describe("os cartões de compartilhar", () => {
     expect(
       cartaoDoMarco({ tipo: "trimestre", trimestre: 2, sementinhas: 100, chave: "z" }, "Theo")
         .titulo,
-    ).toBe("Fim do 2º trimestre!");
+    ).toBe("Última semana do 2º trimestre!");
     expect(cartaoDoMarco({ tipo: "nascimento", sementinhas: 100, chave: "w" }, "Theo").titulo).toBe(
       "Theo chegou!",
     );
@@ -53,11 +53,13 @@ describe("a legenda que o cartão sugere para a Comunidade", () => {
   test("diz só o que o cartão já mostra, curta", () => {
     expect(legendaDoCartao(cartaoDaChama(15, false))).toBe("15 dias seguidos 🔥");
     expect(legendaDoCartao(cartaoDoMarco({ tipo: "trimestre", trimestre: 2 } as never, null))).toBe(
-      "Fim do 2º trimestre! 🎊",
+      "Última semana do 2º trimestre! 🎊",
     );
     expect(legendaDaChegada("Helena")).toBe("Helena chegou! 🍼");
     expect(legendaDaChegada("  ")).toBe("O bebê chegou! 🍼");
-    expect(legendaDaSemana(24)).toMatch(/^Semana 24 \S+$/);
+    expect(legendaDaSemana(22)).toMatch(/^Semana 22 \S+$/);
+    /* Sem figurinha fiel (a abobrinha da 24), vai só a semana. */
+    expect(legendaDaSemana(24)).toBe("Semana 24");
   });
 
   test("a conquista vem entre aspas, com o desenho", () => {

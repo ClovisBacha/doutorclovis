@@ -7,7 +7,7 @@ import { FALAS_DO_PROGRAMA } from "@/lib/meditacao-programa";
 import { ROTEIROS } from "@/lib/meditacao-roteiros";
 import { SESSAO_DO_CASAL } from "@/lib/sessao-do-casal";
 import { TEXTO_REGRAVADO } from "~/lib/audio/regravadas-texto";
-import { blocosDoCasalNoApp } from "~/lib/jornada/casal";
+import { blocosDoCasalNoApp, TEXTO_SEM_VOZ_DO_CASAL } from "~/lib/jornada/casal";
 import {
   FALAS_FORA_DO_APP,
   falaDoFechamento,
@@ -156,7 +156,14 @@ describe("a troca, com as 40 falas regravadas", () => {
     const blocos = blocosDoCasalNoApp(TODAS);
     for (const id of ["casal-05", "casal-13", "casal-15"])
       expect(blocos.find((b) => b.id === id)?.texto).toBe(TODAS[id]!);
-    expect(blocosDoCasalNoApp({})).toEqual(SESSAO_DO_CASAL.blocos);
+    /* Sem gravação nova, valem as do site; a que mudou fica com o texto do app
+       (e sem voz). */
+    expect(blocosDoCasalNoApp({})).toEqual(
+      SESSAO_DO_CASAL.blocos.map((b) => {
+        const semVoz = TEXTO_SEM_VOZ_DO_CASAL[b.id];
+        return semVoz ? { ...b, texto: semVoz.app } : b;
+      }),
+    );
 
     expect(narracaoNoApp("tornozelo", TODAS)).toBe("regravada");
     expect(narracaoNoApp("tornozelo", {})).toBeNull();

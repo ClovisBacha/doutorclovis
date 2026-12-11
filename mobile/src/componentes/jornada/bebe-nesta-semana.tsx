@@ -20,7 +20,12 @@ import { Sobrelinha, TituloDaSecao } from "~/componentes/base";
 import { FichaDoAtalho, GrupoDeAtalhos, LinhaDoAtalho } from "~/componentes/jornada/atalhos";
 import { useMovimentoReduzido } from "~/componentes/movimento";
 import { RAIO_DENTRO_DO_PAINEL } from "~/componentes/painel";
-import { bebeDaSemana, emojiDaFrutaNoApp, retaFinalNoApp } from "~/lib/bebe-da-semana";
+import {
+  bebeDaSemana,
+  emojiDaFrutaNoApp,
+  retaFinalNoApp,
+  rotuloDoTamanho,
+} from "~/lib/bebe-da-semana";
 import { clarear, comAlfa } from "~/lib/cor";
 import { ferramentasDaGestacao, NOME_DOS_MOVIMENTOS } from "~/lib/ferramentas";
 import { dataCurta, dataProvavel, fracaoDaGestacao } from "~/lib/inicio";
@@ -79,7 +84,9 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
   portas?: boolean;
 }) {
   const bebe = bebeDaSemana(semana);
-  const reta = retaFinalNoApp(semana);
+  /* A reta final é da semana DELA: quem arrasta a régua até a 40 estando na
+     20 não lê "Você chegou às 40 semanas". */
+  const reta = mostrarDataProvavel ? retaFinalNoApp(semana) : null;
   const { movimentos } = ferramentasDaGestacao({ semanas: semana, cuidado: false, nasceu: false });
   const comData = mostrarDataProvavel && totalDias != null;
   const dpp = totalDias != null ? dataCurta(dataProvavel(totalDias)) : null;
@@ -87,14 +94,15 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
   /* Nas semanas 4–7 o peso é "—": um travessão de 28 pt parece dado quebrado. */
   const temPeso = bebe.weight.trim() !== "—";
 
-  const tamanho = (
-    <Medida
-      titulo="Tamanho"
-      valor={bebe.size}
-      icone={<Ruler size={16} color={cor.agenda} strokeWidth={2.3} />}
-      ficha={cor.agendaFundo}
-    />
-  );
+  const tamanho =
+    bebe.size === "—" ? null : (
+      <Medida
+        titulo={rotuloDoTamanho(semana)}
+        valor={bebe.size}
+        icone={<Ruler size={16} color={cor.agenda} strokeWidth={2.3} />}
+        ficha={cor.agendaFundo}
+      />
+    );
   const peso = temPeso ? (
     <Medida
       titulo="Peso"
@@ -144,10 +152,12 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
               </Text>
             </View>
           </Ladrilho>
-          <View style={{ flex: 1, gap: 10 }}>
-            {tamanho}
-            {peso}
-          </View>
+          {tamanho || peso ? (
+            <View style={{ flex: 1, gap: 10 }}>
+              {tamanho}
+              {peso}
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
@@ -175,10 +185,16 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
       >
         <FichaDaFruta semana={semana} />
         <View style={{ flex: 1 }}>
-          <Text style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}>
-            Do tamanho de
-          </Text>
-          <Text style={{ ...fonte.forte, ...escala.titulo3, color: cor.texto }}>{bebe.fruit}</Text>
+          {bebe.fruit ? (
+            <>
+              <Text style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}>
+                Do tamanho de
+              </Text>
+              <Text style={{ ...fonte.forte, ...escala.titulo3, color: cor.texto }}>
+                {bebe.fruit}
+              </Text>
+            </>
+          ) : null}
           <Text style={{ marginTop: 3, ...fonte.normal, ...escala.legenda, color: cor.textoCorpo }}>
             {semGeneroDoBebe(bebe.desc)}
           </Text>

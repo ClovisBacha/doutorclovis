@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { babyForWeek, WEEK_MAX, WEEK_MIN } from "@/lib/gestacao";
+import { WEEK_MAX, WEEK_MIN } from "@/lib/gestacao";
 import { semComentarios } from "@/lib/sem-comentarios";
-import { EMOJI_DA_FRUTA_NO_APP, emojiDaFrutaNoApp } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, EMOJI_DA_FRUTA_NO_APP, emojiDaFrutaNoApp } from "~/lib/bebe-da-semana";
 
 /**
  * A FRUTA DA SEMANA (18/11/2026, a vistoria): o emoji do site desenhava "o
@@ -45,7 +45,7 @@ const semTamanho = (fruta: string) =>
     .trim();
 
 const FRUTAS_DA_TABELA = new Set(
-  Array.from({ length: WEEK_MAX - WEEK_MIN + 1 }, (_, i) => babyForWeek(WEEK_MIN + i).fruit),
+  Array.from({ length: WEEK_MAX - WEEK_MIN + 1 }, (_, i) => bebeDaSemana(WEEK_MIN + i).fruit),
 );
 
 describe("a fruta da semana no app", () => {
@@ -72,8 +72,11 @@ describe("a fruta da semana no app", () => {
       "Semente de papoula",
       "Aipo",
       "Abóbora",
-      "Abóbora moranga",
-      "Abóbora grande",
+      "Abobrinha",
+      "Mandioca",
+      "Graviola",
+      "Cacho de bananas",
+      "Cesta de frutas",
       "Limão",
       "Vagem",
     ])
@@ -81,8 +84,10 @@ describe("a fruta da semana no app", () => {
         fruta,
         emoji: null,
       });
-    /* Semana 24 é milho; 38 é alho-poró (sem par); 8 é framboesa (sem par). */
-    expect(emojiDaFrutaNoApp(24)).toBe("🌽");
+    /* Semana 22 é a espiga de milho; 24, a abobrinha (sem par); 38 é alho-poró
+       (sem par); 8 é framboesa (sem par). */
+    expect(emojiDaFrutaNoApp(22)).toBe("🌽");
+    expect(emojiDaFrutaNoApp(24)).toBeNull();
     expect(emojiDaFrutaNoApp(38)).toBeNull();
     expect(emojiDaFrutaNoApp(8)).toBeNull();
   });

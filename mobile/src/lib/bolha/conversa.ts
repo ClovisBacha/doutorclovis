@@ -199,7 +199,7 @@ function convite(destino: Destino, c: ContextoDaBolha): { texto: string; rotulo:
       return {
         texto: doDia(
           [
-            "Que tal começar pela aula de hoje? São dois minutos e cinco perguntas.",
+            "Que tal começar pela aula de hoje? São dois minutos e umas perguntinhas.",
             "A aula de hoje está esperando. Dois minutos e você já sabe mais da sua semana.",
             "Bora aprender uma coisa nova sobre a sua semana? É rapidinho.",
           ],

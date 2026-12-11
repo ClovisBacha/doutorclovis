@@ -31,7 +31,7 @@ const TROCADOS: readonly [number, number][] = [
 ];
 
 const PROIBIDAS =
-  /\b(m[eé]dic[oa]s?|rem[eé]dios?|suplement\w*|[aá]cido f[oó]lico|vitaminas?|vacinas?|exames?|ultrass\w*|consultas?|consultar|aborto|abortamento|riscos?|sangr\w*|enj[oô]o\w*|n[aá]usea\w*|azia|dietas?|[aá]lcool|cigarros?|fumar|cafe[ií]na|doen[cç]as?|infec[cç]\w*|pr[eé]-ecl[aâ]mpsia|diabetes|glicemia|press[aã]o arterial|press[aã]o alta|sintomas?|viabilidade|malforma\w*|hormon\w*|progesterona|hcg|beta-?hcg)\b/i;
+  /\b(m[eé]dic[oa]s?|rem[eé]dios?|suplement\w*|vitaminas?|vacinas?|exames?|ultrass\w*|consultas?|consultar|aborto|abortamento|riscos?|sangr\w*|enj[oô]o\w*|n[aá]usea\w*|azia|dietas?|cigarros?|fumar|cafe[ií]na|doen[cç]as?|infec[cç]\w*|pr[eé]-ecl[aâ]mpsia|diabetes|glicemia|press[aã]o arterial|press[aã]o alta|sintomas?|viabilidade|malforma\w*|hormon\w*|progesterona|hcg|beta-?hcg)\b|(?<![a-zà-ú])([aá]cido f[oó]lico|[aá]lcool)(?![a-zà-ú])/i;
 
 const textoDa = (a: DailyQuiz) =>
   [a.teach, a.funFact ?? "", ...a.questions.flatMap((q) => [q.q, ...q.o, q.why])].join(" \n ");
@@ -124,12 +124,14 @@ describe("o banco de aulas do app", () => {
     /* "quando ELA ainda é um bebê na barriga da própria mãe" fala da mulher, e
        não do bebê: por isso o "ainda" não entra na lista de verbos. "O estribo
        dele" passou por um rascunho do 3º trimestre sem a regra pegar: por isso
-       o "dele/dela" depois de "bebê". */
-    const achou = DIAS_COM_AULA_DO_APP.filter((D) =>
-      /\bo bebê\b[^.!?]{0,60}\b(ele|ela)\b|\b(ele|ela) (já|vai|está|começa|consegue|ouve|sente|mexe)\b|\bbebê\b[^.!?;:]{0,60}\b(dele|dela|nele|nela)\b/i.test(
-        textoDa(APP[String(D)]!),
-      ),
-    );
+       o "dele/dela" depois de "bebê".
+       ⚠️ O `\b` do JavaScript não enxerga letra acentuada: com ele, "o bebê "
+       nunca casava, e a regra ficou meses quase sem pegar nada. */
+    const genero =
+      /(?<![a-zà-ú])o bebê(?![a-zà-ú])[^.!?]{0,60}(?<![a-zà-ú])(ele|ela)(?![a-zà-ú])|(?<![a-zà-ú])(ele|ela) (já|vai|está|começa|consegue|ouve|sente|mexe)(?![a-zà-ú])|(?<![a-zà-ú])bebê(?![a-zà-ú])[^.!?;:]{0,60}(?<![a-zà-ú])(dele|dela|nele|nela)(?![a-zà-ú])/i;
+    for (const frase of ["O bebê já sente que ele flutua.", "O bebê escuta a voz dela."])
+      expect(frase).toMatch(genero);
+    const achou = DIAS_COM_AULA_DO_APP.filter((D) => genero.test(textoDa(APP[String(D)]!)));
     expect(achou).toEqual([]);
   });
 

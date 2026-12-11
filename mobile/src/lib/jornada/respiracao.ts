@@ -8,18 +8,25 @@
 
 import { CICLO, RESPIRO } from "@/lib/meditacao-sessao";
 
-export type Fase = "inspire" | "segure" | "solte";
+/**
+ * `livre` só existe em "sem segurar" (10/12/2026, a auditoria da trilha): o
+ * ciclo vira inspire, solte e um tempo livre, no lugar da pausa de ar preso. Os
+ * mesmos 16 s, para as falas continuarem caindo no começo de cada respiração.
+ */
+export type Fase = "inspire" | "segure" | "solte" | "livre";
 
 export const ROTULO_DA_FASE: Record<Fase, string> = {
   inspire: "Inspire",
   segure: "Segure",
   solte: "Solte",
+  livre: "Respire à vontade",
 };
 
 export const DURACAO_DA_FASE: Record<Fase, number> = {
   inspire: RESPIRO.in,
   segure: RESPIRO.hold,
   solte: RESPIRO.out,
+  livre: RESPIRO.hold,
 };
 
 export type Instante = {
@@ -31,7 +38,7 @@ export type Instante = {
   progresso: number;
 };
 
-export function instanteNoTempo(segundos: number): Instante {
+export function instanteNoTempo(segundos: number, semSegurar = false): Instante {
   const t = Math.max(0, segundos);
   const ciclo = Math.floor(t / CICLO);
   const dentro = t - ciclo * CICLO;
@@ -40,6 +47,9 @@ export function instanteNoTempo(segundos: number): Instante {
   if (dentro < RESPIRO.in) {
     fase = "inspire";
     inicio = 0;
+  } else if (semSegurar) {
+    fase = dentro < RESPIRO.in + RESPIRO.out ? "solte" : "livre";
+    inicio = fase === "solte" ? RESPIRO.in : RESPIRO.in + RESPIRO.out;
   } else if (dentro < RESPIRO.in + RESPIRO.hold) {
     fase = "segure";
     inicio = RESPIRO.in;
@@ -72,13 +82,13 @@ export function instanteNoTempo(segundos: number): Instante {
 export type ForcaDoToque = "macio" | "leve" | "medio";
 export type ToqueDoRespiro = { ms: number; forca: ForcaDoToque };
 
-const PASSO_DO_TOQUE: Record<Exclude<Fase, "segure">, readonly [number, number]> = {
+const PASSO_DO_TOQUE: Record<Exclude<Fase, "segure" | "livre">, readonly [number, number]> = {
   inspire: [420, 150],
   solte: [240, 820],
 };
 
 export function toquesDaFase(fase: Fase): ToqueDoRespiro[] {
-  if (fase === "segure") return [];
+  if (fase === "segure" || fase === "livre") return [];
   const dur = DURACAO_DA_FASE[fase] * 1000;
   const [de, ate] = PASSO_DO_TOQUE[fase];
   const fora: ToqueDoRespiro[] = [];

@@ -22,7 +22,7 @@
  * Sem react-native aqui: é testado pelo bun.
  */
 
-import { bebeDaSemana } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { nestaSemanaDoPos, ULTIMA_IDADE_DA_TRILHA } from "~/lib/jornada/pos-parto";
 
 export const DIAS_AGENDADOS = 14;
@@ -204,7 +204,7 @@ export function textoDaSemanaNova(
     const quem = c.nomeDoBebe?.trim() || "Seu bebê";
     return {
       titulo: `Semana ${semana} começou!`,
-      corpo: `${quem} agora tem o tamanho de ${bebe.fruit.toLowerCase()}. ${bebe.desc}`,
+      corpo: `${quem} agora tem o tamanho de ${frutaComArtigo(bebe.fruit)}. ${bebe.desc}`,
     };
   }
   if (c.modo === "pos" && c.idadeDias != null) {

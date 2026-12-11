@@ -36,7 +36,7 @@ import { sombraDoTexto, type Ceu } from "~/componentes/ceu-vivo";
 import { BOLHA_DO_CEU } from "~/componentes/artes";
 import { corJornada } from "~/componentes/jornada/cores";
 import { Flutuar, useMovimentoReduzido } from "~/componentes/movimento";
-import { bebeDaSemana } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { comAlfa } from "~/lib/cor";
 import { gravarChave } from "~/lib/jornada/loja";
 import {
@@ -483,8 +483,8 @@ export const CeuDoBebe = memo(function CeuDoBebe({
           }}
         >
           {modo === "semanas" || viajando
-            ? `Semana ${vista} · tamanho de ${bebe.fruit.toLowerCase()}`
-            : `${semana} semanas${dias > 0 ? ` e ${dias} ${dias === 1 ? "dia" : "dias"}` : ""}`}
+            ? `Semana ${vista}${bebe.fruit ? ` · tamanho de ${frutaComArtigo(bebe.fruit)}` : ""}`
+            : `${semana} ${semana === 1 ? "semana" : "semanas"}${dias > 0 ? ` e ${dias} ${dias === 1 ? "dia" : "dias"}` : ""}`}
         </Text>
 
         <ReguaDoTempo
@@ -520,9 +520,11 @@ export const CeuDoBebe = memo(function CeuDoBebe({
             </>
           ) : viajando ? (
             <>
-              <Selo icone={<Ruler size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-                {bebe.size}
-              </Selo>
+              {bebe.size !== "—" ? (
+                <Selo icone={<Ruler size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
+                  {bebe.size}
+                </Selo>
+              ) : null}
               {bebe.weight !== "—" ? (
                 <Selo icone={<Weight size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
                   {bebe.weight}

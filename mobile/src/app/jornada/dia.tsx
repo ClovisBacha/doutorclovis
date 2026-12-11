@@ -47,11 +47,9 @@ import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, luz, margem, som
  * os sons. Num dia que passou, ela mostra o que foi feito, sem cobrar.
  *
  * Cada linha abre a atividade que o app já tem (aula, mexer, meditar, a carta
- * e a gratidão), feita ou não: feito não é desabilitado. ⚠️ Diferença
- * deliberada do site: lá um dia PASSADO também abre as atividades, só que sem
- * valer nada; aqui as telas de atividade marcam sempre o dia de HOJE, então o
- * dia passado mostra o que foi feito e não abre nada — abrir marcaria hoje em
- * nome de ontem.
+ * e a gratidão), feita ou não: feito não é desabilitado. Num dia que passou,
+ * só a AULA abre, para ler (`?ler=D`: não paga nem acende a chama); as outras
+ * telas marcam sempre o dia de HOJE, e abrir marcaria hoje em nome de ontem.
  */
 
 const ROTA: Record<ChaveDoCuidado, string> = {
@@ -237,7 +235,7 @@ export default function FolhaDoDia() {
           </View>
           {!ehHoje ? (
             <Text style={{ ...fonte.media, ...escala.legenda, color: ceu.sec, ...sombraNoCeu }}>
-              Os cuidados contam no dia de hoje.
+              Os cuidados contam no dia de hoje. A aula deste dia dá para ler.
             </Text>
           ) : null}
         </View>
@@ -252,91 +250,107 @@ export default function FolhaDoDia() {
             ...MATERIAL,
           }}
         >
-          {cuidados.map(({ chave: c, titulo, sub, feito: fez }, i) => (
-            <View key={c}>
-              {i > 0 ? (
-                <View
-                  style={{
-                    height: StyleSheet.hairlineWidth,
-                    marginLeft: 82,
-                    backgroundColor: cor.borda,
-                  }}
-                />
-              ) : null}
-              {/* A linha de lista do iOS: o toque acende (esmaece), não encolhe. */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${titulo}. ${fez ? "Feito" : sub}`}
-                accessibilityState={{ disabled: !ehHoje }}
-                disabled={!ehHoje}
-                onPress={() => {
-                  toque();
-                  abrir(c);
-                }}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 14,
-                  paddingVertical: 10,
-                  paddingLeft: 12,
-                  paddingRight: 14,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <View
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 18,
-                    ...curva,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: FICHA[c],
-                  }}
-                >
-                  <Image source={ARTE[c]} style={{ width: 46, height: 46 }} contentFit="contain" />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text
-                    style={{
-                      ...fonte.forte,
-                      ...escala.chamada,
-                      color: fez ? cor.textoApagado : cor.texto,
-                    }}
-                  >
-                    {titulo}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={{
-                      marginTop: 1,
-                      ...fonte.normal,
-                      ...escala.nota,
-                      color: cor.textoApagado,
-                    }}
-                  >
-                    {fez ? `Feito · ${semOTempo(sub)}` : sub}
-                  </Text>
-                </View>
-                {fez ? (
+          {cuidados.map(({ chave: c, titulo, sub, feito: fez }, i) => {
+            const paraLer = !ehHoje && c === "aula";
+            const podeAbrir = ehHoje || paraLer;
+            const legenda = paraLer
+              ? fez
+                ? "Feito · toque para reler"
+                : "Toque para ler"
+              : fez
+                ? `Feito · ${semOTempo(sub)}`
+                : sub;
+            return (
+              <View key={c}>
+                {i > 0 ? (
                   <View
                     style={{
-                      width: 26,
-                      height: 26,
-                      borderRadius: 13,
+                      height: StyleSheet.hairlineWidth,
+                      marginLeft: 82,
+                      backgroundColor: cor.borda,
+                    }}
+                  />
+                ) : null}
+                {/* A linha de lista do iOS: o toque acende (esmaece), não encolhe. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${titulo}. ${paraLer ? legenda : fez ? "Feito" : sub}`}
+                  accessibilityState={{ disabled: !podeAbrir }}
+                  disabled={!podeAbrir}
+                  onPress={() => {
+                    toque();
+                    if (paraLer) router.push(rota(`/jornada/aula?ler=${D}`) as never);
+                    else abrir(c);
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 14,
+                    paddingVertical: 10,
+                    paddingLeft: 12,
+                    paddingRight: 14,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <View
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 18,
+                      ...curva,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: cor.ok,
+                      backgroundColor: FICHA[c],
                     }}
                   >
-                    <Check size={15} color={cor.branco} strokeWidth={3.2} />
+                    <Image
+                      source={ARTE[c]}
+                      style={{ width: 46, height: 46 }}
+                      contentFit="contain"
+                    />
                   </View>
-                ) : ehHoje ? (
-                  <ChevronRight size={20} color={cor.chevron} strokeWidth={2.4} />
-                ) : null}
-              </Pressable>
-            </View>
-          ))}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={{
+                        ...fonte.forte,
+                        ...escala.chamada,
+                        color: fez ? cor.textoApagado : cor.texto,
+                      }}
+                    >
+                      {titulo}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={{
+                        marginTop: 1,
+                        ...fonte.normal,
+                        ...escala.nota,
+                        color: cor.textoApagado,
+                      }}
+                    >
+                      {legenda}
+                    </Text>
+                  </View>
+                  {fez ? (
+                    <View
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 13,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: cor.ok,
+                      }}
+                    >
+                      <Check size={15} color={cor.branco} strokeWidth={3.2} />
+                    </View>
+                  ) : podeAbrir ? (
+                    <ChevronRight size={20} color={cor.chevron} strokeWidth={2.4} />
+                  ) : null}
+                </Pressable>
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
 

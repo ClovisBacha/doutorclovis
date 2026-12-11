@@ -34,7 +34,10 @@ import {
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
-import { perguntaDoDiaNoApp } from "~/lib/jornada/gratidao";
+import { CHAVE_CHECKIN, lerCheckin, marcouHumorHoje } from "~/lib/jornada/caminho";
+import { desdeDestaGestacao } from "~/lib/jornada/cartas";
+import { CHECKINS_DE_DIA_DIFICIL, perguntaDoDiaNoApp } from "~/lib/jornada/gratidao";
+import { useLoja } from "~/lib/jornada/loja";
 import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
@@ -119,9 +122,18 @@ export default function GratidaoTela() {
   /* `null` = ainda não sei, ou não consegui ler: a tela nunca afirma "essa foi
      a primeira" a quem tem dezenas guardadas só porque a leitura falhou. */
   const [total, setTotal] = useState<number | null>(null);
-  const [diaDificil, setDiaDificil] = useState(false);
+  const [dificilNoDiario, setDiaDificil] = useState(false);
+  const { blob } = useLoja();
+  const checkin = lerCheckin(blob[CHAVE_CHECKIN]);
+  const diaDificil =
+    dificilNoDiario ||
+    (marcouHumorHoje(checkin, new Date()) && CHECKINS_DE_DIA_DIFICIL.has(checkin.mood ?? ""));
   const [marco, setMarco] = useState<number | null>(null);
   const [cartaNova, setCartaNova] = useState(false);
+  /* A carta das coisas boas é desta gestação: o que veio antes não conta. */
+  const desde = desdeDestaGestacao(at.perfil ?? null, new Date());
+  const antigas = desde ? (gratidoes?.filter((g) => g.quando.slice(0, 10) < desde).length ?? 0) : 0;
+  const destas = total == null ? null : total - antigas;
   const [favorita, setFavorita] = useState<string | null>(null);
   const [aplicouBancada, setAplicouBancada] = useState(false);
 
@@ -171,8 +183,14 @@ export default function GratidaoTela() {
         setGratidoes(lidas);
         setTotal(minhas.count ?? lidas.length);
         /* O resumo de domingo entra ANTES de escrever, e só para quem ainda não
-           escreveu hoje — quem já registrou não é interrompida na volta. */
-        if (!at.jaFeita && ehDomingoDeResumo(new Date(), gratidoesDaSemana(lidas, new Date())))
+           escreveu hoje — quem já registrou não é interrompida na volta. No Modo
+           Cuidado ele não existe: traria de volta o que ela anotou na gestação,
+           sem ela pedir. */
+        if (
+          !at.cuidado &&
+          !at.jaFeita &&
+          ehDomingoDeResumo(new Date(), gratidoesDaSemana(lidas, new Date()))
+        )
           setEtapa("resumo");
       }
       if (!hoje.error && hoje.data) {
@@ -182,7 +200,7 @@ export default function GratidaoTela() {
     return () => {
       vivo = false;
     };
-  }, [at.uid, at.pronto, at.jaFeita]);
+  }, [at.uid, at.pronto, at.jaFeita, at.cuidado]);
 
   useEffect(() => {
     if (aplicouBancada || !at.pronto || !ehBancada()) return;
@@ -240,7 +258,7 @@ export default function GratidaoTela() {
     if (m && Platform.OS !== "web") {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
-    setCartaNova(!at.cuidado && novoTotal != null && cartaAcabouDeNascer(novoTotal));
+    setCartaNova(!at.cuidado && destas != null && cartaAcabouDeNascer(destas + 1));
     setSalvando(false);
     setEtapa("guardado");
     setDesfecho(
@@ -258,14 +276,18 @@ export default function GratidaoTela() {
 
   const irParaCarta = () => router.push({ pathname: "/jornada/bebe", params: { delas: "1" } });
   /* A carta mora no Momento com o bebê, que não existe no Modo Cuidado. */
-  const temCarta = !at.cuidado && total != null && total >= MINIMO_PARA_CARTA;
+  const temCarta = !at.cuidado && destas != null && destas >= MINIMO_PARA_CARTA;
 
   let miolo: ReactNode;
   if (etapa === "guardado") {
     /* A releitura usa o total como semente, como no site: cada nova guardada
        traz outra lembrança. Nunca a de hoje nem a de ontem — isso é eco. */
+    /* No Modo Cuidado, nenhuma lembrança volta sozinha (a releitura preferia a
+       mais antiga, escrita na gestação). O diário continua em "Ver todas". */
     const releitura =
-      gratidoes && total != null ? gratidaoParaReler(gratidoes, new Date(), total) : null;
+      !at.cuidado && gratidoes && total != null
+        ? gratidaoParaReler(gratidoes, new Date(), total)
+        : null;
     const frase =
       total == null
         ? "Guardei 💛 Está no seu diário."

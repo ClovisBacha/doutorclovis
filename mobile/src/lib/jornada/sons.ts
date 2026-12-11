@@ -1,3 +1,4 @@
+import { HISTORIAS, type Historia } from "@/lib/historias-para-dormir";
 import { ROTULO_DO_SOM, type SomKey } from "@/lib/som-receitas";
 
 /**
@@ -31,3 +32,15 @@ export const ROTULO_DO_SOM_NO_APP = Object.fromEntries(
     return [k, t && t.site === r.sub ? { ...r, sub: t.app } : r];
   }),
 ) as typeof ROTULO_DO_SOM;
+
+/**
+ * AS HISTÓRIAS COMO O APP AS CONTA. Os trechos têm voz gravada: o que promete
+ * efeito ("amanhã você vai estar mais descansada") sai da história, em vez de
+ * mudar de texto.
+ */
+export const TRECHOS_FORA_DO_APP: ReadonlySet<string> = new Set(["mar-23"]);
+
+export const HISTORIAS_NO_APP: Historia[] = HISTORIAS.map((h) => ({
+  ...h,
+  blocos: h.blocos.filter((b) => !TRECHOS_FORA_DO_APP.has(b.id)),
+}));

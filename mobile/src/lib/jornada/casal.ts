@@ -35,7 +35,22 @@ export function blocosDoCasalNoApp(
   regravadas: Readonly<Record<string, string>> = TEXTO_REGRAVADO,
 ): readonly BlocoDoCasal[] {
   return SESSAO_DO_CASAL.blocos.map((b) => {
-    const texto = regravadas[b.id];
+    const texto = regravadas[b.id] ?? TEXTO_SEM_VOZ_DO_CASAL[b.id]?.app;
     return texto ? { ...b, texto } : b;
   });
 }
+
+/**
+ * Falas que mudaram e ainda não foram regravadas: o texto é o do app e o bloco
+ * fica SEM voz (a gravação diria a frase antiga). A do reconhecimento da voz
+ * está demonstrada para a da mãe, e quem fala aqui é quem acompanha.
+ */
+export const TEXTO_SEM_VOZ_DO_CASAL: Readonly<Record<string, { site: string; app: string }>> = {
+  "casal-11": {
+    site: "O bebê já reconhece a sua voz há semanas, e reconhece porque você fala perto — não porque você fala bonito.",
+    app: "Diga alguma coisa em voz alta. Não precisa ser bonito, e não precisa ser para mais ninguém além de vocês. Diga o nome, ou diga o que você fez hoje. O bebê já ouve os sons de fora, e a sua voz pode ser um deles.",
+  },
+};
+
+/** Os blocos em que se pede pressão: ela pode pedir mais leve, ou parar. */
+export const BLOCOS_COM_PRESSAO: ReadonlySet<string> = new Set(["casal-07", "casal-08"]);
