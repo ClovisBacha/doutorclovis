@@ -57,6 +57,7 @@ const vem = (
 const fora = (motivo: string): Destino => ({ tipo: "fora", motivo });
 
 const CENARIO = "era o fundo da trilha, que agora é o céu da hora";
+const PREMIO = "virou prêmio de missão no quartinho; nunca foi à venda no app";
 const BOLINHAS = "era a pele das bolinhas da trilha, que não se personaliza mais";
 
 /** O destino de cada item do catálogo, pelo id da lojinha. */
@@ -102,6 +103,38 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "ceu-passarinhos": quarto("passarinhos"),
   "ceu-nuvem": quarto("nuvem"),
 
+  /* ── O segundo lote (15/12/2026) ── */
+  "bicho-gato": quarto("gatinho"),
+  "bicho-raposa": quarto("raposinha"),
+  "especial-carrossel": fora("o carrossel do quarto é presente da Bolha; este nunca foi à venda"),
+
+  /* ── O terceiro lote (15/12/2026): o resto do que a loja por fase vende ── */
+  "objeto-novelo": quarto("cesta-de-trico"),
+  "objeto-matrioska": quarto("matrioskas"),
+  "bicho-coruja": quarto("corujinha"),
+  "planta-cogumelo": quarto("cogumelos"),
+  "ceu-lua": quarto("lua-de-parede"),
+  "ceu-sol": quarto("quadro-sol"),
+  "ceu-pipa": quarto("pipa"),
+  "ceu-balao-ar": quarto("balaozinho"),
+  "ceu-cometa": quarto("estrela-cadente"),
+  "ceu-estrelinhas": quarto("estrelas-de-parede"),
+  "ceu-arcoiris": quarto("arco-iris"),
+  "bicho-caracol": quarto("caracol"),
+  "bicho-lagarta": quarto("lagartinha"),
+  "bicho-esquilo": quarto("esquilinho"),
+  "bicho-ourico": quarto("ourico"),
+  "objeto-fones": quarto("radinho"),
+  "bicho-passaro": quarto("cuco"),
+  "agua-caranguejo": quarto("caranguejinho"),
+  "agua-sapinho": quarto("sapinho"),
+  "agua-cisne": quarto("cisne"),
+  "agua-golfinho": quarto("golfinho"),
+  "agua-peixinho": quarto("peixinho"),
+  "especial-primavera": quarto("flores-da-janela"),
+  "especial-chuva": quarto("galochas"),
+  "luz-pisca": quarto("cordao-de-luzes"),
+
   /* ── O ar do quarto (por código, sem arte) ── */
   "clima-petalas": ar("petalas"),
   "clima-bolhas": ar("bolhas"),
@@ -110,68 +143,20 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
   "clima-neve": ar("neve"),
   "clima-poeira": ar("poeira"),
 
-  /* ── Objetos que vêm para o quarto ── */
-  "objeto-novelo": vem("Cesta de tricô", "decoracao", "chao", "no chão, ao lado da poltrona"),
-  "objeto-fones": vem("Caixinha de som", "decoracao", "movel", "em cima da cômoda"),
-  "objeto-matrioska": vem("Matrioskas", "brinquedos", "movel", "em cima da cômoda"),
-  "objeto-caixinha": vem("Caixinha de música", "brinquedos", "movel", "em cima da cômoda"),
+  /* ── Nunca foram à venda no app: no quarto, são prêmios de missão (15/12/2026) ── */
+  "objeto-caixinha": fora(PREMIO),
+  "planta-bonsai": fora(PREMIO),
+  "planta-roseira": fora(PREMIO),
+  "planta-palmeira": fora(PREMIO),
+  "bicho-ovelha": fora(PREMIO),
+  "agua-foca": fora(PREMIO),
+  "especial-vagalume": fora(PREMIO),
 
-  /* ── As plantas: em vasos ── */
-  "planta-bonsai": vem("Bonsai", "plantas", "movel", "na prateleira"),
-  "planta-roseira": vem("Roseira", "plantas", "chao", "num vaso, no canto"),
-  "planta-palmeira": vem("Palmeirinha", "plantas", "chao", "num vaso grande, no canto"),
-  "planta-cogumelo": vem(
-    "Abajur de cogumelo",
-    "decoracao",
-    "chao",
-    "no chão, ao lado do berço",
-    "luzNoturna",
-  ),
-
-  /* ── Os bichinhos viram pelúcias ── */
+  /* ── Os dois que ainda esperam ── */
   /* A borboleta ficou fora do primeiro lote (04/12/2026): a lojinha só a
      vende com 10 troféus, e o quarto ainda não mostra troféu. */
   "bicho-borboleta": vem("Borboletas", "decoracao", "parede", "voando na parede"),
-  "bicho-gato": vem("Gatinho", "brinquedos", "chao", "no chão"),
-  "bicho-passaro": vem("Passarinho", "brinquedos", "movel", "na prateleira"),
-  "bicho-raposa": vem("Raposinha", "brinquedos", "chao", "no chão"),
-  "bicho-caracol": vem("Caracol", "brinquedos", "chao", "no tapete"),
-  "bicho-lagarta": vem("Lagartinha", "brinquedos", "chao", "no tapete"),
-  "bicho-esquilo": vem("Esquilinho", "brinquedos", "chao", "no chão"),
-  "bicho-ourico": vem("Ouriço", "brinquedos", "chao", "no tapete"),
-  "bicho-ovelha": vem("Ovelhinha", "brinquedos", "chao", "no chão"),
-  "bicho-coruja": vem("Corujinha", "brinquedos", "movel", "na prateleira"),
-  "agua-golfinho": vem("Golfinho", "brinquedos", "chao", "no chão"),
-  "agua-sapinho": vem("Sapinho", "brinquedos", "chao", "no tapete"),
-  "agua-caranguejo": vem("Caranguejinho", "brinquedos", "chao", "no tapete"),
-  "agua-peixinho": vem("Peixinho", "brinquedos", "chao", "no tapete"),
-  "agua-cisne": vem("Cisne", "brinquedos", "chao", "no chão"),
-  "agua-foca": vem("Foquinha", "brinquedos", "chao", "no chão"),
-
-  /* ── O céu vira parede, teto e brinquedo ── */
-  "ceu-estrelinhas": vem(
-    "Estrelinhas no teto",
-    "decoracao",
-    "parede",
-    "coladas no alto da parede",
-    "brilhaNoEscuro",
-  ),
-  "ceu-sol": vem("Quadro do sol", "decoracao", "parede", "na parede"),
-  "ceu-lua": vem("Luminária de lua", "decoracao", "parede", "na parede", "luzNoturna"),
-  "ceu-arcoiris": vem("Arco-íris de madeira", "brinquedos", "chao", "no tapete"),
-  "ceu-pipa": vem("Pipa", "decoracao", "parede", "pendurada na parede"),
-  "ceu-balao-ar": vem("Balãozinho", "decoracao", "parede", "pendurado no alto"),
-  "ceu-cometa": vem("Estrela cadente", "decoracao", "parede", "na parede", "tintaQueBrilha"),
-
-  /* ── As luzes ── */
-  "luz-pisca": vem("Varal de luzinhas", "decoracao", "parede", "no alto da parede", "luzinhas"),
   "luz-lanterna": vem("Lanterninha", "decoracao", "chao", "no chão", "luzNoturna"),
-
-  /* ── Os especiais que cabem num quarto ── */
-  "especial-vagalume": vem("Pote de vaga-lumes", "decoracao", "movel", "na prateleira", "luzinhas"),
-  "especial-carrossel": vem("Carrossel", "brinquedos", "movel", "em cima da cômoda"),
-  "especial-primavera": vem("Flores na janela", "plantas", "movel", "no peitoril da janela"),
-  "especial-chuva": vem("Chuva na janela", "decoracao", "parede", "lá fora, na janela"),
 
   /* ── O que sai do jogo ── */
   "fundo-simples": fora(CENARIO),

@@ -23,31 +23,25 @@ const tocando: Partial<Record<Canal, AudioPlayer>> = {};
    vez, a voz começaria a falar com a sessão já pausada ou fechada. */
 const vez: Record<Canal, number> = { guia: 0, pulso: 0 };
 let modo: Promise<unknown> | null = null;
-let modoComFundo: boolean | null = null;
 
 /**
- * O modo de áudio: toca no silencioso e mistura com o resto. `fundo` é só para
- * a noite (os sons e as histórias para dormir), que continuam com a tela
- * apagada; as sessões guiadas param quando o app sai da tela. O modo só é
- * reaplicado quando muda.
+ * O modo de áudio: toca no silencioso e mistura com o resto. Nada toca com o
+ * app fora da tela: o modo de segundo plano saiu em 11/12/2026 (a Apple recusou
+ * o build 67 pela 2.5.4), e quem precisa do som a noite toda (os Sons para
+ * dormir) deixa a tela acesa e escura.
  */
-export function prepararModo(o: { fundo?: boolean } = {}) {
-  const fundo = !!o.fundo;
-  if (!modo || modoComFundo !== fundo) {
-    modoComFundo = fundo;
-    modo = setAudioModeAsync({
-      playsInSilentMode: true,
-      interruptionMode: "mixWithOthers",
-      shouldPlayInBackground: fundo,
-    }).catch(() => {});
-  }
+export function prepararModo() {
+  modo ??= setAudioModeAsync({
+    playsInSilentMode: true,
+    interruptionMode: "mixWithOthers",
+    shouldPlayInBackground: false,
+  }).catch(() => {});
   return modo;
 }
 
 /** Outro módulo trocou o modo (o alarme do SOS): o próximo som reaplica o seu. */
 export function esquecerModo() {
   modo = null;
-  modoComFundo = null;
 }
 
 export function pararCanal(canal: Canal) {
@@ -81,7 +75,6 @@ export function tocarVoz(
   o: {
     canal?: Canal;
     volume?: number;
-    fundo?: boolean;
     velocidade?: number;
     aoAcabar?: () => void;
   } = {},
@@ -90,7 +83,7 @@ export function tocarVoz(
   const canal = o.canal ?? "guia";
   pararCanal(canal);
   const minha = vez[canal];
-  void prepararModo({ fundo: o.fundo }).then(() => {
+  void prepararModo().then(() => {
     if (vez[canal] !== minha) return;
     let p: AudioPlayer;
     try {

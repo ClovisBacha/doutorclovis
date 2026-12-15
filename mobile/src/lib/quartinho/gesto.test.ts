@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { semComentarios } from "@/lib/sem-comentarios";
 import {
+  acompanharPinca,
   ANDOU,
   deslocamentoDasPaginas,
+  gestoDaAlca,
   intencaoDoDedo,
   paginaDepoisDoGesto,
   SEGURAR_PARA_MOVER_MS,
@@ -47,10 +49,43 @@ describe("o gesto num item do quartinho e as páginas dos cômodos (07/12/2026)"
     const tela = semComentarios(
       readFileSync(join(import.meta.dir, "..", "..", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
+    const gesto = semComentarios(
+      readFileSync(
+        join(import.meta.dir, "..", "..", "componentes", "quartinho", "gesto-do-item.ts"),
+        "utf8",
+      ),
+    );
     expect(tela).toMatch(/<PaginasDosComodos/);
     expect(tela).toMatch(/scrollEnabled=\{!travada\}/);
-    expect(tela).toMatch(/TRAVAR_PAGINAS_MS/);
-    expect(tela).toMatch(/paginas\.travadas\(\)/);
+    expect(gesto).toMatch(/PanResponder\.create\(/);
+    expect(gesto).toMatch(
+      /onPanResponderTerminationRequest: \(\) => modo === "esperando" \|\| modo === "nada"/,
+    );
+    expect(gesto).toMatch(/TRAVAR_PAGINAS_MS/);
+    expect(gesto).toMatch(/paginas\.travadas\(\)/);
     expect(tela).not.toMatch(/scrollEnabled=\{!arrastando\}/);
+  });
+
+  test("dois dedos: abrir aumenta, rodar gira, e a conta continua quando o dedo volta", () => {
+    const d = (pageX: number, pageY: number) => ({ pageX, pageY });
+    const p = acompanharPinca();
+    expect(p([d(0, 0)])).toEqual({ fator: 1, giro: 0 });
+    expect(p([d(0, 0), d(100, 0)])).toEqual({ fator: 1, giro: 0 });
+    const g = p([d(0, 0), d(0, 200)]);
+    expect(g.fator).toBeCloseTo(2, 6);
+    expect(g.giro).toBeCloseTo(90, 6);
+    expect(p([d(0, 0)])).toEqual(g);
+    p([d(0, 0), d(100, 0)]);
+    expect(p([d(0, 0), d(50, 0)]).fator).toBeCloseTo(1, 6);
+  });
+
+  test("as alças: afastar do meio aumenta, rodar em volta dele gira pelo caminho curto", () => {
+    expect(gestoDaAlca("tamanho", [100, 100], [150, 100], [200, 100])).toEqual({
+      fator: 2,
+      giro: 0,
+    });
+    const g = gestoDaAlca("giro", [0, 0], [-10, 1], [-10, -1]);
+    expect(g.giro).toBeGreaterThan(0);
+    expect(g.giro).toBeLessThan(20);
   });
 });

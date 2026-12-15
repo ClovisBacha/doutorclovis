@@ -117,11 +117,21 @@ describe("as atividades no Amanhecer, sem relógio no JS", () => {
   test("as telas da noite acendem a barra de status, e a folha de sons é a nativa", () => {
     expect(de("app", "jornada", "casal.tsx")).toMatch(/<StatusBar style="light" animated \/>/);
     const dormir = de("app", "jornada", "dormir.tsx");
-    expect(dormir).toMatch(/<StatusBar style="light" animated \/>/);
+    expect(dormir).toMatch(/<StatusBar style="light"[^>]* animated \/>/);
     expect(dormir).toMatch(/<StatusBar style="light" hidden=\{escuro\} animated \/>/);
     expect(de("componentes", "jornada", "atividade.tsx")).toMatch(/presentationStyle="pageSheet"/);
     const folha = de("componentes", "jornada", "folha-de-sons.tsx");
     expect(folha).toMatch(/<FolhaDaAtividade/);
     expect(folha).not.toMatch(/transparent/);
   });
+});
+
+/* A Apple recusou o build 67 (2.5.4): o app declarava áudio em segundo plano e
+   eles não acharam. Religar pede o vídeo num iPhone de verdade para a revisão. */
+test("nada toca com o app fora da tela, e os sons deixam a tela acesa", () => {
+  const raiz = join(import.meta.dir, "..", "..", "..");
+  const le = (c: string) => readFileSync(join(raiz, c), "utf8");
+  expect(le("app.json")).toContain('"enableBackgroundPlayback": false');
+  expect(le("src/lib/audio/voz.ts")).toContain("shouldPlayInBackground: false");
+  expect(le("src/app/jornada/dormir.tsx")).toContain('<MantemAcesa marca="dc-sons" />');
 });

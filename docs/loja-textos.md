@@ -227,11 +227,18 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (primeira submissão)
+**Novidades desta versão** (1.0.1, build 69)
 
 ```
-Primeira versão do Mãe Esperta.
+O quartinho do bebê cresceu:
+
+• 44 itens novos para o quarto, o banho e a cozinha
+• Toque num item para mudar o tamanho, girar, virar e colocar na frente ou atrás dos outros
+• 15 missões novas, cada uma com um prêmio para o quartinho
+• Compartilhe o seu quartinho com quem você ama
 ```
+
+A da 1.0 foi "Primeira versão do Mãe Esperta."
 
 ---
 
@@ -336,6 +343,10 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
+BUILD 68 - WHAT CHANGED (guidelines 2.5.4 and 2.3.6)
+2.5.4: we removed "audio" from UIBackgroundModes. The app no longer plays audio in the background; the sleep sounds keep the screen on and dimmed while they play.
+2.3.6: the Age Rating was updated, Age Assurance is now "None".
+
 CONTA DE DEMONSTRAÇÃO
 E-mail: (crie uma conta de teste povoada e coloque aqui)
 Senha: (idem)
@@ -442,6 +453,9 @@ até existir a validação da compra no servidor.
       contato@drclovisbacha.com.br.
 - [x] **Enviado para a revisão em 09/12/2026, às 23h43**: a versão 1.0 com o
       build 67, só no Brasil, grátis, lançamento automático depois da aprovação.
+- [x] **Recusado em 10/12** (2.3.6 "Restrição por idade" marcada sem existir; 2.5.4
+      áudio em segundo plano que eles não acharam). Corrigido em 11/12 com o
+      build 68: o modo de áudio saiu e a idade virou "Não". Reenviado em 11/12.
 - [x] As capturas de tela (refeitas em 09/12 com a barra nova, pela bancada,
       com nomes de exemplo): `mobile/loja/capturas-6.9/com-legenda/`.
 - [x] O questionário de privacidade, com a tabela acima (publicado em 09/12,

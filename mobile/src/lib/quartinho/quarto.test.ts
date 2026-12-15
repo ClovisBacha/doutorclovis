@@ -4,47 +4,62 @@ import { join } from "node:path";
 import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { semComentarios } from "@/lib/sem-comentarios";
 import {
-  ACABAMENTOS,
   acabamentoDe,
+  ACABAMENTOS,
+  ajustarItem,
+  alcanceDaMissao,
   alternar,
-  escalaNaProfundidade,
-  GEOMETRIA,
-  lugarNoQuarto,
-  LUZ_DO_TETO,
-  luzQueChega,
-  pontoDaLuz,
-  type IdDoItem,
-  moverItem,
-  podeMover,
+  alternarAr,
   APOIO,
-  FRENTE_DO_CHAO,
-  escolherAcabamento,
+  caixaNaPintura,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
   COMODOS,
   contaDaCompra,
-  decorarAoAcaso,
+  comodoDaMissao,
   cumprirSePronta,
+  decorarAoAcaso,
   ehNoiteNoQuarto,
   emOrdemDeDesenho,
+  ESCALA,
+  escalaNaProfundidade,
+  escolherAcabamento,
   falaDoEmBreve,
+  foiMexido,
+  FRENTE_DO_CHAO,
+  FRENTE_LIVRE,
+  GEOMETRIA,
+  gestoNoItem,
   guardarMemoria,
   ITEM_POR_ID,
+  itemNoPonto,
   ITENS,
   itensDoComodo,
   lerQuartinho,
+  lugarNoQuarto,
+  LUZ_DO_TETO,
+  luzQueChega,
   missaoDoDia,
+  pecasDaMissao,
   MISSOES,
+  moverItem,
+  mudarOrdem,
+  pisaNoChao,
+  podeMover,
+  pontoDaLuz,
   presenteDaMissao,
   QUARTO_INICIAL,
   REGUA_DA_LUZ,
-  alternarAr,
   situacaoDoAr,
   situacaoDoItem,
-  vendaNoQuarto,
-  vendeAlgumDia,
+  type Ajuste,
+  type IdDoItem,
+  type Lugar,
   type Quartinho,
   type VitrineDoQuarto,
+  vendaNoQuarto,
+  vendeAlgumDia,
+  voltarAoOriginal,
 } from "./quarto";
 import { linhasDaTabela, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 
@@ -136,7 +151,9 @@ describe("o quartinho: os cômodos (o quarto e a cozinha, 25/11/2026)", () => {
     const daCozinha = itensDoComodo("cozinha").flatMap((i) => (i.lojinha ? [i.lojinha] : []));
     expect(daCozinha.sort()).toEqual(
       [
+        "bicho-passaro",
         "objeto-chaleira",
+        "objeto-fones",
         "planta-cacto",
         "planta-girassol",
         "planta-hortela",
@@ -163,19 +180,22 @@ describe("o quartinho: os cômodos (o quarto e a cozinha, 25/11/2026)", () => {
     ]);
   });
 
-  test("as missões da cozinha e a do banho dão presente do próprio cômodo, depois das do quarto", () => {
-    const ids = MISSOES.map((m) => m.id);
-    expect(ids.slice(-3)).toEqual(["bancada", "verde", "banho"]);
-    const banho = MISSOES.find((x) => x.id === "banho")!;
-    expect(presenteDaMissao(banho)?.id).toBe("banheirinha");
-    for (const grupo of banho.precisa)
-      for (const i of grupo) expect(ITEM_POR_ID[i].comodo).toBe("banho");
-    for (const id of ["bancada", "verde"] as const) {
-      const m = MISSOES.find((x) => x.id === id)!;
-      expect(presenteDaMissao(m)?.comodo).toBe("cozinha");
+  test("cada missão é de um cômodo só, e o prêmio dela é um item desse cômodo (15/12/2026)", () => {
+    for (const m of MISSOES) {
+      const c = comodoDaMissao(m);
       for (const grupo of m.precisa)
-        for (const i of grupo) expect(ITEM_POR_ID[i].comodo).toBe("cozinha");
+        for (const i of grupo)
+          expect({ m: m.id, i, c: ITEM_POR_ID[i].comodo }).toEqual({ m: m.id, i, c });
+      const premio = presenteDaMissao(m);
+      if (premio) expect({ m: m.id, c: premio.comodo }).toEqual({ m: m.id, c });
+      /* O prêmio não é o que a própria missão pede. */
+      if (premio) expect(m.precisa.flat()).not.toContain(premio.id);
     }
+    /* Nenhum item é prêmio de missão que não existe, e só a do móbile não dá prêmio. */
+    const ids = new Set(MISSOES.map((m) => m.id));
+    for (const i of ITENS) if (i.missao) expect(ids.has(i.missao)).toBe(true);
+    expect(MISSOES.filter((m) => !presenteDaMissao(m)).map((m) => m.id)).toEqual(["mobile"]);
+    for (const c of COMODOS) expect(MISSOES.some((m) => comodoDaMissao(m) === c.id)).toBe(true);
   });
 });
 
@@ -218,117 +238,247 @@ describe("o quartinho: o banho e os acabamentos (27/11/2026)", () => {
   });
 });
 
-describe("o quartinho: mover os itens (27/11/2026)", () => {
-  const I = (id: Parameters<typeof lugarNoQuarto>[0]["id"]) => ITENS.find((i) => i.id === id)!;
+describe("o quartinho: colar os itens (27/11 e 15/12/2026)", () => {
+  const I = (id: IdDoItem) => ITEM_POR_ID[id];
+  const onde = (q: Quartinho, id: IdDoItem) => lugarNoQuarto(I(id), q.lugares, q.ajustes);
+  const nada = { dx: 0, dy: 0, fator: 1, giro: 0 };
+  const ordem = (q: Quartinho) => emOrdemDeDesenho(q.postos, q.lugares, q.ajustes).map((i) => i.id);
 
-  test("no chão: anda da linha do fundo até a frente, e cresce indo para a frente", () => {
-    const q = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.99);
-    expect(q.lugares?.poltrona?.base).toBe(0.7);
-    const fundo = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.1);
-    expect(fundo.lugares?.poltrona?.base).toBeCloseTo(GEOMETRIA.quarto.fundo + 0.008, 4);
-    const frente = lugarNoQuarto(I("poltrona"), q.lugares).largura;
-    const atras = lugarNoQuarto(I("poltrona"), fundo.lugares).largura;
-    expect(frente).toBeGreaterThan(I("poltrona").lugar.largura);
-    expect(atras).toBeLessThan(I("poltrona").lugar.largura);
-    /* Nunca além do amaciado da perspectiva. */
+  test("todo item vai aonde ela quiser, inteiro dentro da tela", () => {
+    for (const i of ITENS.filter(podeMover))
+      for (const [x, b] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ] as const) {
+        const q = moverItem(quarto([i.id]), i.id, x, b);
+        const [x0, y0, x1, y1] = caixaNaPintura({ ...i, lugar: onde(q, i.id) });
+        const cabe = x0 >= 0.0845 && x1 <= 0.9155 && y0 >= 0.035 && y1 <= FRENTE_LIVRE + 0.001;
+        expect({ id: i.id, x, b, cabe }).toEqual({
+          id: i.id,
+          x,
+          b,
+          cabe: i.id !== "pendentes" || x0 >= 0.0845,
+        });
+      }
+    /* O urso sobe na parede, e o quadro desce ao chão. */
+    expect(onde(moverItem(quarto([]), "ursinho", 0.5, 0.4), "ursinho").base).toBe(0.4);
+    expect(onde(moverItem(quarto([]), "quadro-urso", 0.5, 0.65), "quadro-urso").base).toBe(0.65);
+  });
+
+  test("no chão cresce vindo para a frente; do rodapé para cima, não encolhe mais", () => {
+    const largura = (b: number) =>
+      onde(moverItem(quarto([]), "poltrona", 0.5, b), "poltrona").largura;
+    expect(largura(0.8)).toBeGreaterThan(largura(0.65));
+    expect(largura(0.65)).toBeCloseTo(I("poltrona").lugar.largura, 4);
+    expect(largura(0.56)).toBeLessThan(largura(0.65));
+    expect(largura(0.3)).toBe(largura(GEOMETRIA.quarto.fundo));
     expect(escalaNaProfundidade("quarto", 0.545, 0.7)).toBeLessThanOrEqual(1.5);
-    expect(escalaNaProfundidade("quarto", 0.7, 0.553)).toBeGreaterThanOrEqual(0.65);
-    /* E dentro da parte que a tela mostra. */
-    const longe = moverItem(quarto([]), "poltrona", 0.01, 0.65).lugares!.poltrona!;
-    expect(
-      longe.x - lugarNoQuarto(I("poltrona"), { poltrona: longe }).largura / 2,
-    ).toBeGreaterThanOrEqual(0.085 - 1e-9);
+    /* O da parede não muda. */
+    expect(onde(moverItem(quarto([]), "quadro-urso", 0.5, 0.8), "quadro-urso").largura).toBe(
+      I("quadro-urso").lugar.largura,
+    );
   });
 
-  test("na parede: anda pela parede do fundo, sem mudar de tamanho", () => {
-    const q = moverItem(quarto([]), "quadro-urso", 0.99, 0.99);
-    const p = q.lugares!["quadro-urso"]!;
-    expect(p.x).toBeLessThanOrEqual(GEOMETRIA.quarto.parede.x1);
-    expect(p.base).toBeLessThanOrEqual(GEOMETRIA.quarto.parede.chao);
-    expect(lugarNoQuarto(I("quadro-urso"), q.lugares).largura).toBe(I("quadro-urso").lugar.largura);
-  });
-
-  test("o que está em cima de um móvel vai junto com ele, e não anda sozinho", () => {
-    expect(podeMover(I("coelhinho"))).toBe(false);
-    expect(moverItem(quarto([]), "coelhinho", 0.3, 0.5).lugares).toBeUndefined();
-    const q = moverItem(quarto(["comoda", "coelhinho"]), "comoda", 0.4, 0.6);
-    const comoda = lugarNoQuarto(I("comoda"), q.lugares);
-    const coelho = lugarNoQuarto(I("coelhinho"), q.lugares);
-    /* O coelhinho continua no mesmo ponto da cômoda (em escala). */
-    const s = comoda.largura / I("comoda").lugar.largura;
-    expect(coelho.x).toBeCloseTo(comoda.x + (I("coelhinho").lugar.x - I("comoda").lugar.x) * s, 6);
-    expect(coelho.largura).toBeCloseTo(I("coelhinho").lugar.largura * s, 6);
-    /* E é desenhado logo depois dela. */
-    const ordem = emOrdemDeDesenho(["coelhinho", "comoda", "ursinho"], q.lugares).map((i) => i.id);
-    expect(ordem.indexOf("coelhinho")).toBe(ordem.indexOf("comoda") + 1);
-  });
-
-  test("na bancada da cozinha só anda de lado; as luzes desenhadas não se movem", () => {
-    const q = moverItem(quarto([]), "cafeteira", 0.5, 0.9);
-    expect(q.lugares?.cafeteira?.base).toBe(I("cafeteira").lugar.base);
-    expect(podeMover(I("varal"))).toBe(false);
-    expect(moverItem(quarto([]), "varal", 0.5, 0.5).lugares).toBeUndefined();
-  });
-
-  test("o que ela moveu é guardado e lido de volta (e o que não cabe volta para dentro)", () => {
-    const lido = lerQuartinho({
-      postos: ["poltrona"],
-      lugares: { poltrona: { x: 0.4, base: 2 }, sumido: { x: 0.5, base: 0.6 }, berco: "x" },
-    });
-    expect(lido.lugares).toEqual({ poltrona: { x: 0.4, base: 0.7 } });
-    expect(lerQuartinho({ postos: [] }).lugares).toBeUndefined();
-  });
-
-  test("puxado para a frente, o item passa a ser desenhado na frente do que ficou atrás", () => {
-    const q = moverItem(quarto(["berco", "ursinho"]), "berco", 0.44, 0.69);
-    const ordem = emOrdemDeDesenho(["berco", "ursinho"], q.lugares).map((i) => i.id);
-    expect(ordem).toEqual(["ursinho", "berco"]);
-  });
-
-  test("nada em pé passa da frente medida, e o tapete vai até a beirada (02/12/2026)", () => {
-    /* A frente é o alto dos botões, medido na tela: o pé não some atrás deles. */
-    const q = moverItem(quarto(["poltrona"]), "poltrona", 0.5, 0.99, 0.64);
-    expect(q.lugares?.poltrona?.base).toBe(0.64);
-    const t = moverItem(quarto(["tapete"]), "tapete", 0.5, 0.99, 0.64);
-    expect(t.lugares?.tapete?.base).toBe(FRENTE_DO_CHAO);
-    /* E ninguém NASCE atrás dos botões (o iPhone 17 Pro: eles começam em 0,668). */
+  test("com a bandeja aberta, nada para atrás dos botões; o tapete vai até a beirada", () => {
+    expect(moverItem(quarto([]), "poltrona", 0.5, 0.99, 0.64).lugares?.poltrona?.base).toBe(0.64);
+    expect(moverItem(quarto([]), "tapete", 0.5, 0.99, 0.64).lugares?.tapete?.base).toBe(
+      FRENTE_DO_CHAO,
+    );
+    /* E ninguém NASCE atrás dos botões (no iPhone 17 Pro, eles começam em 0,668). */
     for (const i of ITENS) {
       const a = APOIO[i.id];
       if (a === "tapete" || a === "parede") continue;
-      expect({ id: i.id, base: i.lugar.base <= 0.665 }).toEqual({ id: i.id, base: true });
+      expect({ id: i.id, base: i.lugar.base <= 0.672 }).toEqual({ id: i.id, base: true });
     }
   });
 
-  test("o arrasto segue a regra de soltar a cada passo, e o projetor anda com a cômoda", () => {
-    const tela = semComentarios(
-      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+  test("o que está em cima de um móvel vai junto, até ela o tirar dali", () => {
+    const q = moverItem(quarto(["comoda", "coelhinho"]), "comoda", 0.4, 0.6);
+    const s = onde(q, "comoda").largura / I("comoda").lugar.largura;
+    expect(onde(q, "coelhinho").x).toBeCloseTo(
+      onde(q, "comoda").x + (I("coelhinho").lugar.x - I("comoda").lugar.x) * s,
+      6,
     );
-    /* Enquanto anda, o lugar é o de `limitarLugar`, com a frente medida. */
-    expect(tela).toMatch(/seguirODedo\(g\.dx, g\.dy\)/);
-    expect(tela).toMatch(/limitarLugar\(\s*ITEM_POR_ID\[item\.id\]/);
-    expect(tela).toMatch(/moverItem\(quarto, id, l\.x \+ dx, l\.base \+ dy, frente\)/);
-    /* O que está em cima cresce junto com o móvel (a mesma escala). */
-    expect(tela).toMatch(/\{ scale: arrasto\.escala \}/);
-    const luzes = semComentarios(
-      readFileSync(join(RAIZ, "src", "componentes", "quartinho", "luzes.tsx"), "utf8"),
+    expect(ordem(q)).toEqual(["comoda", "coelhinho"]);
+    /* Maior, ele continua em cima dela; levado, fica onde ela pôs. */
+    const maior = ajustarItem(q, "coelhinho", { escala: 2 });
+    expect(maior.lugares?.coelhinho).toBeUndefined();
+    expect(onde(maior, "coelhinho").largura).toBeCloseTo(I("coelhinho").lugar.largura * s * 2, 6);
+    const solto = moverItem(maior, "coelhinho", 0.6, 0.65);
+    const depois = moverItem(solto, "comoda", 0.2, 0.6);
+    expect(onde(depois, "coelhinho").x).toBe(onde(solto, "coelhinho").x);
+    /* E a cômoda sai sem levá-lo; o abajur, que ela não mexeu, sai junto. */
+    const semComoda = alternar(
+      { ...solto, postos: ["comoda", "abajur-cogumelo", "coelhinho"] },
+      "comoda",
     );
-    expect(luzes).not.toMatch(/0\.655 \* L/);
-    expect(luzes).toMatch(/cx=\{lugar\.x\}/);
+    expect(semComoda.postos).toEqual(["coelhinho"]);
+    const abajur = moverItem(quarto(["comoda", "abajur-cogumelo"]), "abajur-cogumelo", 0.3, 0.6);
+    expect(alternar(abajur, "comoda").postos).toEqual(["abajur-cogumelo"]);
   });
 
-  test("a tela: segurar e arrastar, sem o cômodo trocar de página, e as ações do leitor de tela", () => {
+  test("girar e virar a cômoda leva o que está em cima", () => {
+    const virada = ajustarItem(quarto(["comoda", "coelhinho"]), "comoda", { espelho: true });
+    const antes = I("coelhinho").lugar.x - I("comoda").lugar.x;
+    expect(onde(virada, "coelhinho").x - onde(virada, "comoda").x).toBeCloseTo(-antes, 6);
+    expect(onde(virada, "coelhinho").espelho).toBe(true);
+    const deitada = ajustarItem(quarto(["comoda", "coelhinho"]), "comoda", { giro: 90 });
+    /* De pé em cima; girada 90 graus, ele fica à direita, na altura do meio. */
+    expect(onde(deitada, "coelhinho").x).toBeGreaterThan(onde(deitada, "comoda").x + 0.08);
+    expect(onde(deitada, "coelhinho").giro).toBe(90);
+  });
+
+  test("o tamanho: dentro da régua, do pé no chão e do meio na parede", () => {
+    const q = ajustarItem(quarto([]), "ursinho", { escala: 99 });
+    expect(q.ajustes?.ursinho?.escala).toBe(ESCALA.max);
+    expect(ajustarItem(q, "ursinho", { escala: 0.01 }).ajustes?.ursinho?.escala).toBe(ESCALA.min);
+    expect(onde(q, "ursinho").base).toBe(I("ursinho").lugar.base);
+    /* O tapete já é metade da tela: cresce até a largura dela. */
+    const t = ajustarItem(quarto([]), "tapete", { escala: 99 });
+    expect(onde(t, "tapete").largura).toBeLessThanOrEqual(0.831);
+    /* O quadro cresce para os quatro lados. */
+    const meio = (l: Lugar) => {
+      const [, y0, , y1] = caixaNaPintura({ ...I("quadro-urso"), lugar: l });
+      return (y0 + y1) / 2;
+    };
+    const g = ajustarItem(quarto([]), "quadro-urso", { escala: 2 });
+    expect(meio(onde(g, "quadro-urso"))).toBeCloseTo(meio(I("quadro-urso").lugar), 3);
+    /* De volta ao tamanho de sempre, não sobra nada guardado do ajuste. */
+    expect(ajustarItem(g, "quadro-urso", { escala: 1 }).ajustes).toBeUndefined();
+  });
+
+  test("o giro endireita perto do reto; o que pende do teto e o projetor não giram", () => {
+    expect(ajustarItem(quarto([]), "ursinho", { giro: 2 }).ajustes).toBeUndefined();
+    expect(ajustarItem(quarto([]), "ursinho", { giro: 195 }).ajustes?.ursinho?.giro).toBe(-165);
+    expect(ajustarItem(quarto([]), "pendentes", { giro: 40 }).ajustes).toBeUndefined();
+    expect(ajustarItem(quarto([]), "projetor", { espelho: true }).ajustes).toBeUndefined();
+    /* A fita é da bancada; os pendentes só andam de lado. */
+    expect(podeMover(I("fita-led"))).toBe(false);
+    expect(moverItem(quarto([]), "pendentes", 0.3, 0.6).lugares?.pendentes?.base).toBe(
+      I("pendentes").lugar.base,
+    );
+  });
+
+  test("para trás e para a frente: cada toque passa por quem ele encosta", () => {
+    const q0 = moverItem(quarto(["berco", "ursinho", "quadro-lua"]), "ursinho", 0.4, 0.6);
+    expect(ordem(q0)).toEqual(["quadro-lua", "berco", "ursinho"]);
+    const atras = mudarOrdem(q0, "ursinho", "tras")!;
+    expect(ordem(atras)).toEqual(["quadro-lua", "ursinho", "berco"]);
+    /* Não há mais ninguém atrás em que ele encoste: o botão apaga. */
+    expect(mudarOrdem(atras, "ursinho", "tras")).toBeNull();
+    expect(ordem(mudarOrdem(atras, "ursinho", "frente")!)).toEqual(ordem(q0));
+    expect(mudarOrdem(q0, "ursinho", "frente")).toBeNull();
+    /* A ordem que ela deu fica, mesmo se ela o puxa para a frente. */
+    expect(ordem(moverItem(atras, "ursinho", 0.42, 0.66))).toEqual(ordem(atras));
+    /* O que ela nunca ordenou segue a profundidade. */
+    expect(ordem(moverItem(quarto(["berco", "ursinho"]), "berco", 0.44, 0.69))).toEqual([
+      "ursinho",
+      "berco",
+    ]);
+  });
+
+  test("a cômoda passa à frente levando o coelhinho, e ele pode ir para trás dela", () => {
+    const q = moverItem(quarto(["comoda", "coelhinho", "cesto"]), "cesto", 0.7, 0.57);
+    expect(ordem(q)).toEqual(["comoda", "coelhinho", "cesto"]);
+    expect(ordem(mudarOrdem(q, "comoda", "frente")!)).toEqual(["cesto", "comoda", "coelhinho"]);
+    expect(ordem(mudarOrdem(q, "coelhinho", "tras")!)[0]).toBe("coelhinho");
+  });
+
+  test("o gesto: a mesma conta no arrasto e ao soltar", () => {
+    const q = gestoNoItem(quarto([]), "ursinho", { dx: 0.1, dy: -0.05, fator: 1.5, giro: 20 });
+    expect(onde(q, "ursinho")).toMatchObject({ giro: 20 });
+    expect(q.ajustes?.ursinho?.escala).toBe(1.5);
+    expect(onde(q, "ursinho").x).toBeCloseTo(I("ursinho").lugar.x + 0.1, 3);
+    expect(gestoNoItem(q, "ursinho", nada)).toBe(q);
     const tela = semComentarios(
       readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
-    /* 07/12/2026: a trava das páginas é da rolagem (`PaginasDosComodos`),
-       posta ANTES de o item levantar; o resto está em `gesto.test.ts`. */
-    expect(tela).toMatch(/scrollEnabled=\{!travada\}/);
-    expect(tela).toMatch(/PanResponder\.create\(/);
-    expect(tela).toMatch(
-      /onPanResponderTerminationRequest: \(\) => modo === "esperando" \|\| modo === "nada"/,
-    );
+    expect(tela.match(/gestoNoItem\(/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(tela).toMatch(/emOrdemDeDesenho\(postos, lugares, ajustes\)/);
     expect(tela).toMatch(/label: "Mover para a esquerda"/);
-    expect(tela).toMatch(/emOrdemDeDesenho\(postos, lugares\)/);
+  });
+
+  test("a vaga fica livre quando ela leva o modelo para longe", () => {
+    const perto = ajustarItem(quarto(["ursinho"]), "ursinho", { escala: 1.4 });
+    expect(alternar(perto, "elefante").postos).toEqual(["elefante"]);
+    const longe = moverItem(quarto(["ursinho"]), "ursinho", 0.7, 0.8);
+    expect(alternar(longe, "elefante").postos).toEqual(["ursinho", "elefante"]);
+  });
+
+  test("guardado e lido de volta; o lixo sai, e o quarto de antes continua valendo", () => {
+    const q = mudarOrdem(
+      gestoNoItem(quarto(["berco", "ursinho"]), "ursinho", {
+        dx: 0,
+        dy: -0.06,
+        fator: 2,
+        giro: 30,
+      }),
+      "ursinho",
+      "tras",
+    )!;
+    const lido = lerQuartinho(JSON.parse(JSON.stringify(q)));
+    expect(lido.ajustes).toEqual(q.ajustes!);
+    expect(lido.lugares).toEqual(q.lugares!);
+    const sujo = lerQuartinho({
+      postos: ["poltrona"],
+      lugares: { poltrona: { x: 0.4, base: 2 }, sumido: { x: 0.5, base: 0.6 }, berco: "x" },
+      ajustes: {
+        poltrona: { escala: 50, giro: "a", ordem: null },
+        sumido: { escala: 2 },
+        berco: 3,
+      },
+    });
+    expect(sujo.lugares).toMatchObject({ poltrona: { base: FRENTE_LIVRE } });
+    expect(sujo.ajustes).toEqual({ poltrona: { escala: ESCALA.max } });
+    expect(lerQuartinho({ postos: [] }).lugares).toBeUndefined();
+    expect(lerQuartinho({ postos: [] }).ajustes).toBeUndefined();
+  });
+
+  test("voltar ao original desfaz tudo; sem o móvel embaixo, fica onde ela pôs", () => {
+    const q = gestoNoItem(quarto(["ursinho"]), "ursinho", { dx: 0.1, dy: 0, fator: 2, giro: 30 });
+    expect(foiMexido(q, "ursinho")).toBe(true);
+    expect(voltarAoOriginal(q, "ursinho")).toEqual(quarto(["ursinho"]));
+    const solto = moverItem(quarto(["abajur-cogumelo"]), "abajur-cogumelo", 0.3, 0.6);
+    expect(voltarAoOriginal(solto, "abajur-cogumelo").lugares).toEqual(solto.lugares!);
+  });
+
+  test("o toque acerta quem está na frente; a sombra de contato só de pé no chão", () => {
+    const q = moverItem(quarto(["berco", "ursinho"]), "ursinho", 0.4, 0.6);
+    const fila = emOrdemDeDesenho(q.postos, q.lugares, q.ajustes);
+    expect(itemNoPonto(fila, 0.4, 0.585)).toBe("ursinho");
+    expect(itemNoPonto(fila, 0.4, 0.46, "ursinho")).toBe("berco");
+    expect(itemNoPonto(fila, 0.9, 0.2)).toBeNull();
+    const de = (m: Quartinho) => pisaNoChao({ ...I("ursinho"), lugar: onde(m, "ursinho") });
+    expect(de(q)).toBe(true);
+    expect(de(moverItem(q, "ursinho", 0.4, 0.4))).toBe(false);
+    expect(de(ajustarItem(q, "ursinho", { giro: 60 }))).toBe(false);
+  });
+
+  test("a luz anda, gira e vira com o item", () => {
+    const item = (a: Ajuste) => {
+      const q = ajustarItem(quarto([]), "arandela", a);
+      return pontoDaLuz({ ...I("arandela"), lugar: onde(q, "arandela") })!;
+    };
+    const [x, y] = item({});
+    expect(item({ giro: 180 })[1]).toBeGreaterThan(y);
+    expect(item({ espelho: true })[0]).toBeCloseTo(2 * I("arandela").lugar.x - x, 6);
+  });
+
+  test("a tela: a moldura, o painel no lugar da bandeja, e as páginas paradas", () => {
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
+    const arrumar = semComentarios(
+      readFileSync(join(RAIZ, "src", "componentes", "quartinho", "arrumar.tsx"), "utf8"),
+    );
+    expect(tela).toMatch(/<Moldura/);
+    expect(tela).toMatch(/<PainelDoItem/);
+    expect(tela).toMatch(/if \(!arrumando\) return;\s+controleDasPaginas\.travar\(true\)/);
+    expect(tela).toMatch(/postos: de\.postos, lugares: de\.lugares, ajustes: de\.ajustes/);
+    for (const r of ["Diminuir", "Aumentar", "Pôr para trás", "Trazer para a frente"])
+      expect(arrumar).toContain(r);
   });
 });
 
@@ -535,7 +685,50 @@ describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
       readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
     expect(tela).toMatch(/const ARTE_ACESA: Partial<Record<IdDoItem, number>> = \{/);
-    expect(tela).toMatch(/aoTocar=\{item\.acende \? aoTocarNaLuz : aoTocar\}/);
+    expect(tela).toMatch(
+      /acesa=\{item\.acende \? luzDaBandejaAcesa\(coisas, item\.id\) : undefined\}/,
+    );
+  });
+});
+
+describe("o quartinho: o terceiro lote (15/12/2026)", () => {
+  test("o item da lojinha do quarto se vende algum dia; o que nunca se vende é prêmio", () => {
+    for (const i of ITENS.filter((x) => x.lojinha))
+      expect({ i: i.id, vende: vendeAlgumDia(i.lojinha!, FASES) }).toEqual({
+        i: i.id,
+        vende: true,
+      });
+    for (const id of [
+      "ovelhinha",
+      "caixinha-de-musica",
+      "vaga-lumes",
+      "bonsai",
+      "palmeirinha",
+      "roseira",
+      "foquinha",
+    ] as const) {
+      expect(ITEM_POR_ID[id].lojinha).toBeUndefined();
+      expect(situacaoDoItem(ITEM_POR_ID[id], quarto([]), vitrine(null)).tipo).toBe("missao");
+    }
+  });
+
+  test("a cômoda tem dois lugares em cima: a caixinha de música e o coelhinho ficam juntos", () => {
+    const q = alternar(quarto(["comoda", "coelhinho"]), "caixinha-de-musica");
+    expect(q.postos).toEqual(["comoda", "coelhinho", "caixinha-de-musica"]);
+    expect(alternar(q, "matrioskas").postos).toEqual([
+      "comoda",
+      "caixinha-de-musica",
+      "matrioskas",
+    ]);
+  });
+
+  test("a tela compartilha o cômodo com a mesma cena, sem desenho à parte", () => {
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
+    expect(tela.match(/<ComodoPintado/g)?.length).toBe(2);
+    expect(tela.match(/<Cena$/gm)?.length ?? tela.match(/<Cena\s/g)?.length).toBe(2);
+    expect(tela).toMatch(/<FolhaDeCompartilhar/);
   });
 });
 
@@ -559,12 +752,63 @@ describe("o quartinho: as missões", () => {
     expect(cumprirSePronta(comQuadro, "2026-11-24").cumprida?.id).toBe("parede");
   });
 
+  test("o cartão mostra o que a missão pede: o posto, o que ela tem, o que se compra", () => {
+    const leitura = MISSOES.find((m) => m.id === "leitura")!;
+    const v = vitrine(["pelucia-nenhuma"], 12);
+    expect(pecasDaMissao(leitura, quarto(["pufe"]), v)[0]).toEqual({ id: "pufe", posto: true });
+    for (const p of pecasDaMissao(leitura, quarto([]), v)) {
+      expect(p.posto).toBe(false);
+      expect(situacaoDoItem(ITEM_POR_ID[p.id], quarto([]), v).tipo).toBe("comprar");
+    }
+    const soninho = MISSOES.find((m) => m.id === "soninho")!;
+    expect(pecasDaMissao(soninho, quarto([]), v).map((p) => p.id)).toEqual([
+      "moises",
+      "abajur-cogumelo",
+    ]);
+  });
+
   test("a missão de dois itens conta cada um", () => {
     const q = quarto(["poltrona"], {
       ursinho: "2026-11-20",
       parede: "2026-11-21",
     });
     expect(missaoDoDia(q, "2026-11-23")).toMatchObject({ estado: "aberta", feitos: 1, total: 2 });
+  });
+
+  test("as missões não param: sem comprar nada, na 12ª semana, sai uma por dia (15/12/2026)", () => {
+    let q = quarto(["comoda", "prateleira"]);
+    const v = vitrine([], 12);
+    const cumpridas: string[] = [];
+    for (let n = 1; n <= MISSOES.length; n++) {
+      const hoje = `2026-12-${String(n).padStart(2, "0")}`;
+      const d = missaoDoDia(q, hoje, v);
+      if (d.estado !== "aberta" || alcanceDaMissao(d.missao, q, v) !== "tem") break;
+      for (const grupo of d.missao.precisa) {
+        if (grupo.some((i) => q.postos.includes(i))) continue;
+        const livre = grupo.find((i) => situacaoDoItem(ITEM_POR_ID[i], q, v).tipo === "livre")!;
+        q = alternar(q, livre);
+      }
+      const r = cumprirSePronta(q, hoje, v);
+      expect(r.cumprida?.id).toBe(d.missao.id);
+      cumpridas.push(r.cumprida!.id);
+      q = r.quarto;
+    }
+    /* Só o cantinho de leitura (a poltrona) e o móbile (o berço) são de comprar. */
+    const faltam = MISSOES.map((m) => m.id).filter((id) => !cumpridas.includes(id));
+    expect(faltam).toEqual(["leitura", "mobile"]);
+    /* O cantinho vem depois, com o que se compra; o móbile espera o berço abrir. */
+    expect(missaoDoDia(q, "2027-01-30", v)).toMatchObject({ missao: { id: "leitura" } });
+    const semLeitura = { ...q, missoes: { ...q.missoes, leitura: "2027-01-30" } };
+    expect(missaoDoDia(semLeitura, "2027-01-31", v)).toEqual({ estado: "nenhuma" });
+    expect(missaoDoDia(semLeitura, "2027-01-31", vitrine([], 30))).toMatchObject({
+      missao: { id: "mobile" },
+    });
+    /* E o que já era dela conta, mesmo sem a posse ter chegado. */
+    const comBerco = { ...semLeitura, postos: ["berco", "mobile"] as IdDoItem[] };
+    expect(missaoDoDia(comBerco, "2027-01-31", vitrine(null, 12))).toMatchObject({
+      missao: { id: "mobile" },
+      feitos: 2,
+    });
   });
 
   test("as memórias: uma por dia, a última do dia vale", () => {

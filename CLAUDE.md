@@ -349,19 +349,34 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   (o primeiro, de 04/12/2026: cerejeira, pufe, lampião, velinhas e mais seis);
   ⚠️ item de troféu (`TROFEUS_PARA`, a borboleta) não entra enquanto o quarto
   não mostrar "faltam N troféus": ela veria "comprar" e o servidor recusaria
-  (`trofeus.test.ts` cobra). Cada geração em 2K custa ~3 créditos.
-- ⚠️ **OS ITENS SE MOVEM (pedido do dono, 27/11/2026)**: "adicionar uma
-  função de mover os itens". Segurar um instante (280 ms) levanta o item, e
-  ele anda com o dedo; um toque rápido continua abrindo a bandeja; arrastar
-  sem segurar troca de cômodo (o pager para durante o arrasto). As regras
-  moram em `quarto.ts` (`GEOMETRIA` de cada cômodo, medida na pintura;
-  `limitarLugar`, `moverItem`, `lugarNoQuarto`): no chão o item anda da linha
-  do fundo até 0,70 e cresce indo para a frente (`escalaNaProfundidade`,
-  amaciada); na parede, anda pela parede do fundo; numa superfície pintada
-  (a bancada, o peitoril, o fogão), só de lado; o que está em cima de um
-  móvel (`EM_CIMA_DE`) vai junto com ele; as luzes desenhadas ficam. O lugar
-  escolhido mora em `lugares` no quarto guardado; o "Desfazer" volta o lugar
-  também; o leitor de tela move pelas ações ("Mover para a esquerda"…).
+  (`trofeus.test.ts` cobra). O segundo lote (15/12/2026): dez presentes e
+  dois da lojinha (o gatinho e a raposinha). O terceiro (15/12/2026, o dono:
+  "pode programar para fazer todos esses"): 32 itens, 25 deles da lojinha, e
+  nove artes antigas refeitas. Da lojinha só esperam a borboleta (troféu) e a
+  lanterna. Cada geração em 2K custa 2 créditos. ⚠️ Arte de item em 1024 px (`LADO_MAXIMO`): ela amplia até 2,5
+  vezes, e em 640 amaciava. ⚠️ Antes de pôr `lojinha` num item, confira que ele
+  está na loja por fase: um "especial" diria "Em breve" para sempre.
+- ⚠️ **OS ITENS SE COLAM (pedido do dono, 15/12/2026; antes só se moviam)**:
+  "poder fazer como eu estava fazendo na hora de colar [...] mudava a
+  profundidade dele, o tamanho dele [...] colocar atrás". Um toque ESCOLHE o
+  item: moldura tracejada (X tira, ⤢ aumenta, ↻ gira) e, no lugar da bandeja,
+  o painel dele (Menor, Maior, Girar, Virar, Atrás, Frente, Desfazer, voltar
+  ao original, Tirar, Pronto); o dedo o arrasta na hora, dois dedos em
+  qualquer lugar mudam o tamanho e giram, tocar no vazio termina. Sem
+  escolher, segurar 280 ms levanta; arrastar sem segurar troca de cômodo; nas
+  luzes o toque acende e o SEGURAR escolhe.
+  O item vai aonde ela quiser, inteiro dentro da tela (`limitarLugar`,
+  `FRENTE_LIVRE`): parede, chão, em cima de outro. Saiu o confinamento de
+  27/11. No chão ainda cresce vindo para a frente (`escalaNaProfundidade`).
+  Só a fita de LED não sai; os pendentes andam de lado. O que está em cima de
+  um móvel (`emCimaDe`) vai junto com ele, cresce, gira e vira, até ela o
+  tirar dali. `lugares` guarda o lugar e `ajustes` o resto (`escala` 0,4 a
+  2,5, `giro`, `espelho`, `ordem`); sem `ordem`, vale a profundidade.
+  ⚠️ O arrasto e o soltar passam pela MESMA conta (`gestoNoItem`). As regras:
+  `quarto.ts`; os dedos: `gesto.ts` e `componentes/quartinho/gesto-do-item.ts`;
+  a moldura e o painel: `componentes/quartinho/arrumar.tsx`. Na bancada:
+  `&escolhido=`, `&ajustes=id:escala:giro:1` e `&atras=id`. O leitor de tela
+  move pelas ações e arruma pelo painel.
   ⚠️ **A trava das páginas vem ANTES de o item levantar** (07/12/2026, o
   dono: "tem vezes que eu movo para a esquerda e passa para a tela
   esquerda"): no iPhone a rolagem não respeita o toque do JavaScript de um
@@ -372,12 +387,23 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   à mão (`lib/quartinho/gesto.ts`, `gesto.test.ts`).
   ⚠️ **O que ela vê no arrasto é onde ele fica** (02/12/2026, o dono: "eles
   fogem um pouco da imagem"): cada passo do dedo passa por `limitarLugar`
-  (nunca só ao soltar), com a escala da profundidade; o que fica em pé não
-  passa da linha dos botões (`frente`, medida na tela; o tapete vai até
-  `FRENTE_DO_CHAO`); e o que é desenhado em cima de um móvel (o projetor)
+  (nunca só ao soltar), com a escala da profundidade; nada passa da linha do
+  painel (ou dos botões da bandeja: `frente`, medida na tela); e o que é desenhado em cima de um móvel (o projetor)
   segue o lugar dele (`item.lugar`), nunca uma fração escrita à mão.
   ⚠️ O chuveiro saiu do banho (o dono: "um chuveiro ali no chão, sem nenhum
   sentido"), e os itens do banho foram espalhados ao fundo.
+- ⚠️ **AS MISSÕES NÃO PARAM, E O PRÊMIO FICA À VISTA (15/12/2026)**: são 23
+  (`MISSOES`), uma por dia, e cada uma dá um item do mesmo cômodo
+  (`missao: "<id>"` no item). `missaoDoDia` recebe a vitrine: primeiro a que
+  ela cumpre com o que já tem, depois a que pede uma compra, e nunca uma que
+  depende do que ainda não abriu (antes, quem estava na 12ª semana parava na
+  quinta, esperando o berço da 28ª). Item que a lojinha nunca vendeu no app
+  entra como prêmio, e não como presente solto. `quarto.test.ts` simula a fila
+  inteira sem comprar nada.
+- **O quartinho se compartilha (15/12/2026)**: o botão no alto abre o cartão
+  9:16 (`componentes/quartinho/cartao-do-quartinho.tsx`) com o cômodo de
+  verdade, do jeito que está: `ComodoPintado` e `Cena` são os mesmos da tela,
+  nunca um desenho à parte. Só o título, as semanas e a assinatura do app.
 - **As LUZES da bandeja (26/11/2026, sem crédito)**: a aba "Luzes" de cada
   cômodo tem três itens DESENHADOS POR CÓDIGO (`desenhado: true`; o quarto:
   varal de luzinhas, neon de lua, projetor de estrelas; a cozinha:

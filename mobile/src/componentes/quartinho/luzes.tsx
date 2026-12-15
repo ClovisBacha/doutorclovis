@@ -1,5 +1,5 @@
 import { Fragment, memo, useEffect, useMemo, useRef } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -13,8 +13,20 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { useMovimentoReduzido } from "~/componentes/movimento";
-import { TOQUE_DA_LUZ } from "~/lib/quartinho/coisas";
-import { ITEM_POR_ID, type IdDoItem, type ItemDoQuarto } from "~/lib/quartinho/quarto";
+import {
+  caixaNaPintura,
+  ITEM_POR_ID,
+  podeMover,
+  type IdDoItem,
+  type ItemDoQuarto,
+} from "~/lib/quartinho/quarto";
+import {
+  useGestoDoItem,
+  type ArrastoDoItem,
+  type ControleDasPaginas,
+  type MaoNoItem,
+  GRAUS,
+} from "./gesto-do-item";
 
 /**
  * AS LUZES DESENHADAS POR CÓDIGO (26/11/2026, o dono: "vamos adicionar outros
@@ -38,6 +50,12 @@ type Props = {
   largura: number;
   altura: number;
   aoTocar: (id: IdDoItem) => void;
+  /** Ela está arrumando (algum item escolhido): o dedo arrasta sem esperar. */
+  arrumando: boolean;
+  /** O arrasto em curso, se é esta luz que anda. */
+  arrasto: ArrastoDoItem | null;
+  mao: MaoNoItem;
+  paginas: ControleDasPaginas;
 };
 
 /* As cores das lâmpadas: o miolo e o halo. */
@@ -90,13 +108,7 @@ export const LuzDesenhada = memo(function LuzDesenhada(p: Props) {
   const lugar = p.item.lugar;
   const ficha = ITEM_POR_ID[p.item.id].lugar;
   const s = lugar.largura / ficha.largura;
-  const toque = (() => {
-    const t = TOQUE_DA_LUZ[p.item.id];
-    if (!t) return t;
-    const x = (n: number) => lugar.x + (n - ficha.x) * s;
-    const y = (n: number) => lugar.base + (n - ficha.base) * s;
-    return [x(t[0]), y(t[1]), x(t[2]), y(t[3])] as const;
-  })();
+  const gesto = useGestoDoItem(p.item.id, podeMover(p.item), p.arrumando, p.mao, p.paginas);
   const L = p.largura;
   const A = p.altura;
   const forca = p.noite ? 1 : 0.5;
@@ -135,7 +147,7 @@ export const LuzDesenhada = memo(function LuzDesenhada(p: Props) {
           />
         );
       case "neon-lua":
-        return <NeonDeLua v={v} forca={forca} L={L} A={A} />;
+        return <NeonDeLua v={v} forca={forca} L={L} A={A} x={lugar.x} />;
       case "projetor":
         return (
           <Projetor
@@ -157,21 +169,79 @@ export const LuzDesenhada = memo(function LuzDesenhada(p: Props) {
         return null;
     }
   })();
-  if (!toque) return null;
-  const [x0, y0, x1, y1] = toque;
+  const [x0, y0, x1, y1] = caixaNaPintura(p.item);
   const w = (x1 - x0) * L;
   const h = Math.max(44, (y1 - y0) * A);
-  return (
-    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: chega }]}>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+  /* O que ela moveu, ampliou ou girou (15/12/2026): o desenho é do cômodo
+     inteiro, nas medidas da ficha, e anda por um `transform` em volta do
+     lugar da ficha. O projetor já se desenha no lugar dele. */
+  const mexida = p.item.id !== "projetor" && lugar !== ficha;
+  const [f0, f1, f2, f3] = caixaNaPintura(ITEM_POR_ID[p.item.id]);
+  const cena = mexida ? (
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          transformOrigin: [ficha.x * L, ficha.base * A, 0],
+          transform: [
+            { translateX: (lugar.x - ficha.x) * L },
+            { translateY: (lugar.base - ficha.base) * A },
+            { scale: s },
+          ],
+        },
+      ]}
+    >
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            transformOrigin: [((f0 + f2) / 2) * L, ((f1 + f3) / 2) * A, 0],
+            transform: [{ rotate: `${lugar.giro ?? 0}deg` }, { scaleX: lugar.espelho ? -1 : 1 }],
+          },
+        ]}
+      >
         {desenho}
       </View>
-      <Pressable
+    </View>
+  ) : (
+    desenho
+  );
+  const a = p.arrasto;
+  return (
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: chega }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          a
+            ? {
+                transformOrigin: [lugar.x * L, lugar.base * A, 0],
+                transform: [
+                  { translateX: a.pan.x },
+                  { translateY: a.pan.y },
+                  { scale: a.escala },
+                  { rotate: a.giro.interpolate(GRAUS) },
+                ],
+              }
+            : null,
+        ]}
+      >
+        {cena}
+      </Animated.View>
+      <View
+        {...gesto}
+        accessible
         accessibilityRole="switch"
         accessibilityState={{ checked: p.acesa }}
         accessibilityLabel={`${p.item.nome}, ${p.acesa ? "acesa" : "apagada"}`}
         accessibilityHint="Toque para acender ou apagar"
-        onPress={() => p.aoTocar(p.item.id)}
+        accessibilityActions={[
+          { name: "activate" },
+          ...(podeMover(p.item) ? [{ name: "arrumar", label: "Mudar o tamanho e o lugar" }] : []),
+        ]}
+        onAccessibilityAction={(e) =>
+          e.nativeEvent.actionName === "arrumar" ? p.mao.escolher(p.item.id) : p.aoTocar(p.item.id)
+        }
         style={{
           position: "absolute",
           left: x0 * L,
@@ -297,7 +367,20 @@ const LUA = "M60,12 A40,40 0 1,0 86,74 A31,31 0 1,1 60,12 Z";
 const CAIXA_DO_NEON = "-14 -14 128 128";
 const ESTRELINHA = "M84,16 L87,25 L96,26 L89,32 L91,41 L84,36 L77,41 L79,32 L72,26 L81,25 Z";
 
-function NeonDeLua({ v, forca, L, A }: { v: Animated.Value; forca: number; L: number; A: number }) {
+function NeonDeLua({
+  v,
+  forca,
+  L,
+  A,
+  x,
+}: {
+  v: Animated.Value;
+  forca: number;
+  L: number;
+  A: number;
+  /** Onde ele está agora: em que parede. */
+  x: number;
+}) {
   const lado = 0.09 * L;
   const cx = 0.862 * L;
   const cy = 0.352 * A;
@@ -307,8 +390,9 @@ function NeonDeLua({ v, forca, L, A }: { v: Animated.Value; forca: number; L: nu
     top: cy - lado / 2,
     width: lado,
     height: lado,
-    /* A parede da direita foge para o fundo: o neon a acompanha. */
-    transform: [{ skewY: "-24deg" }],
+    /* As paredes dos lados fogem para o fundo: o neon as acompanha. Na do
+       fundo, que está de frente, ele fica reto. */
+    transform: [{ skewY: x > 0.8 ? "-24deg" : x < 0.25 ? "24deg" : "0deg" }],
   };
   return (
     <>

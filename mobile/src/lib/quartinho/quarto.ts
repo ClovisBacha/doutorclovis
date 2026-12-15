@@ -19,9 +19,9 @@
  *   24/11/2026 ela compra ali mesmo, pela mesma regra da vitrine (a loja por
  *   fase). Os outros são presentes da Bolha: os de saída (livres desde o
  *   começo) e os que as missões liberam. Nada aqui inventa preço nem moeda.
- * - AS MISSÕES: uma por dia, na ordem; cumprida, a Bolha comemora e dá o
- *   presente dela (um item). Elas não pagam sementinhas: quem paga é o
- *   servidor do site, que não muda.
+ * - AS MISSÕES: uma por dia (primeiro as que ela cumpre com o que já tem);
+ *   cumprida, a Bolha comemora e dá o prêmio dela (um item do mesmo cômodo).
+ *   Elas não pagam sementinhas: quem paga é o servidor do site, que não muda.
  * - OS CÔMODOS (25/11/2026, o dono: "quando a pessoa arrastar pro lado direito
  *   ele deve ir para a cozinha [...] a imagem está melhor no sentido de dar mais
  *   profundidade e estar centralizado"): o quarto e, à direita dele, a
@@ -54,6 +54,54 @@ export type Categoria =
   | "banho";
 
 export type IdDoItem =
+  /* O TERCEIRO LOTE (15/12/2026): o resto da lojinha que esperava a arte, e
+     oito prêmios de missão. */
+  | "cesta-de-trico"
+  | "matrioskas"
+  | "corujinha"
+  | "cogumelos"
+  | "lua-de-parede"
+  | "quadro-sol"
+  | "pipa"
+  | "balaozinho"
+  | "estrela-cadente"
+  | "estrelas-de-parede"
+  | "arco-iris"
+  | "caracol"
+  | "lagartinha"
+  | "esquilinho"
+  | "ourico"
+  | "ovelhinha"
+  | "caixinha-de-musica"
+  | "vaga-lumes"
+  | "radinho"
+  | "cuco"
+  | "bonsai"
+  | "palmeirinha"
+  | "caranguejinho"
+  | "sapinho"
+  | "cisne"
+  | "golfinho"
+  | "peixinho"
+  | "foquinha"
+  | "roseira"
+  | "flores-da-janela"
+  | "galochas"
+  | "cordao-de-luzes"
+  /* O SEGUNDO LOTE (15/12/2026, o dono: "a gente poderia expandir para mais
+     itens"): dois da lojinha e dez presentes da Bolha. */
+  | "guarda-roupa"
+  | "estante"
+  | "tapete-arco-iris"
+  | "gatinho"
+  | "raposinha"
+  | "carrossel"
+  | "cadeirao"
+  | "mesinha"
+  | "fruteira"
+  | "cesto-de-roupas"
+  | "roupao"
+  | "samambaia"
   /* O PRIMEIRO LOTE DA LOJINHA (04/12/2026): itens que ela já comprava na
      lojinha e esperavam a arte, à venda desde a primeira semana. */
   | "cerejeira"
@@ -132,7 +180,23 @@ export type IdDaMissao =
   | "mobile"
   | "bancada"
   | "verde"
-  | "banho";
+  | "banho"
+  /* As de 15/12/2026: quinze, cada uma com um prêmio. */
+  | "soninho"
+  | "cafe"
+  | "troca"
+  | "luzinhas"
+  | "cores"
+  | "toalhas"
+  | "comoda"
+  | "acender"
+  | "luz-do-banho"
+  | "historia"
+  | "lugar-na-mesa"
+  | "folhas"
+  | "roda"
+  | "jardim"
+  | "chegada";
 
 /**
  * Onde o item fica, em FRAÇÕES da arte do cômodo dele (1536 × 2752): `x` é o
@@ -145,7 +209,17 @@ export type IdDaMissao =
  * e com a `base` até 0,70: a linha dos botões soltos começa em 0,665 (medida
  * no simulador), e a bandeja logo abaixo.
  */
-export type Lugar = { x: number; base: number; largura: number; camada: number; achatar?: number };
+export type Lugar = {
+  x: number;
+  base: number;
+  largura: number;
+  camada: number;
+  achatar?: number;
+  /** Em graus, em volta do meio dele: só o que ela girou (`Ajuste`). */
+  giro?: number;
+  /** Virado de lado, como num espelho (`Ajuste`). */
+  espelho?: true;
+};
 
 /**
  * A RÉGUA DA LUZ (23/11/2026, o dono: "cada um deve ter seu brilho
@@ -200,7 +274,7 @@ export type ItemDoQuarto = {
   lugar: Lugar;
   /** O item da lojinha que ele É: a posse e o preço são os dela. */
   lojinha?: string;
-  /** A missão que dá este item de presente. */
+  /** A missão que dá este item de prêmio. */
   missao?: IdDaMissao;
   /** A luz que ele emite à noite, pela `REGUA_DA_LUZ`. OBRIGATÓRIO: `null` é "não emite". */
   luz: Luz | null;
@@ -254,7 +328,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Prateleira",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 337 / 515,
+    proporcao: 682 / 1024,
     lugar: { x: 0.66, base: 0.37, largura: 0.17, camada: 1 },
     luz: null,
   },
@@ -267,6 +341,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.34, base: 0.395, largura: 0.075, camada: 1 },
     luz: null,
     lojinha: "objeto-quadrinho",
+    vaga: "quadro-esquerda",
   },
   {
     id: "quadro-lua",
@@ -278,6 +353,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     /* A lua do quadro é pintada com tinta que brilha: quase nada. */
     luz: { potencia: REGUA_DA_LUZ.tintaQueBrilha, tom: "#c3ccff", de: [0.48, 0.5] },
     missao: "ursinho",
+    vaga: "quadro-direita",
   },
   /* O chão, do fundo para a frente. */
   {
@@ -285,18 +361,19 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Tapete de estrelas",
     comodo: Q,
     categoria: "tapetes",
-    proporcao: 321 / 583,
+    proporcao: 576 / 1024,
     lugar: { x: 0.53, base: 0.69, largura: 0.5, camada: 2, achatar: 0.6 },
     luz: null,
     lojinha: "objeto-tapete",
+    vaga: "tapete-quarto",
   },
   {
     id: "berco",
     nome: "Berço",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 417 / 471,
-    lugar: { x: 0.4, base: 0.565, largura: 0.26, camada: 3 },
+    proporcao: 941 / 1024,
+    lugar: { x: 0.4, base: 0.565, largura: 0.25, camada: 3 },
     luz: null,
     lojinha: "objeto-berco",
     vaga: "berco",
@@ -306,7 +383,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Cômoda",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 435 / 397,
+    proporcao: 1024 / 941,
     lugar: { x: 0.695, base: 0.56, largura: 0.15, camada: 3 },
     luz: null,
   },
@@ -331,13 +408,14 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.721, base: 0.477, largura: 0.049, camada: 4 },
     luz: null,
     lojinha: "bicho-coelho",
+    vaga: "comoda-direita",
   },
   {
     id: "luminaria",
     nome: "Luminária",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 519 / 240,
+    proporcao: 1024 / 456,
     /* Entre o berço e a cômoda. */
     lugar: { x: 0.15, base: 0.59, largura: 0.065, camada: 4 },
     /* A lâmpada: o 1 da régua. Ilumina a parede, o chão e o que está perto. */
@@ -350,7 +428,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Planta",
     comodo: Q,
     categoria: "plantas",
-    proporcao: 430 / 392,
+    proporcao: 1024 / 882,
     lugar: { x: 0.86, base: 0.655, largura: 0.1, camada: 5 },
     luz: null,
     lojinha: "planta-vaso",
@@ -361,7 +439,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Poltrona",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 481 / 456,
+    proporcao: 1024 / 962,
     lugar: { x: 0.23, base: 0.65, largura: 0.18, camada: 5 },
     luz: null,
     lojinha: "objeto-poltrona",
@@ -372,10 +450,11 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Cesto de brinquedos",
     comodo: Q,
     categoria: "brinquedos",
-    proporcao: 490 / 410,
+    proporcao: 1024 / 806,
     lugar: { x: 0.845, base: 0.585, largura: 0.095, camada: 5 },
     luz: null,
     lojinha: "objeto-cestinho",
+    vaga: "canto",
   },
   /* Os brinquedos, em cima do tapete. */
   {
@@ -383,7 +462,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Ursinho",
     comodo: Q,
     categoria: "brinquedos",
-    proporcao: 409 / 347,
+    proporcao: 1024 / 825,
     lugar: { x: 0.4, base: 0.66, largura: 0.075, camada: 6 },
     luz: null,
     vaga: "pelucia",
@@ -425,7 +504,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Prateleira de potes",
     comodo: C,
     categoria: "decoracao",
-    proporcao: 266 / 510,
+    proporcao: 543 / 1024,
     lugar: { x: 0.235, base: 0.39, largura: 0.17, camada: 1 },
     luz: null,
   },
@@ -448,6 +527,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.695, base: 0.398, largura: 0.065, camada: 1 },
     luz: null,
     missao: "bancada",
+    vaga: "relogio",
   },
   /* O peitoril da janela (a torneira fica no meio, livre). */
   {
@@ -456,7 +536,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: C,
     categoria: "plantas",
     proporcao: 363 / 385,
-    lugar: { x: 0.4, base: 0.4725, largura: 0.042, camada: 2 },
+    lugar: { x: 0.4, base: 0.484, largura: 0.042, camada: 2 },
     luz: null,
     lojinha: "planta-hortela",
   },
@@ -466,7 +546,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: C,
     categoria: "plantas",
     proporcao: 343 / 335,
-    lugar: { x: 0.445, base: 0.4725, largura: 0.04, camada: 2 },
+    lugar: { x: 0.445, base: 0.484, largura: 0.04, camada: 2 },
     luz: null,
     lojinha: "planta-suculenta",
   },
@@ -476,7 +556,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: C,
     categoria: "plantas",
     proporcao: 429 / 267,
-    lugar: { x: 0.555, base: 0.4725, largura: 0.034, camada: 2 },
+    lugar: { x: 0.555, base: 0.484, largura: 0.034, camada: 2 },
     luz: null,
     lojinha: "planta-cacto",
   },
@@ -486,7 +566,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: C,
     categoria: "plantas",
     proporcao: 468 / 366,
-    lugar: { x: 0.6, base: 0.4725, largura: 0.04, camada: 2 },
+    lugar: { x: 0.6, base: 0.484, largura: 0.04, camada: 2 },
     luz: null,
     lojinha: "planta-trevo",
   },
@@ -496,7 +576,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Tapete xadrez",
     comodo: C,
     categoria: "tapetes",
-    proporcao: 237 / 516,
+    proporcao: 451 / 1024,
     lugar: { x: 0.47, base: 0.685, largura: 0.5, camada: 2, achatar: 0.55 },
     luz: null,
     missao: "verde",
@@ -529,6 +609,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     proporcao: 480 / 403,
     lugar: { x: 0.355, base: 0.508, largura: 0.07, camada: 3 },
     luz: null,
+    vaga: "bancada",
   },
   {
     id: "girassol",
@@ -536,6 +617,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: C,
     categoria: "plantas",
     proporcao: 546 / 385,
+    vaga: "bancada-direita",
     lugar: { x: 0.625, base: 0.508, largura: 0.06, camada: 3 },
     luz: null,
     lojinha: "planta-girassol",
@@ -573,9 +655,10 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Planta grande",
     comodo: C,
     categoria: "plantas",
-    proporcao: 575 / 483,
+    proporcao: 1024 / 839,
     lugar: { x: 0.18, base: 0.665, largura: 0.15, camada: 5 },
     luz: null,
+    vaga: "planta-cozinha",
   },
   /* ── O BANHO DO BEBÊ (27/11/2026): arte do Higgsfield, item a item, com o
      banho e um item do quarto como referência. ── */
@@ -584,7 +667,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Banheira clássica",
     comodo: B,
     categoria: "banho",
-    proporcao: 350 / 640,
+    proporcao: 560 / 1024,
     /* Encostada na parede do fundo, debaixo da janela. */
     lugar: { x: 0.5, base: 0.645, largura: 0.36, camada: 2 },
     luz: null,
@@ -595,7 +678,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Banheirinha",
     comodo: B,
     categoria: "banho",
-    proporcao: 613 / 640,
+    proporcao: 981 / 1024,
     lugar: { x: 0.5, base: 0.65, largura: 0.24, camada: 2 },
     luz: null,
     vaga: "banheira",
@@ -607,7 +690,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Trocador",
     comodo: B,
     categoria: "banho",
-    proporcao: 640 / 596,
+    proporcao: 1024 / 953,
     /* No canto do fundo, à direita, encostado na parede (embaixo do espelho). */
     lugar: { x: 0.735, base: 0.638, largura: 0.15, camada: 2 },
     luz: null,
@@ -629,7 +712,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     categoria: "decoracao",
     proporcao: 640 / 507,
     /* Na parede do fundo, à direita da janela, acima dos azulejos. */
-    lugar: { x: 0.755, base: 0.475, largura: 0.085, camada: 1 },
+    lugar: { x: 0.755, base: 0.462, largura: 0.085, camada: 1 },
     luz: null,
     lojinha: "objeto-espelho",
   },
@@ -640,7 +723,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     categoria: "luzes",
     proporcao: 640 / 361,
     /* Acima do espelho. */
-    lugar: { x: 0.755, base: 0.398, largura: 0.042, camada: 1 },
+    lugar: { x: 0.755, base: 0.385, largura: 0.042, camada: 1 },
     luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffc48a", de: [0.5, 0.3] },
     acende: true,
   },
@@ -649,7 +732,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Tapete de nuvem",
     comodo: B,
     categoria: "tapetes",
-    proporcao: 271 / 640,
+    proporcao: 433 / 1024,
     lugar: { x: 0.5, base: 0.678, largura: 0.34, camada: 3, achatar: 0.7 },
     luz: null,
     vaga: "tapete-banho",
@@ -659,7 +742,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Tapete listrado",
     comodo: B,
     categoria: "tapetes",
-    proporcao: 200 / 640,
+    proporcao: 320 / 1024,
     lugar: { x: 0.5, base: 0.678, largura: 0.34, camada: 3, achatar: 0.8 },
     luz: null,
     vaga: "tapete-banho",
@@ -670,7 +753,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 640 / 518,
-    lugar: { x: 0.37, base: 0.655, largura: 0.055, camada: 6 },
+    lugar: { x: 0.335, base: 0.668, largura: 0.06, camada: 6 },
     luz: null,
     lojinha: "agua-patinho",
   },
@@ -680,7 +763,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     comodo: B,
     categoria: "brinquedos",
     proporcao: 590 / 640,
-    lugar: { x: 0.63, base: 0.66, largura: 0.065, camada: 6 },
+    lugar: { x: 0.672, base: 0.67, largura: 0.07, camada: 6 },
     luz: null,
     lojinha: "agua-polvo",
   },
@@ -692,7 +775,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Moisés",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 640 / 603,
+    proporcao: 1024 / 966,
     /* No lugar do berço, menor (é a cesta do recém-nascido). */
     lugar: { x: 0.4, base: 0.565, largura: 0.175, camada: 3 },
     luz: null,
@@ -731,7 +814,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Cerejeira",
     comodo: Q,
     categoria: "plantas",
-    proporcao: 640 / 466,
+    proporcao: 1024 / 745,
     /* No lugar da planta, no canto da frente à direita. */
     lugar: { x: 0.845, base: 0.66, largura: 0.12, camada: 5 },
     luz: null,
@@ -743,7 +826,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Pufe",
     comodo: Q,
     categoria: "moveis",
-    proporcao: 469 / 640,
+    proporcao: 751 / 1024,
     /* No lugar da poltrona, no canto de leitura. */
     lugar: { x: 0.23, base: 0.65, largura: 0.15, camada: 5 },
     luz: null,
@@ -755,7 +838,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     nome: "Lampião",
     comodo: Q,
     categoria: "luzes",
-    proporcao: 640 / 220,
+    proporcao: 1024 / 352,
     /* No lugar da luminária, no canto do fundo, sob a janela. */
     lugar: { x: 0.15, base: 0.59, largura: 0.05, camada: 4 },
     /* A vela de LED dentro do vidro: uma luz de noite, que chega ao chão. */
@@ -841,6 +924,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.53, base: 0.4, largura: 0.07, camada: 1 },
     luz: null,
     lojinha: "ceu-nuvem",
+    vaga: "parede-meio",
   },
   /* ── As LUZES, desenhadas por código (26/11/2026). Presentes da Bolha:
      a lojinha mora no servidor do site, que não muda, e não tem estes
@@ -912,6 +996,511 @@ export const ITENS: readonly ItemDoQuarto[] = [
     luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffc27a", de: [0.5, 0.9], chao: true },
     desenhado: true,
   },
+  /* ── O SEGUNDO LOTE (15/12/2026): doze itens, arte do Higgsfield pela mesma
+     receita, agora em 1024 px (ela amplia). O gatinho e a raposinha são
+     da lojinha (a reta final, na loja por fase); os outros dez, presentes. ── */
+  {
+    id: "guarda-roupa",
+    nome: "Guarda-roupa",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 1024 / 553,
+    /* No canto do fundo, à direita, no lugar do cesto. */
+    lugar: { x: 0.831, base: 0.594, largura: 0.165, camada: 5 },
+    luz: null,
+    vaga: "canto",
+    missao: "chegada",
+  },
+  {
+    id: "estante",
+    nome: "Estante de livros",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 1024 / 922,
+    /* No mesmo canto: o terceiro modelo. */
+    lugar: { x: 0.831, base: 0.594, largura: 0.165, camada: 5 },
+    luz: null,
+    vaga: "canto",
+    missao: "historia",
+  },
+  {
+    id: "tapete-arco-iris",
+    nome: "Tapete arco-íris",
+    comodo: Q,
+    categoria: "tapetes",
+    proporcao: 565 / 1024,
+    /* No lugar do tapete de estrelas. */
+    lugar: { x: 0.53, base: 0.69, largura: 0.5, camada: 2, achatar: 0.6 },
+    luz: null,
+    vaga: "tapete-quarto",
+  },
+  {
+    id: "gatinho",
+    nome: "Gatinho",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 807,
+    /* Na frente do berço, na beirada do tapete. */
+    lugar: { x: 0.455, base: 0.605, largura: 0.06, camada: 6 },
+    luz: null,
+    lojinha: "bicho-gato",
+  },
+  {
+    id: "raposinha",
+    nome: "Raposinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 812,
+    /* Na frente da cômoda. */
+    lugar: { x: 0.71, base: 0.605, largura: 0.062, camada: 6 },
+    luz: null,
+    lojinha: "bicho-raposa",
+  },
+  {
+    id: "carrossel",
+    nome: "Carrossel",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 658,
+    /* Em cima da cômoda, como o abajur e o projetor. É presente, e não o
+       "especial" da lojinha: aquele não se vende no app (nem na loja por fase). */
+    lugar: { x: 0.654, base: 0.478, largura: 0.046, camada: 4 },
+    luz: null,
+    vaga: "comoda-topo",
+    missao: "roda",
+  },
+  {
+    id: "cadeirao",
+    nome: "Cadeirão",
+    comodo: C,
+    categoria: "moveis",
+    proporcao: 1024 / 628,
+    /* Na frente, à direita, perto da geladeira. */
+    lugar: { x: 0.815, base: 0.67, largura: 0.122, camada: 6 },
+    luz: null,
+    missao: "lugar-na-mesa",
+  },
+  {
+    id: "mesinha",
+    nome: "Mesinha",
+    comodo: C,
+    categoria: "moveis",
+    proporcao: 618 / 1024,
+    /* No meio, em cima do tapete. */
+    lugar: { x: 0.47, base: 0.672, largura: 0.32, camada: 5 },
+    luz: null,
+    missao: "cafe",
+  },
+  {
+    id: "fruteira",
+    nome: "Fruteira",
+    comodo: C,
+    categoria: "decoracao",
+    proporcao: 1007 / 1024,
+    /* Na bancada, no lugar das margaridas. */
+    lugar: { x: 0.355, base: 0.508, largura: 0.072, camada: 3 },
+    luz: null,
+    vaga: "bancada",
+    missao: "cores",
+  },
+  {
+    id: "cesto-de-roupas",
+    nome: "Cesto de roupas",
+    comodo: B,
+    categoria: "banho",
+    proporcao: 1024 / 821,
+    /* À esquerda, perto do toalheiro. */
+    lugar: { x: 0.15, base: 0.665, largura: 0.09, camada: 4 },
+    luz: null,
+    vaga: "canto-banho",
+    missao: "troca",
+  },
+  {
+    id: "roupao",
+    nome: "Roupãozinho",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 1024 / 696,
+    /* Na parede do fundo, à esquerda da janela, acima dos azulejos. */
+    lugar: { x: 0.245, base: 0.468, largura: 0.078, camada: 1 },
+    luz: null,
+    missao: "toalhas",
+  },
+  {
+    id: "samambaia",
+    nome: "Samambaia",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 1024 / 716,
+    /* À direita, perto do trocador. */
+    lugar: { x: 0.86, base: 0.668, largura: 0.095, camada: 4 },
+    luz: null,
+    vaga: "planta-banho",
+  },
+  /* ── O TERCEIRO LOTE (15/12/2026, o dono: "pode programar para fazer todos
+     esses"): trinta e dois itens. Os da lojinha, que esperavam a arte, se
+     vendem pela loja por fase; os oito que ela nunca vendeu viraram PRÊMIO de
+     missão. Os brinquedos menores ficam na frente, cada um no seu canto. ── */
+  {
+    id: "cesta-de-trico",
+    nome: "Cesta de tricô",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 1024 / 1004,
+    /* Ao lado da poltrona. */
+    lugar: { x: 0.128, base: 0.672, largura: 0.075, camada: 6 },
+    luz: null,
+    lojinha: "objeto-novelo",
+  },
+  {
+    id: "matrioskas",
+    nome: "Matrioskas",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 780 / 1024,
+    /* Em cima da cômoda, no lugar do coelhinho. */
+    lugar: { x: 0.72, base: 0.478, largura: 0.062, camada: 4 },
+    luz: null,
+    lojinha: "objeto-matrioska",
+    vaga: "comoda-direita",
+  },
+  {
+    id: "corujinha",
+    nome: "Corujinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 888,
+    /* Em cima da cômoda, no lugar do coelhinho. */
+    lugar: { x: 0.72, base: 0.478, largura: 0.05, camada: 4 },
+    luz: null,
+    lojinha: "bicho-coruja",
+    vaga: "comoda-direita",
+  },
+  {
+    id: "cogumelos",
+    nome: "Luminária de cogumelos",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 1024 / 592,
+    /* No chão do fundo, entre o berço e a cômoda. */
+    lugar: { x: 0.59, base: 0.568, largura: 0.048, camada: 4 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffc08a", de: [0.45, 0.3], chao: true },
+    lojinha: "planta-cogumelo",
+    acende: true,
+  },
+  {
+    id: "lua-de-parede",
+    nome: "Luminária de lua",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 1024 / 696,
+    /* Na parede, no lugar do quadro da lua. */
+    lugar: { x: 0.445, base: 0.395, largura: 0.062, camada: 1 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffdf9a", de: [0.4, 0.4] },
+    lojinha: "ceu-lua",
+    vaga: "quadro-direita",
+    acende: true,
+  },
+  {
+    id: "quadro-sol",
+    nome: "Quadro do sol",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 1024 / 995,
+    /* Na parede, no lugar do quadro do ursinho. */
+    lugar: { x: 0.34, base: 0.395, largura: 0.075, camada: 1 },
+    luz: null,
+    lojinha: "ceu-sol",
+    vaga: "quadro-esquerda",
+  },
+  {
+    id: "pipa",
+    nome: "Pipa",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 1024 / 524,
+    /* Na parede, entre a nuvem e os passarinhos. */
+    lugar: { x: 0.598, base: 0.456, largura: 0.046, camada: 1 },
+    luz: null,
+    lojinha: "ceu-pipa",
+  },
+  {
+    id: "balaozinho",
+    nome: "Balãozinho",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 1024 / 524,
+    /* Pendurado no alto, no canto da prateleira. */
+    lugar: { x: 0.775, base: 0.442, largura: 0.062, camada: 1 },
+    luz: null,
+    lojinha: "ceu-balao-ar",
+  },
+  {
+    id: "estrela-cadente",
+    nome: "Estrela cadente",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 748 / 1024,
+    /* Na parede, no lugar da nuvem; a estrela é pintada com tinta que brilha. */
+    lugar: { x: 0.54, base: 0.39, largura: 0.085, camada: 1 },
+    luz: { potencia: REGUA_DA_LUZ.tintaQueBrilha, tom: "#ffe58f", de: [0.7, 0.55] },
+    lojinha: "ceu-cometa",
+    vaga: "parede-meio",
+  },
+  {
+    id: "estrelas-de-parede",
+    nome: "Estrelinhas na parede",
+    comodo: Q,
+    categoria: "decoracao",
+    proporcao: 332 / 1024,
+    /* Coladas no alto da parede, acima dos quadros: brilham no escuro. */
+    lugar: { x: 0.37, base: 0.345, largura: 0.2, camada: 1 },
+    luz: { potencia: REGUA_DA_LUZ.brilhaNoEscuro, tom: "#e6ff9c", de: [0.5, 0.5] },
+    lojinha: "ceu-estrelinhas",
+  },
+  {
+    id: "arco-iris",
+    nome: "Arco-íris de madeira",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 727 / 1024,
+    /* Na frente do berço. */
+    lugar: { x: 0.345, base: 0.612, largura: 0.07, camada: 6 },
+    luz: null,
+    lojinha: "ceu-arcoiris",
+  },
+  {
+    id: "caracol",
+    nome: "Caracol",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 874 / 1024,
+    lugar: { x: 0.485, base: 0.664, largura: 0.05, camada: 6 },
+    luz: null,
+    lojinha: "bicho-caracol",
+  },
+  {
+    id: "lagartinha",
+    nome: "Lagartinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 565 / 1024,
+    lugar: { x: 0.665, base: 0.65, largura: 0.07, camada: 6 },
+    luz: null,
+    lojinha: "bicho-lagarta",
+  },
+  {
+    id: "esquilinho",
+    nome: "Esquilinho",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 835,
+    lugar: { x: 0.79, base: 0.67, largura: 0.056, camada: 6 },
+    luz: null,
+    lojinha: "bicho-esquilo",
+  },
+  {
+    id: "ourico",
+    nome: "Ouriço",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 884,
+    lugar: { x: 0.285, base: 0.67, largura: 0.05, camada: 6 },
+    luz: null,
+    lojinha: "bicho-ourico",
+  },
+  {
+    id: "ovelhinha",
+    nome: "Ovelhinha",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 887,
+    /* No lugar do ursinho. */
+    lugar: { x: 0.4, base: 0.662, largura: 0.085, camada: 6 },
+    luz: null,
+    missao: "soninho",
+    vaga: "pelucia",
+  },
+  {
+    id: "caixinha-de-musica",
+    nome: "Caixinha de música",
+    comodo: Q,
+    categoria: "brinquedos",
+    proporcao: 1024 / 801,
+    /* Em cima da cômoda. */
+    lugar: { x: 0.654, base: 0.478, largura: 0.05, camada: 4 },
+    luz: null,
+    missao: "comoda",
+    vaga: "comoda-topo",
+  },
+  {
+    id: "vaga-lumes",
+    nome: "Pote de vaga-lumes",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 1024 / 857,
+    /* Em cima da cômoda. */
+    lugar: { x: 0.654, base: 0.478, largura: 0.046, camada: 4 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#e9ee86", de: [0.5, 0.55] },
+    missao: "luzinhas",
+    vaga: "comoda-topo",
+    acende: true,
+  },
+  {
+    id: "radinho",
+    nome: "Radinho",
+    comodo: C,
+    categoria: "decoracao",
+    proporcao: 910 / 1024,
+    /* Na bancada, à direita da pia, no lugar do girassol. */
+    vaga: "bancada-direita",
+    lugar: { x: 0.618, base: 0.508, largura: 0.058, camada: 3 },
+    luz: null,
+    lojinha: "objeto-fones",
+  },
+  {
+    id: "cuco",
+    nome: "Relógio cuco",
+    comodo: C,
+    categoria: "decoracao",
+    proporcao: 1024 / 740,
+    /* No lugar do relógio. */
+    lugar: { x: 0.695, base: 0.41, largura: 0.066, camada: 1 },
+    luz: null,
+    lojinha: "bicho-passaro",
+    vaga: "relogio",
+  },
+  {
+    id: "bonsai",
+    nome: "Bonsai",
+    comodo: C,
+    categoria: "plantas",
+    proporcao: 1024 / 885,
+    /* Na bancada, no lugar das margaridas. */
+    lugar: { x: 0.355, base: 0.508, largura: 0.072, camada: 3 },
+    luz: null,
+    missao: "acender",
+    vaga: "bancada",
+  },
+  {
+    id: "palmeirinha",
+    nome: "Palmeirinha",
+    comodo: C,
+    categoria: "plantas",
+    proporcao: 1024 / 659,
+    /* No lugar da planta grande. */
+    lugar: { x: 0.18, base: 0.665, largura: 0.13, camada: 5 },
+    luz: null,
+    missao: "jardim",
+    vaga: "planta-cozinha",
+  },
+  {
+    id: "caranguejinho",
+    nome: "Caranguejinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 806 / 1024,
+    lugar: { x: 0.222, base: 0.672, largura: 0.058, camada: 6 },
+    luz: null,
+    lojinha: "agua-caranguejo",
+  },
+  {
+    id: "sapinho",
+    nome: "Sapinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 1024 / 819,
+    lugar: { x: 0.765, base: 0.672, largura: 0.055, camada: 6 },
+    luz: null,
+    lojinha: "agua-sapinho",
+  },
+  {
+    id: "cisne",
+    nome: "Cisne",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 1024 / 752,
+    lugar: { x: 0.41, base: 0.672, largura: 0.055, camada: 6 },
+    luz: null,
+    lojinha: "agua-cisne",
+  },
+  {
+    id: "golfinho",
+    nome: "Golfinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 883 / 1024,
+    lugar: { x: 0.59, base: 0.672, largura: 0.07, camada: 6 },
+    luz: null,
+    lojinha: "agua-golfinho",
+  },
+  {
+    id: "peixinho",
+    nome: "Peixinho",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 809 / 1024,
+    lugar: { x: 0.5, base: 0.672, largura: 0.055, camada: 6 },
+    luz: null,
+    lojinha: "agua-peixinho",
+  },
+  {
+    id: "foquinha",
+    nome: "Foquinha",
+    comodo: B,
+    categoria: "brinquedos",
+    proporcao: 755 / 1024,
+    lugar: { x: 0.266, base: 0.65, largura: 0.07, camada: 6 },
+    luz: null,
+    missao: "luz-do-banho",
+  },
+  {
+    id: "roseira",
+    nome: "Roseira",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 1024 / 871,
+    /* No lugar da samambaia. */
+    lugar: { x: 0.858, base: 0.668, largura: 0.105, camada: 4 },
+    luz: null,
+    missao: "folhas",
+    vaga: "planta-banho",
+  },
+  {
+    id: "flores-da-janela",
+    nome: "Flores na janela",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 376 / 1024,
+    /* No peitoril da janela, atrás da banheira. */
+    lugar: { x: 0.5, base: 0.552, largura: 0.3, camada: 1 },
+    luz: null,
+    lojinha: "especial-primavera",
+  },
+  {
+    id: "galochas",
+    nome: "Galochas e guarda-chuva",
+    comodo: B,
+    categoria: "decoracao",
+    proporcao: 1024 / 732,
+    /* No lugar do cesto de roupas. */
+    lugar: { x: 0.15, base: 0.665, largura: 0.1, camada: 4 },
+    luz: null,
+    lojinha: "especial-chuva",
+    vaga: "canto-banho",
+  },
+  {
+    id: "cordao-de-luzes",
+    nome: "Cordão de bolinhas",
+    comodo: B,
+    categoria: "luzes",
+    proporcao: 197 / 1024,
+    /* Acima da janela, de ponta a ponta. */
+    lugar: { x: 0.5, base: 0.318, largura: 0.42, camada: 1 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#ffd39a", de: [0.5, 0.6] },
+    lojinha: "luz-pisca",
+    acende: true,
+  },
 ];
 
 /** Os itens da lojinha que o quartinho vende (os ids do catálogo do site). */
@@ -936,7 +1525,9 @@ export const CATEGORIAS: Readonly<
     { id: "luzes", nome: "Luzes", icone: "varal" },
   ],
   cozinha: [
+    /* Os utensílios abrem a bandeja: os móveis daqui são prêmios de missão. */
     { id: "utensilios", nome: "Utensílios", icone: "cafeteira" },
+    { id: "moveis", nome: "Móveis", icone: "mesinha" },
     { id: "decoracao", nome: "Decoração", icone: "margaridas" },
     { id: "plantas", nome: "Plantas", icone: "hortela" },
     { id: "tapetes", nome: "Tapetes", icone: "tapete-xadrez" },
@@ -956,7 +1547,7 @@ export const itensDoComodo = (c: Comodo): readonly ItemDoQuarto[] =>
   ITENS.filter((i) => i.comodo === c);
 
 /**
- * As missões, uma por dia e na ordem (a ideia que o dono trouxe: "escolha o
+ * As missões, uma por dia (a ideia que o dono trouxe: "escolha o
  * primeiro ursinho, decore a parede do berço, escolha o tapete, monte o
  * cantinho de leitura"). `precisa`: cada grupo é "um destes".
  */
@@ -969,8 +1560,15 @@ export type Missao = {
 export const MISSOES: readonly Missao[] = [
   { id: "ursinho", texto: "Escolha o primeiro ursinho", precisa: [["ursinho"]] },
   { id: "parede", texto: "Decore a parede do berço", precisa: [["quadro-urso", "quadro-lua"]] },
-  { id: "leitura", texto: "Monte o cantinho de leitura", precisa: [["poltrona"], ["luminaria"]] },
-  { id: "tapete", texto: "Escolha o tapete", precisa: [["tapete"]] },
+  {
+    id: "leitura",
+    texto: "Monte o cantinho de leitura",
+    precisa: [
+      ["poltrona", "pufe"],
+      ["luminaria", "lampiao", "cogumelos"],
+    ],
+  },
+  { id: "tapete", texto: "Escolha o tapete", precisa: [["tapete", "tapete-arco-iris"]] },
   { id: "mobile", texto: "Pendure o móbile no berço", precisa: [["berco"], ["mobile"]] },
   /* As da cozinha vêm depois das do quarto (25/11/2026). */
   { id: "bancada", texto: "Arrume a bancada da cozinha", precisa: [["margaridas"], ["colheres"]] },
@@ -985,7 +1583,89 @@ export const MISSOES: readonly Missao[] = [
     texto: "Prepare o banho do bebê",
     precisa: [["banheira-classica"], ["toalheiro"]],
   },
+  /* As quinze de 15/12/2026, uma de cada cômodo por vez. Nenhuma pede só item
+     da lojinha: com os presentes e os prêmios das outras, todas se cumprem. */
+  {
+    id: "soninho",
+    texto: "Prepare o cantinho do soninho",
+    precisa: [
+      ["moises", "berco"],
+      ["abajur-cogumelo", "luminaria", "lampiao", "cogumelos", "lua-de-parede"],
+    ],
+  },
+  {
+    id: "cafe",
+    texto: "Monte o cantinho do café",
+    precisa: [["cafeteira"], ["margaridas", "tulipas", "girassol", "fruteira", "bonsai"]],
+  },
+  {
+    id: "troca",
+    texto: "Monte o cantinho da troca",
+    precisa: [["trocador"], ["tapete-nuvem", "tapete-listrado"]],
+  },
+  { id: "luzinhas", texto: "Encha o quarto de luzinhas", precisa: [["varal"], ["neon-lua"]] },
+  { id: "cores", texto: "Arrume os potes e a panela", precisa: [["potes"], ["panela"]] },
+  {
+    id: "toalhas",
+    texto: "Deixe as toalhas à mão",
+    precisa: [["toalheiro"], ["cesto-de-roupas"]],
+  },
+  {
+    id: "comoda",
+    texto: "Enfeite a cômoda",
+    precisa: [["comoda"], ["projetor", "abajur-cogumelo", "velinhas", "vaga-lumes", "carrossel"]],
+  },
+  {
+    id: "acender",
+    texto: "Acenda a cozinha",
+    precisa: [["pendentes", "fita-led"], ["pisca-pisca"]],
+  },
+  {
+    id: "luz-do-banho",
+    texto: "Deixe o banho à meia-luz",
+    precisa: [
+      ["arandela", "cordao-de-luzes"],
+      ["banheira-classica", "banheirinha"],
+    ],
+  },
+  {
+    id: "historia",
+    texto: "Prepare a hora da história",
+    precisa: [
+      ["prateleira", "livrinhos"],
+      ["ursinho", "elefante", "ovelhinha"],
+    ],
+  },
+  {
+    id: "lugar-na-mesa",
+    texto: "Faça um lugar na mesa da cozinha",
+    precisa: [["mesinha"], ["tapete-xadrez"]],
+  },
+  { id: "folhas", texto: "Leve uma planta para o banho", precisa: [["samambaia"]] },
+  {
+    id: "roda",
+    texto: "Faça uma roda de brinquedos",
+    precisa: [["cavalinho"], ["ursinho", "elefante", "ovelhinha"], ["tapete-arco-iris", "tapete"]],
+  },
+  {
+    id: "jardim",
+    texto: "Faça um jardim na cozinha",
+    precisa: [["planta-grande"], ["planta-pendurada"]],
+  },
+  {
+    id: "chegada",
+    texto: "Deixe o quarto pronto para a chegada",
+    precisa: [
+      ["moises", "berco"],
+      ["comoda"],
+      ["tapete-arco-iris", "tapete"],
+      ["prateleira", "estante"],
+    ],
+  },
 ];
+
+/** O cômodo de uma missão (o que ela pede e o que ela dá moram nele). */
+export const comodoDaMissao = (m: Missao): Comodo => ITEM_POR_ID[m.precisa[0]![0]!].comodo;
 
 /** Os presentes de saída: o quarto já abre com eles à mão. */
 export const PRESENTES_DE_SAIDA: readonly IdDoItem[] = ["comoda", "prateleira", "ursinho"];
@@ -1015,10 +1695,29 @@ export type Quartinho = {
   acabamentos?: Acabamentos;
   /** Onde ela pôs cada item que MOVEU (o que não está aqui fica no lugar dele). */
   lugares?: Lugares;
+  /** O tamanho, o giro, o lado e a ordem que ela deu a cada item (`Ajuste`). */
+  ajustes?: Ajustes;
 };
 
 export type Posicao = { x: number; base: number };
 export type Lugares = Partial<Record<IdDoItem, Posicao>>;
+
+/**
+ * O AJUSTE de um item (15/12/2026, o dono: "aumentar o tamanho do item [...]
+ * colocar atrás [...] como se a gente estivesse realmente colando os itens").
+ * Só o que ela mudou; o que falta é o de sempre. Mora à parte do lugar: quem
+ * só cresceu em cima da cômoda continua andando com ela.
+ */
+export type Ajuste = {
+  /** Quantas vezes o tamanho de sempre (`ESCALA`), por cima da profundidade. */
+  escala?: number;
+  /** Em graus, de -180 a 180. */
+  giro?: number;
+  espelho?: true;
+  /** O lugar dele na fila de desenho (a mesma régua de `chaveDeDesenho`). */
+  ordem?: number;
+};
+export type Ajustes = Partial<Record<IdDoItem, Ajuste>>;
 
 /**
  * OS ACABAMENTOS DO BANHO (27/11/2026, o dono: "a pessoa vai poder mudar o
@@ -1075,6 +1774,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     ar?: unknown;
     acabamentos?: unknown;
     lugares?: unknown;
+    ajustes?: unknown;
   };
   const postos = Array.isArray(o.postos) ? [...new Set(o.postos.filter(ehItem))] : [];
   const missoes: Quartinho["missoes"] = {};
@@ -1091,6 +1791,12 @@ export function lerQuartinho(v: unknown): Quartinho {
         memorias.push({ dia: x.dia, postos: [...new Set(x.postos.filter(ehItem))] });
     }
   const ar = typeof o.ar === "string" && o.ar in AR_DO_QUARTO ? (o.ar as IdDoAr) : null;
+  const ajustes: Ajustes = {};
+  if (o.ajustes && typeof o.ajustes === "object")
+    for (const [id, a] of Object.entries(o.ajustes as Record<string, unknown>)) {
+      const certo = ehItem(id) ? lerAjuste(ITEM_POR_ID[id], a) : null;
+      if (certo) ajustes[id as IdDoItem] = certo;
+    }
   const lugares: Lugares = {};
   if (o.lugares && typeof o.lugares === "object")
     for (const [id, p] of Object.entries(o.lugares as Record<string, unknown>)) {
@@ -1102,7 +1808,7 @@ export function lerQuartinho(v: unknown): Quartinho {
         Number.isFinite(pos.x) &&
         Number.isFinite(pos.base)
       ) {
-        const certo = limitarLugar(ITEM_POR_ID[id], pos.x, pos.base);
+        const certo = limitarLugar(ITEM_POR_ID[id], pos.x, pos.base, undefined, ajustes[id]);
         if (certo) lugares[id] = certo;
       }
     }
@@ -1118,6 +1824,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     ...(ar ? { ar } : {}),
     ...(Object.keys(acabamentos).length ? { acabamentos } : {}),
     ...(Object.keys(lugares).length ? { lugares } : {}),
+    ...(Object.keys(ajustes).length ? { ajustes } : {}),
   };
 }
 
@@ -1249,7 +1956,23 @@ export const PRECISA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
   projetor: "comoda",
   "abajur-cogumelo": "comoda",
   velinhas: "comoda",
+  carrossel: "comoda",
+  matrioskas: "comoda",
+  corujinha: "comoda",
+  "caixinha-de-musica": "comoda",
+  "vaga-lumes": "comoda",
 };
+
+/**
+ * Se o item saiu da vaga dele (ela o levou para longe): a vaga fica livre, e o
+ * outro modelo entra SEM tirá-lo — o ursinho na poltrona e o elefante no
+ * tapete (15/12/2026).
+ */
+export function desocupouAVaga(id: IdDoItem, lugares: Lugares | undefined): boolean {
+  const p = lugares?.[id];
+  const l = ITEM_POR_ID[id].lugar;
+  return !!p && (Math.abs(p.x - l.x) > 0.07 || Math.abs(p.base - l.base) > 0.035);
+}
 
 export function alternar(q: Quartinho, id: IdDoItem): Quartinho {
   const tem = q.postos.includes(id);
@@ -1257,13 +1980,20 @@ export function alternar(q: Quartinho, id: IdDoItem): Quartinho {
   /* Pôr um modelo tira o outro da mesma vaga (e o que dependia dele). */
   if (!tem) {
     const vaga = ITEM_POR_ID[id].vaga;
-    const saem = vaga ? postos.filter((p) => p !== id && ITEM_POR_ID[p].vaga === vaga) : [];
+    const saem = vaga
+      ? postos.filter(
+          (p) => p !== id && ITEM_POR_ID[p].vaga === vaga && !desocupouAVaga(p, q.lugares),
+        )
+      : [];
     if (saem.length && faltaOApoio({ ...q, postos: postos.filter((p) => !saem.includes(p)) }, id))
       return q;
-    postos = postos.filter((p) => !saem.includes(p) && !saem.includes(PRECISA_DE[p]!));
+    postos = postos.filter(
+      (p) => !saem.includes(p) && (!!q.lugares?.[p] || !saem.includes(PRECISA_DE[p]!)),
+    );
   }
-  /* Sem o apoio, o que fica em cima dele não tem onde ficar: sai junto. */
-  if (tem) postos = postos.filter((p) => PRECISA_DE[p] !== id);
+  /* Sem o apoio, o que fica em cima dele não tem onde ficar: sai junto. O que
+     ela já tirou de cima (tem lugar próprio) fica onde ela pôs. */
+  if (tem) postos = postos.filter((p) => PRECISA_DE[p] !== id || !!q.lugares?.[p]);
   if (!tem && faltaOApoio(q, id)) return q;
   return { ...q, postos };
 }
@@ -1285,17 +2015,70 @@ export function progressoDaMissao(m: Missao, q: Quartinho): { feitos: number; to
 export type MissaoDoDia =
   | { estado: "aberta"; missao: Missao; feitos: number; total: number }
   | { estado: "cumprida-hoje"; missao: Missao }
-  | { estado: "todas" };
+  /** Todas cumpridas, ou as que faltam pedem o que ainda não abriu na lojinha. */
+  | { estado: "nenhuma" };
 
 /**
- * A missão de hoje: a primeira que falta. Uma por dia — cumprida a de hoje,
- * a próxima espera amanhã.
+ * O que falta para ela cumprir a missão: `tem`, com o que já é dela; `compra`,
+ * com algo à venda hoje; `nao-da`, porque um item ainda não abriu.
  */
-export function missaoDoDia(q: Quartinho, hoje: string): MissaoDoDia {
+export function alcanceDaMissao(
+  m: Missao,
+  q: Quartinho,
+  vitrine: VitrineDoQuarto,
+): "tem" | "compra" | "nao-da" {
+  let compra = false;
+  for (const grupo of m.precisa) {
+    const s = grupo.map((id) =>
+      q.postos.includes(id) ? "livre" : situacaoDoItem(ITEM_POR_ID[id], q, vitrine).tipo,
+    );
+    if (s.includes("livre")) continue;
+    if (!s.includes("comprar")) return "nao-da";
+    compra = true;
+  }
+  return compra ? "compra" : "tem";
+}
+
+/**
+ * O que a missão pede, um item por grupo, para o cartão mostrar (15/12/2026:
+ * "1 de 2" não dizia o que faltava): o que já está posto; senão, o primeiro do
+ * grupo que ela pode pôr; senão, o que pode comprar.
+ */
+export function pecasDaMissao(
+  m: Missao,
+  q: Quartinho,
+  vitrine: VitrineDoQuarto,
+): readonly { id: IdDoItem; posto: boolean }[] {
+  return m.precisa.map((grupo) => {
+    const posto = grupo.find((id) => q.postos.includes(id));
+    if (posto) return { id: posto, posto: true };
+    const de = (tipo: string) =>
+      grupo.find((id) => situacaoDoItem(ITEM_POR_ID[id], q, vitrine).tipo === tipo);
+    return { id: de("livre") ?? de("comprar") ?? grupo[0]!, posto: false };
+  });
+}
+
+/**
+ * A missão de hoje. Uma por dia — cumprida a de hoje, a próxima espera amanhã.
+ *
+ * Vem primeiro a que ela cumpre com o que já tem, na ordem; depois, a que
+ * pede uma compra. 15/12/2026: era sempre a primeira que faltava, e as missões
+ * PARAVAM na quinta (o berço só abre na 28ª semana): quem estava na 12ª
+ * ficava dezesseis semanas com a mesma missão na tela. Sem a `vitrine`
+ * (a lojinha ainda não chegou), vale a primeira que falta.
+ */
+export function missaoDoDia(
+  q: Quartinho,
+  hoje: string,
+  vitrine?: VitrineDoQuarto | null,
+): MissaoDoDia {
   const deHoje = MISSOES.find((m) => q.missoes[m.id] === hoje);
   if (deHoje) return { estado: "cumprida-hoje", missao: deHoje };
-  const proxima = MISSOES.find((m) => !q.missoes[m.id]);
-  if (!proxima) return { estado: "todas" };
+  const faltam = MISSOES.filter((m) => !q.missoes[m.id]);
+  const alcance = (a: "tem" | "compra") =>
+    vitrine ? faltam.find((m) => alcanceDaMissao(m, q, vitrine) === a) : faltam[0];
+  const proxima = alcance("tem") ?? alcance("compra");
+  if (!proxima) return { estado: "nenhuma" };
   return { estado: "aberta", missao: proxima, ...progressoDaMissao(proxima, q) };
 }
 
@@ -1306,8 +2089,9 @@ export function missaoDoDia(q: Quartinho, hoje: string): MissaoDoDia {
 export function cumprirSePronta(
   q: Quartinho,
   hoje: string,
+  vitrine?: VitrineDoQuarto | null,
 ): { quarto: Quartinho; cumprida: Missao | null } {
-  const d = missaoDoDia(q, hoje);
+  const d = missaoDoDia(q, hoje, vitrine);
   if (d.estado !== "aberta" || d.feitos < d.total) return { quarto: q, cumprida: null };
   return { quarto: { ...q, missoes: { ...q.missoes, [d.missao.id]: hoje } }, cumprida: d.missao };
 }
@@ -1388,6 +2172,52 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   "pisca-pisca": "parede",
   "fita-led": "movel",
   pendentes: "movel",
+  /* O segundo lote (15/12/2026). */
+  "guarda-roupa": "chao",
+  estante: "chao",
+  "tapete-arco-iris": "tapete",
+  gatinho: "chao",
+  raposinha: "chao",
+  carrossel: "movel",
+  cadeirao: "chao",
+  mesinha: "chao",
+  fruteira: "movel",
+  "cesto-de-roupas": "chao",
+  roupao: "parede",
+  samambaia: "chao",
+  /* O terceiro lote (15/12/2026). */
+  "cesta-de-trico": "chao",
+  matrioskas: "movel",
+  corujinha: "movel",
+  cogumelos: "chao",
+  "lua-de-parede": "parede",
+  "quadro-sol": "parede",
+  pipa: "parede",
+  balaozinho: "parede",
+  "estrela-cadente": "parede",
+  "estrelas-de-parede": "parede",
+  "arco-iris": "chao",
+  caracol: "chao",
+  lagartinha: "chao",
+  esquilinho: "chao",
+  ourico: "chao",
+  ovelhinha: "chao",
+  "caixinha-de-musica": "movel",
+  "vaga-lumes": "movel",
+  radinho: "movel",
+  cuco: "parede",
+  bonsai: "movel",
+  palmeirinha: "chao",
+  caranguejinho: "chao",
+  sapinho: "chao",
+  cisne: "chao",
+  golfinho: "chao",
+  peixinho: "chao",
+  foquinha: "chao",
+  roseira: "chao",
+  "flores-da-janela": "parede",
+  galochas: "chao",
+  "cordao-de-luzes": "parede",
 };
 
 /**
@@ -1423,56 +2253,40 @@ export function decorarAoAcaso(
 }
 
 /**
- * MOVER OS ITENS (27/11/2026, o dono: "adicionar uma função de mover os itens
- * [...] seria muito legal"). Ela segura o item e arrasta. O lugar novo
- * respeita o cômodo pintado, medido em cada pintura:
- * - o que fica NO CHÃO (e o tapete) anda pelo chão, da linha do fundo até a
- *   frente (0,70), e cresce ao vir para a frente (a perspectiva da pintura,
- *   amaciada: `escalaNaProfundidade`);
- * - o que fica NA PAREDE anda pela parede do fundo, sem mudar de tamanho;
- * - o que fica EM CIMA de outro item (o móbile no berço, o coelhinho e o
- *   abajur na cômoda) não se move sozinho: vai junto com o móvel;
- * - o que fica numa superfície PINTADA (a bancada, o peitoril, o fogão da
- *   cozinha) só anda de lado, nela;
- * - as luzes desenhadas por código ficam onde estão (o desenho é do cômodo).
+ * COLAR OS ITENS (15/12/2026, o dono: "ter mais essa mobilidade e aumentar o
+ * tamanho do item [...] colocar atrás, enfim [...] como se a gente estivesse
+ * realmente colando os itens"). Desde 27/11 ela movia, mas preso às regras do
+ * cômodo: o do chão só no chão, o da parede só na parede do fundo, o da
+ * cômoda nem se mexia. Agora todo item vai aonde ela quiser, inteiro dentro
+ * da tela, e ela muda o tamanho, gira, vira e põe na frente ou atrás
+ * (`Ajuste`). O que continua sozinho, porque ajuda:
+ * - o que não é de parede cresce ao vir para a frente do chão (a perspectiva,
+ *   amaciada: `escalaNaProfundidade`); do rodapé para cima, não encolhe mais;
+ * - o que está EM CIMA de um móvel (o móbile, o abajur) vai junto com ele até
+ *   ela o tirar dali;
+ * - quem está mais à frente no chão é desenhado na frente, até ela escolher a
+ *   ordem.
+ * Ficam no lugar só as luzes que são do cômodo: a fita embaixo do tampo
+ * (parada) e os pendentes do teto (só de lado).
  */
 type Geometria = {
   /** Onde o chão encontra a parede do fundo. */
   fundo: number;
   /** Onde as linhas do chão se encontram (a perspectiva). */
   horizonte: number;
-  /** A parede do fundo: de x0 a x1, do alto (`topo`) até onde a parede acaba (`chao`). */
-  parede: { x0: number; x1: number; topo: number; chao: number };
-  /** Onde a linha do chão de cada lado chega à beirada da pintura (x 0 e x 1). */
-  beirada: readonly [number, number];
-  /** As superfícies pintadas: o que fica nelas só anda de lado. */
-  superficies: readonly { base: number; x0: number; x1: number }[];
 };
 export const GEOMETRIA: Readonly<Record<Comodo, Geometria>> = {
   quarto: {
     fundo: 0.545,
     horizonte: 0.475,
-    parede: { x0: 0.244, x1: 0.804, topo: 0.27, chao: 0.53 },
-    beirada: [0.598, 0.6],
-    superficies: [],
   },
   banho: {
     fundo: 0.632,
     horizonte: 0.464,
-    parede: { x0: 0.19, x1: 0.81, topo: 0.27, chao: 0.6 },
-    beirada: [0.735, 0.735],
-    superficies: [],
   },
   cozinha: {
     fundo: 0.6,
     horizonte: 0.42,
-    parede: { x0: 0.15, x1: 0.83, topo: 0.3, chao: 0.5 },
-    beirada: [0.655, 0.75],
-    superficies: [
-      { base: 0.4725, x0: 0.39, x1: 0.61 },
-      { base: 0.508, x0: 0.13, x1: 0.7 },
-      { base: 0.513, x0: 0.71, x1: 0.79 },
-    ],
   },
 };
 
@@ -1483,6 +2297,11 @@ export const EM_CIMA_DE: Readonly<Partial<Record<IdDoItem, IdDoItem>>> = {
   projetor: "comoda",
   "abajur-cogumelo": "comoda",
   velinhas: "comoda",
+  carrossel: "comoda",
+  matrioskas: "comoda",
+  corujinha: "comoda",
+  "caixinha-de-musica": "comoda",
+  "vaga-lumes": "comoda",
 };
 
 /** A altura de um item, em frações da pintura (que tem 1536 × 2752). */
@@ -1490,9 +2309,9 @@ const LARGURA_POR_ALTURA = 1536 / 2752;
 const alturaDe = (item: ItemDoQuarto, largura = item.lugar.largura) =>
   largura * item.proporcao * (item.lugar.achatar ?? 1) * LARGURA_POR_ALTURA;
 
-const pisa = (item: ItemDoQuarto) => APOIO[item.id] === "chao" || APOIO[item.id] === "tapete";
-const superficieDe = (item: ItemDoQuarto) =>
-  GEOMETRIA[item.comodo].superficies.find((f) => Math.abs(f.base - item.lugar.base) < 0.004);
+/** O móvel em que o item está AGORA: só enquanto ela não o tirou de cima dele. */
+export const emCimaDe = (id: IdDoItem, lugares: Lugares | undefined): IdDoItem | null =>
+  lugares?.[id] ? null : (EM_CIMA_DE[id] ?? null);
 
 /**
  * Quanto um item do chão cresce (ou encolhe) indo de `de` para `para`: a
@@ -1506,82 +2325,201 @@ export function escalaNaProfundidade(comodo: Comodo, de: number, para: number): 
   return Math.max(0.65, Math.min(1.5, 1 + 0.6 * (r - 1)));
 }
 
-export function podeMover(item: ItemDoQuarto): boolean {
-  if (item.desenhado || EM_CIMA_DE[item.id]) return false;
-  if (APOIO[item.id] === "movel") return !!superficieDe(item);
-  return true;
+/** A fita de LED é da bancada pintada: não sai dali, nem muda de tamanho. */
+export const podeMover = (item: ItemDoQuarto): boolean => item.id !== "fita-led";
+/** O que pende do teto e o projetor (a luz dele é o céu inteiro) não giram nem viram. */
+export const podeGirar = (item: ItemDoQuarto): boolean =>
+  podeMover(item) && item.id !== "pendentes" && item.id !== "projetor";
+
+/**
+ * Onde cada luz desenhada por código aparece (frações da pintura, no lugar de
+ * sempre): o desenho, e não a caixa quadrada da miniatura. É onde o dedo a
+ * acerta e a moldura de quem está sendo arrumado.
+ */
+export const TOQUE_DA_LUZ: Partial<Record<IdDoItem, readonly [number, number, number, number]>> = {
+  varal: [0.26, 0.265, 0.79, 0.33],
+  "neon-lua": [0.825, 0.305, 0.9, 0.405],
+  projetor: [0.633, 0.443, 0.677, 0.484],
+  "pisca-pisca": [0.33, 0.328, 0.67, 0.372],
+  "fita-led": [0.12, 0.505, 0.7, 0.53],
+  pendentes: [0.385, 0.17, 0.615, 0.27],
+};
+
+/** Um retângulo na pintura: [esquerda, alto, direita, pé], em frações. */
+export type CaixaNaPintura = readonly [number, number, number, number];
+/** A caixa do item NO LUGAR em que ele está (sem o giro). */
+export function caixaNaPintura(item: ItemDoQuarto): CaixaNaPintura {
+  const { x, base, largura } = item.lugar;
+  const t = item.desenhado ? TOQUE_DA_LUZ[item.id] : undefined;
+  if (t) {
+    const f = ITEM_POR_ID[item.id].lugar;
+    const s = largura / f.largura;
+    return [
+      x + (t[0] - f.x) * s,
+      base + (t[1] - f.base) * s,
+      x + (t[2] - f.x) * s,
+      base + (t[3] - f.base) * s,
+    ];
+  }
+  return [x - largura / 2, base - alturaDe(item, largura), x + largura / 2, base];
 }
 
 const entre = (v: number, a: number, b: number) =>
   a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 const arredondar = (v: number) => Math.round(v * 10000) / 10000;
 
-/** O ponto mais à frente da pintura em que um item pisa (a linha de baixo do chão que se usa). */
+/** O chão que aparece acima dos botões, com a bandeja aberta. */
 export const FRENTE_DO_CHAO = 0.7;
+/** O mais à frente que um item chega: a tela limpa, até a barra de abas. */
+export const FRENTE_LIVRE = 0.88;
+/** O alto da tela em que um item ainda se vê (acima, a fala da Bolha o cobre). */
+const ALTO_LIVRE = 0.04;
+
+/** Quanto ela pode encolher e ampliar (o tamanho de sempre é 1). */
+export const ESCALA = { min: 0.4, max: 2.5, passo: 1.15 } as const;
+/** Quantos graus o botão de girar anda. */
+export const PASSO_DO_GIRO = 15;
+
+/** O tamanho que cabe: nada passa da largura da tela (o tapete já é metade dela). */
+export const limitarEscala = (item: ItemDoQuarto, escala: number): number =>
+  arredondar(entre(escala, ESCALA.min, Math.min(ESCALA.max, 0.83 / item.lugar.largura)));
+
+/** O giro em graus inteiros, de -180 a 180; perto do reto, endireita. */
+export function limitarGiro(giro: number): number {
+  const g = ((((Math.round(giro) + 180) % 360) + 360) % 360) - 180;
+  return Math.abs(g) <= 3 ? 0 : g;
+}
+
+function lerAjuste(item: ItemDoQuarto, v: unknown): Ajuste | null {
+  if (!v || typeof v !== "object" || !podeMover(item)) return null;
+  const o = v as Record<string, unknown>;
+  const n = (k: string) =>
+    typeof o[k] === "number" && Number.isFinite(o[k]) ? (o[k] as number) : undefined;
+  return limparAjuste(item, {
+    escala: n("escala"),
+    giro: n("giro"),
+    espelho: o.espelho === true ? true : undefined,
+    ordem: n("ordem"),
+  });
+}
+
+/** Guarda só o que difere do de sempre (`null`: não sobrou nada). */
+function limparAjuste(item: ItemDoQuarto, a: Ajuste): Ajuste | null {
+  const r: Ajuste = {};
+  const escala = limitarEscala(item, a.escala ?? 1);
+  if (Math.abs(escala - 1) > 0.01) r.escala = escala;
+  if (podeGirar(item)) {
+    const giro = limitarGiro(a.giro ?? 0);
+    if (giro) r.giro = giro;
+    if (a.espelho) r.espelho = true;
+  }
+  if (a.ordem != null) r.ordem = a.ordem;
+  return Object.keys(r).length ? r : null;
+}
+
+/** A largura do item com o pé em `base`: a profundidade vezes o tamanho que ela deu. */
+export function larguraEm(item: ItemDoQuarto, base: number, escala = 1): number {
+  const g = GEOMETRIA[item.comodo];
+  const s =
+    APOIO[item.id] === "parede" || item.desenhado
+      ? 1
+      : escalaNaProfundidade(
+          item.comodo,
+          Math.max(g.fundo, item.lugar.base),
+          Math.max(g.fundo, base),
+        );
+  return item.lugar.largura * s * escala;
+}
 
 /**
  * O lugar que cabe, mais perto de onde ela soltou (ou `null`, se o item não se
- * move). `frente` é até onde o pé de quem fica em pé pode vir sem sumir atrás
- * dos botões (a tela mede, 02/12/2026: "quando eu afasto ou aproximo, eles
- * fogem um pouco da imagem"); o tapete, que é chato, vai até `FRENTE_DO_CHAO`.
+ * move): inteiro dentro da parte da pintura que a tela mostra (02/12/2026, "eles
+ * fogem um pouco da imagem"). `frente` é até onde o pé pode vir sem sumir
+ * atrás dos botões (a tela mede); o tapete, que é chato, vai sempre até
+ * `FRENTE_DO_CHAO`.
  */
 export function limitarLugar(
   item: ItemDoQuarto,
   x: number,
   base: number,
-  frente: number = FRENTE_DO_CHAO,
+  frente: number = FRENTE_LIVRE,
+  ajuste?: Ajuste,
 ): Posicao | null {
   if (!podeMover(item)) return null;
-  const g = GEOMETRIA[item.comodo];
-  const apoio = APOIO[item.id];
-  if (apoio === "parede") {
-    const w = item.lugar.largura;
-    return {
-      x: arredondar(entre(x, g.parede.x0 + w / 2, g.parede.x1 - w / 2)),
-      base: arredondar(entre(base, g.parede.topo + alturaDe(item) + 0.005, g.parede.chao)),
-    };
+  const caixa = (b: number) =>
+    caixaNaPintura({
+      ...item,
+      lugar: { ...item.lugar, x, base: b, largura: larguraEm(item, b, ajuste?.escala) },
+    });
+  const ate = Math.min(
+    FRENTE_LIVRE,
+    APOIO[item.id] === "tapete" ? Math.max(FRENTE_DO_CHAO, frente) : frente,
+  );
+  let b = item.lugar.base;
+  /* Os pendentes pendem do teto: só de lado. */
+  if (item.id !== "pendentes") {
+    const [, alto, , pe] = caixa(base);
+    b = entre(base, ALTO_LIVRE + (base - alto), ate - (pe - base));
   }
-  if (apoio === "movel") {
-    const f = superficieDe(item)!;
-    const w = item.lugar.largura;
-    return { x: arredondar(entre(x, f.x0 + w / 2, f.x1 - w / 2)), base: item.lugar.base };
-  }
-  /* No chão: da linha do fundo até a frente; de lado, dentro do chão daquela
-     profundidade (ele se abre para a frente) e da parte que a tela mostra. */
-  const ate = apoio === "tapete" ? FRENTE_DO_CHAO : Math.min(FRENTE_DO_CHAO, frente);
-  const b = entre(base, g.fundo + 0.008, ate);
-  const w = item.lugar.largura * escalaNaProfundidade(item.comodo, item.lugar.base, b);
-  const abre = (lado: 0 | 1) =>
-    Math.min(1, Math.max(0, (b - g.fundo) / (g.beirada[lado] - g.fundo)));
-  const xl = g.parede.x0 * (1 - abre(0));
-  const xr = 1 - (1 - g.parede.x1) * (1 - abre(1));
+  const [esq, , dir] = caixa(b);
   return {
-    x: arredondar(
-      entre(x, Math.max(0.085 + w / 2, xl + w * 0.35), Math.min(0.915 - w / 2, xr - w * 0.35)),
-    ),
+    x: arredondar(entre(x, 0.085 + (x - esq), 0.915 - (dir - x))),
     base: arredondar(b),
   };
 }
 
 /** O lugar em que o item está AGORA: o dele, o que ela escolheu, ou o do móvel embaixo dele. */
-export function lugarNoQuarto(item: ItemDoQuarto, lugares: Lugares | undefined): Lugar {
-  const host = EM_CIMA_DE[item.id];
+export function lugarNoQuarto(
+  item: ItemDoQuarto,
+  lugares: Lugares | undefined,
+  ajustes?: Ajustes,
+): Lugar {
+  const a = ajustes?.[item.id];
+  const p = lugares?.[item.id];
+  const host = emCimaDe(item.id, lugares);
+  let l = item.lugar;
   if (host) {
     const H = ITEM_POR_ID[host];
-    const h = lugarNoQuarto(H, lugares);
-    if (h === H.lugar) return item.lugar;
-    const s = h.largura / H.lugar.largura;
-    return {
-      ...item.lugar,
-      x: h.x + (item.lugar.x - H.lugar.x) * s,
-      base: h.base - (H.lugar.base - item.lugar.base) * s,
-      largura: item.lugar.largura * s,
-    };
+    const h = lugarNoQuarto(H, lugares, ajustes);
+    if (h !== H.lugar) {
+      const s = h.largura / H.lugar.largura;
+      const lado = h.espelho ? -1 : 1;
+      l = {
+        ...l,
+        x: h.x + (l.x - H.lugar.x) * s * lado,
+        base: h.base - (H.lugar.base - l.base) * s,
+        largura: l.largura * s,
+        ...(h.espelho ? { espelho: true as const } : {}),
+      };
+      /* O móvel girado leva o que está em cima junto, em volta do MEIO dele. */
+      if (h.giro) {
+        const t = (h.giro * Math.PI) / 180;
+        const P = 1 / LARGURA_POR_ALTURA;
+        const meio = (i: ItemDoQuarto, q: Lugar) => q.base - alturaDe(i, q.largura) / 2;
+        const dx = l.x - h.x;
+        const dy = (meio(item, l) - meio(H, h)) * P;
+        const y = meio(H, h) + (dx * Math.sin(t) + dy * Math.cos(t)) / P;
+        l = {
+          ...l,
+          x: h.x + dx * Math.cos(t) - dy * Math.sin(t),
+          base: y + alturaDe(item, l.largura) / 2,
+          giro: h.giro,
+        };
+      }
+    }
+    if (!a) return l;
+    l = { ...l, largura: l.largura * (a.escala ?? 1) };
+  } else {
+    if (!p && !a) return l;
+    const base = p?.base ?? l.base;
+    l = { ...l, x: p?.x ?? l.x, base, largura: larguraEm(item, base, a?.escala) };
   }
-  const p = lugares?.[item.id];
-  if (!p) return item.lugar;
-  const s = pisa(item) ? escalaNaProfundidade(item.comodo, item.lugar.base, p.base) : 1;
-  return { ...item.lugar, x: p.x, base: p.base, largura: item.lugar.largura * s };
+  if (a?.giro) l = { ...l, giro: limitarGiro((l.giro ?? 0) + a.giro) };
+  if (a?.espelho) {
+    const { espelho, ...resto } = l;
+    l = espelho ? resto : { ...l, espelho: true };
+  }
+  return l;
 }
 
 /** Move um item para perto de (x, base), no que couber (o que não se move fica igual). */
@@ -1592,38 +2530,188 @@ export function moverItem(
   base: number,
   frente?: number,
 ): Quartinho {
-  const p = limitarLugar(ITEM_POR_ID[id], x, base, frente);
+  const p = limitarLugar(ITEM_POR_ID[id], x, base, frente, q.ajustes?.[id]);
   if (!p) return q;
   return { ...q, lugares: { ...q.lugares, [id]: p } };
 }
 
+const semChave = <T extends object>(o: T | undefined, k: keyof T): T | undefined => {
+  if (!o || !(k in o)) return o;
+  const { [k]: _, ...resto } = o;
+  return Object.keys(resto).length ? (resto as T) : undefined;
+};
+/** Troca os mapas, tirando do quarto o que ficou vazio. */
+function comMapas(q: Quartinho, lugares?: Lugares, ajustes?: Ajustes): Quartinho {
+  const { lugares: _l, ajustes: _a, ...resto } = q;
+  return { ...resto, ...(lugares ? { lugares } : {}), ...(ajustes ? { ajustes } : {}) };
+}
+
 /**
- * Os itens na ordem de desenho, cada um no lugar em que está: a parede atrás,
- * depois os tapetes, depois o que pisa no chão do fundo para a frente (o que
- * está em cima de um móvel vem logo depois dele).
+ * Muda o tamanho, o giro, o lado ou a ordem. O que cresceu e passou da tela
+ * volta para dentro (a menos que esteja em cima de um móvel: aí o lugar é o
+ * do móvel).
  */
-export function emOrdemDeDesenho(postos: readonly IdDoItem[], lugares?: Lugares): ItemDoQuarto[] {
-  const grupo = (i: ItemDoQuarto) =>
-    APOIO[i.id] === "parede" ? 0 : APOIO[i.id] === "tapete" ? 1 : 2;
-  const chave = (i: ItemDoQuarto): number => {
-    const host = EM_CIMA_DE[i.id];
-    if (host && postos.includes(host)) return chave(comLugar(ITEM_POR_ID[host])) + 0.0001;
-    return i.lugar.base;
-  };
-  const comLugar = (i: ItemDoQuarto): ItemDoQuarto => {
-    const l = lugarNoQuarto(i, lugares);
-    return l === i.lugar ? i : { ...i, lugar: l };
-  };
+export function ajustarItem(
+  q: Quartinho,
+  id: IdDoItem,
+  muda: Ajuste | ((a: Ajuste) => Ajuste),
+  frente?: number,
+): Quartinho {
+  const item = ITEM_POR_ID[id];
+  if (!podeMover(item)) return q;
+  const antes = q.ajustes?.[id] ?? {};
+  const a = limparAjuste(item, { ...antes, ...(typeof muda === "function" ? muda(antes) : muda) });
+  const ajustes = a ? { ...q.ajustes, [id]: a } : semChave(q.ajustes, id);
+  const novo = comMapas(q, q.lugares, ajustes);
+  if (emCimaDe(id, q.lugares)) return novo;
+  let l = lugarNoQuarto(item, novo.lugares, novo.ajustes);
+  /* O que está na parede cresce do MEIO (um quadro); o do chão, do pé. */
+  if (APOIO[id] === "parede" && !item.desenhado) {
+    const era = lugarNoQuarto(item, q.lugares, q.ajustes);
+    l = { ...l, base: l.base + (alturaDe(item, l.largura) - alturaDe(item, era.largura)) / 2 };
+  }
+  const cabe = limitarLugar(item, l.x, l.base, frente, a ?? undefined)!;
+  const onde = novo.lugares?.[id] ?? item.lugar;
+  const saiu = Math.abs(cabe.x - onde.x) > 0.0002 || Math.abs(cabe.base - onde.base) > 0.0002;
+  return saiu ? { ...novo, lugares: { ...novo.lugares, [id]: cabe } } : novo;
+}
+
+/** O que o dedo fez com um item, do começo do gesto até agora. */
+export type Gesto = { dx: number; dy: number; fator: number; giro: number };
+
+/**
+ * UM GESTO no item: andou `dx`, `dy` (frações da pintura), cresceu `fator`
+ * vezes e girou `giro` graus. A tela usa a MESMA conta enquanto o dedo anda e
+ * quando ele solta: o que ela vê no arrasto é onde o item fica.
+ */
+export function gestoNoItem(q: Quartinho, id: IdDoItem, g: Gesto, frente?: number): Quartinho {
+  let r = q;
+  if (Math.abs(g.fator - 1) > 0.001 || Math.abs(g.giro) > 0.1)
+    r = ajustarItem(
+      r,
+      id,
+      (a) => ({ ...a, escala: (a.escala ?? 1) * g.fator, giro: (a.giro ?? 0) + g.giro }),
+      frente,
+    );
+  if (g.dx || g.dy) {
+    const l = lugarNoQuarto(ITEM_POR_ID[id], r.lugares, r.ajustes);
+    r = moverItem(r, id, l.x + g.dx, l.base + g.dy, frente);
+  }
+  return r;
+}
+
+/** Se ela mexeu neste item (o "Original" tem o que desfazer). */
+export const foiMexido = (q: Quartinho, id: IdDoItem) => !!q.lugares?.[id] || !!q.ajustes?.[id];
+
+/** Volta o item ao lugar, ao tamanho e à ordem de sempre. */
+export function voltarAoOriginal(q: Quartinho, id: IdDoItem): Quartinho {
+  /* Sem o móvel embaixo, o lugar de sempre é no ar: fica onde ela pôs. */
+  const solto = !!PRECISA_DE[id] && !q.postos.includes(PRECISA_DE[id]!);
+  return comMapas(q, solto ? q.lugares : semChave(q.lugares, id), semChave(q.ajustes, id));
+}
+
+/**
+ * A FILA DE DESENHO: quem tem o número menor fica atrás. Sozinha, é a parede
+ * (0), os tapetes (1) e o que está de pé (2), do fundo para a frente; o que
+ * está em cima de um móvel vem logo depois dele; e vale a ordem que ela deu.
+ */
+function chaveDeDesenho(
+  id: IdDoItem,
+  postos: readonly IdDoItem[],
+  lugares?: Lugares,
+  ajustes?: Ajustes,
+): number {
+  const dela = ajustes?.[id]?.ordem;
+  if (dela != null) return dela;
+  const host = emCimaDe(id, lugares);
+  if (host && postos.includes(host)) return chaveDeDesenho(host, postos, lugares, ajustes) + 0.0001;
+  const item = ITEM_POR_ID[id];
+  if (APOIO[id] === "parede") return item.lugar.camada / 100;
+  if (APOIO[id] === "tapete") return 1 + item.lugar.camada / 100;
+  return 2 + lugarNoQuarto(item, lugares, ajustes).base;
+}
+
+/** Os itens na ordem de desenho, de trás para a frente, cada um no lugar em que está. */
+export function emOrdemDeDesenho(
+  postos: readonly IdDoItem[],
+  lugares?: Lugares,
+  ajustes?: Ajustes,
+): ItemDoQuarto[] {
   return postos
-    .map((id) => comLugar(ITEM_POR_ID[id]))
+    .map((id) => {
+      const i = ITEM_POR_ID[id];
+      const l = lugarNoQuarto(i, lugares, ajustes);
+      return {
+        item: l === i.lugar ? i : { ...i, lugar: l },
+        chave: chaveDeDesenho(id, postos, lugares, ajustes),
+      };
+    })
     .sort(
       (a, b) =>
-        grupo(a) - grupo(b) ||
-        (grupo(a) === 2 ? chave(a) - chave(b) : 0) ||
-        a.lugar.camada - b.lugar.camada ||
-        a.lugar.base - b.lugar.base,
-    );
+        a.chave - b.chave ||
+        a.item.lugar.camada - b.item.lugar.camada ||
+        a.item.lugar.base - b.item.lugar.base,
+    )
+    .map((x) => x.item);
 }
+
+/**
+ * PARA TRÁS e PARA A FRENTE: passa pelo PRÓXIMO item em que ele encosta, e não
+ * pelo próximo da fila — cada toque muda alguma coisa que ela vê. Devolve
+ * `null` quando não há mais ninguém para passar (o botão apaga).
+ */
+export function mudarOrdem(q: Quartinho, id: IdDoItem, para: "frente" | "tras"): Quartinho | null {
+  const item = ITEM_POR_ID[id];
+  if (!podeMover(item) || !q.postos.includes(id)) return null;
+  const doComodo = q.postos.filter((p) => ITEM_POR_ID[p].comodo === item.comodo);
+  const fila = emOrdemDeDesenho(doComodo, q.lugares, q.ajustes);
+  /* O que está em cima dele vai junto: não é quem passar. */
+  const outros = fila.filter(
+    (i) => i.id !== id && (emCimaDe(i.id, q.lugares) !== id || q.ajustes?.[i.id]?.ordem != null),
+  );
+  const chave = (i: IdDoItem) => chaveDeDesenho(i, doComodo, q.lugares, q.ajustes);
+  const eu = fila.findIndex((i) => i.id === id);
+  const [x0, y0, x1, y1] = caixaNaPintura(fila[eu]!);
+  const encosta = (i: ItemDoQuarto) => {
+    const [a0, b0, a1, b1] = caixaNaPintura(i);
+    return a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0;
+  };
+  const posicao = new Map(fila.map((i, n) => [i.id, n]));
+  const alvos = outros.filter((i) =>
+    para === "frente" ? posicao.get(i.id)! > eu : posicao.get(i.id)! < eu,
+  );
+  const alvo = (para === "frente" ? alvos : [...alvos].reverse()).find(encosta);
+  if (!alvo) return null;
+  /* O número entre o dele e o do seguinte (ou um passo além, na ponta). */
+  const n = outros.findIndex((i) => i.id === alvo.id);
+  const vizinho = outros[para === "frente" ? n + 1 : n - 1];
+  const a = chave(alvo.id);
+  const passo = para === "frente" ? 0.5 : -0.5;
+  const b = vizinho ? chave(vizinho.id) : a + passo * 2;
+  return ajustarItem(q, id, { ordem: a === b ? a + passo * 1e-6 : (a + b) / 2 });
+}
+
+/** O item de cima num ponto da pintura (para tocar no que está na frente do escolhido). */
+export function itemNoPonto(
+  fila: readonly ItemDoQuarto[],
+  x: number,
+  y: number,
+  menos?: IdDoItem,
+): IdDoItem | null {
+  for (let i = fila.length - 1; i >= 0; i--) {
+    const item = fila[i]!;
+    if (item.id === menos) continue;
+    const [x0, y0, x1, y1] = caixaNaPintura(item);
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return item.id;
+  }
+  return null;
+}
+
+/** Se o item está de pé NO CHÃO agora (a sombra de contato): nem na parede, nem deitado. */
+export const pisaNoChao = (item: ItemDoQuarto): boolean =>
+  APOIO[item.id] === "chao" &&
+  item.lugar.base > GEOMETRIA[item.comodo].fundo - 0.003 &&
+  Math.abs(item.lugar.giro ?? 0) <= 20;
 
 /** É noite no quarto (as mesmas horas do céu da noite do app). */
 export const ehNoiteNoQuarto = (hora: number) => hora >= 19 || hora < 5;
@@ -1644,7 +2732,15 @@ export function pontoDaLuz(item: ItemDoQuarto): readonly [number, number] | null
   if (!item.luz) return null;
   const { x, base, largura } = item.lugar;
   const alto = altoNaPintura(item);
-  return [x - largura / 2 + largura * item.luz.de[0], base - alto + alto * item.luz.de[1]];
+  const [fx, fy] = item.luz.de;
+  const dx = largura * (item.lugar.espelho ? 0.5 - fx : fx - 0.5);
+  const dy = alto * (fy - 0.5);
+  const t = ((item.lugar.giro ?? 0) * Math.PI) / 180;
+  const P = PROPORCAO_DA_PINTURA;
+  return [
+    x + dx * Math.cos(t) - dy * P * Math.sin(t),
+    base - alto / 2 + (dx * Math.sin(t)) / P + dy * Math.cos(t),
+  ];
 }
 
 /** Quanto cada luz acesa do teto clareia TODO o cômodo (as duas juntas: o dobro). */

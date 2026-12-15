@@ -8,6 +8,10 @@
  * na MESMA caixa (a união das duas), para a acesa cair exatamente em cima da
  * apagada na troca, e a acesa vai para `<id>-aceso.webp`.
  *
+ * A NÉVOA (15/12/2026): o gerador deixa em volta de algumas artes um véu quase
+ * transparente (a palmeirinha tinha um halo claro), que vira mancha na sombra
+ * tingida. O que é translúcido e está longe do desenho (4 px) sai antes.
+ *
  * Uso, no Mac (usa o Chrome pelo Playwright, como os outros scripts de arte):
  *   node mobile/scripts/preparar-item.mjs <id> <arte.png> [<arte-acesa.png>]
  */
@@ -18,9 +22,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-/* O lado maior do item pronto: o berço, o maior de todos, ocupa uns 150 pt na
-   tela, 450 px num iPhone de 3x; 640 dá folga sem pesar. */
-const LADO_MAXIMO = 640;
+/* O lado maior do item pronto. Desde 15/12/2026 ela AMPLIA os itens (até 2,5
+   vezes): o berço ocupa 380 px num iPhone de 3x e, ampliado, mais de 900. Era
+   640; o `expo-image` reduz na leitura, então o maior não pesa na memória. */
+const LADO_MAXIMO = 1024;
 const DESTINO = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "quartinho");
 
 const [id, apagada, acesa] = process.argv.slice(2);
@@ -46,8 +51,40 @@ const { pngs, proporcao } = await pag.evaluate(
           }),
       ),
     );
+    /* Tira a névoa: o que tem alfa < 128 sem nada opaco a 4 px dali. */
+    const semNevoa = (i) => {
+      const c = document.createElement("canvas");
+      const [L, A] = [(c.width = i.width), (c.height = i.height)];
+      const g = c.getContext("2d");
+      g.drawImage(i, 0, 0);
+      const im = g.getImageData(0, 0, L, A);
+      const R = 4;
+      let m = new Uint8Array(L * A);
+      for (let k = 0; k < m.length; k++) m[k] = im.data[k * 4 + 3] >= 128 ? 1 : 0;
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ]) {
+        const n = new Uint8Array(m);
+        for (let y = 0; y < A; y++)
+          for (let x = 0; x < L; x++)
+            if (m[y * L + x])
+              for (let r = -R; r <= R; r++) {
+                const [X, Y] = [x + r * dx, y + r * dy];
+                if (X >= 0 && X < L && Y >= 0 && Y < A) n[Y * L + X] = 1;
+              }
+        m = n;
+      }
+      for (let k = 0; k < m.length; k++) if (!m[k]) im.data[k * 4 + 3] = 0;
+      g.putImageData(im, 0, 0);
+      return c;
+    };
+    imgs.splice(0, imgs.length, ...imgs.map(semNevoa));
     /* A caixa do que tem tinta (alfa > 12), unida entre as artes. */
-    let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = 0,
+      y1 = 0;
     for (const i of imgs) {
       const c = document.createElement("canvas");
       c.width = i.width;
@@ -64,9 +101,11 @@ const { pngs, proporcao } = await pag.evaluate(
             if (y > y1) y1 = y;
           }
     }
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const w = x1 - x0 + 1,
+      h = y1 - y0 + 1;
     const k = Math.min(1, LADO_MAXIMO / Math.max(w, h));
-    const W = Math.round(w * k), H = Math.round(h * k);
+    const W = Math.round(w * k),
+      H = Math.round(h * k);
     const pngs = imgs.map((i) => {
       const c = document.createElement("canvas");
       c.width = W;
@@ -87,8 +126,16 @@ for (const [i, nome] of [id, `${id}-aceso`].entries()) {
   if (!pngs[i]) continue;
   writeFileSync(join(tmp, "i.png"), Buffer.from(pngs[i], "base64"));
   execFileSync("cwebp", [
-    "-quiet", "-q", "90", "-alpha_q", "100", "-m", "6",
-    join(tmp, "i.png"), "-o", join(DESTINO, `${nome}.webp`),
+    "-quiet",
+    "-q",
+    "90",
+    "-alpha_q",
+    "100",
+    "-m",
+    "6",
+    join(tmp, "i.png"),
+    "-o",
+    join(DESTINO, `${nome}.webp`),
   ]);
   console.log("ok", `quartinho/${nome}.webp`);
 }

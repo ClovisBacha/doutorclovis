@@ -655,7 +655,7 @@ function Meditar() {
             <LinhaDaAtividade
               arte={<ArteDaLinha fonte={ARTE_SONS} />}
               titulo="Só sons, para dormir"
-              legenda="Chuva, mar ou vento, com a tela apagada"
+              legenda="Chuva, mar ou vento, com a tela escura"
               aoTocar={() => {
                 pararAmostra();
                 router.push("/jornada/dormir");

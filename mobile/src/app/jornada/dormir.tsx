@@ -49,10 +49,11 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
  * três da manhã e não vai abrir uma sessão de dez minutos para chegar ao som.
  *
  * Os sons são os da meditação, na altura do tocador de dormir do site (cheia:
- * foi ela quem tocou no botão), e continuam com a TELA APAGADA — o app declara
- * o modo de áudio em segundo plano por causa desta tela. Desligam sozinhos no
- * tempo escolhido, descendo em 15 s (`CAUDA_SEGS`), para o fim não acordar
- * ninguém. As histórias vêm antes dos sons: som acalma quem já está quase
+ * foi ela quem tocou no botão). Tocam com a TELA ACESA E ESCURA
+ * (`useVeuDaNoite`): o modo de áudio em segundo plano saiu em 11/12/2026,
+ * porque a Apple recusou o build 67 (2.5.4); se ela bloquear o celular, o som
+ * pausa e volta quando ela abre. Desligam sozinhos no tempo escolhido,
+ * descendo em 15 s (`CAUDA_SEGS`), para o fim não acordar ninguém. As histórias vêm antes dos sons: som acalma quem já está quase
  * dormindo, história ocupa a cabeça de quem está a mil. Elas são narradas
  * pela mesma voz, a 0,92×, com silêncios que crescem, e no fim a chuva segue
  * sozinha — o quarto não fica mudo de repente.
@@ -109,6 +110,10 @@ function Dormir() {
 
   useEffect(() => () => fundo.current?.parar(150), []);
 
+  /* Com um som tocando, o celular não se tranca: a tela fica acesa e escura. */
+  const noite = !!som && !pausado && !historia;
+  const { veu, escuro, acender, manterEscura } = useVeuDaNoite(noite);
+
   useEffect(() => {
     if (aplicouBancada || !ehBancada()) return;
     setAplicouBancada(true);
@@ -126,7 +131,6 @@ function Dormir() {
     fundo.current?.parar(150);
     fundo.current = tocarSomDeFundo(k, {
       volume: 1,
-      fundo: true,
       copias: COPIAS_DA_NOITE,
       entradaMs: 150,
     });
@@ -188,7 +192,9 @@ function Dormir() {
     if (!alvo || !som) return;
     const id = setTimeout(
       () => {
-        fundo.current?.parar(CAUDA_SEGS * 1000);
+        /* A hora passou com o celular bloqueado: não volta para descer devagar. */
+        const atrasou = Date.now() - alvo > 5000;
+        fundo.current?.parar(atrasou ? 150 : CAUDA_SEGS * 1000);
         fundo.current = null;
         setSom(null);
         setAlvo(null);
@@ -200,6 +206,7 @@ function Dormir() {
 
   /* A história acabou: a chuva continua sozinha, com o tempo escolhido. */
   function entregarAChuva() {
+    manterEscura();
     setHistoria(null);
     tocar("chuva");
     setSom("chuva");
@@ -222,132 +229,140 @@ function Dormir() {
   const coluna = largura > 0 ? Math.floor((largura - espaco.md) / 2) : 0;
 
   return (
-    <FundoDaNoite>
-      <StatusBar style="light" animated />
-      <TopoDaAtividade
-        escuro
-        aoFechar={() => {
-          parar();
-          fecharAtividade();
-        }}
-      />
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: margem.tela + 4,
-          paddingBottom: som ? 150 : espaco.xxl,
-        }}
-      >
-        {/* A Bolha no lugar dos fones: é ela quem explica a tela, de olhos fechados. */}
-        <BolhaComBalao lado escuro humor="dormindo" fala={FALA_DOS_SONS} />
-        <Text
-          accessibilityRole="header"
-          style={{
-            marginTop: espaco.xl,
-            ...fonte.display,
-            ...escala.titulo1,
-            letterSpacing: -0.2,
-            color: corNoite.texto,
+    <View style={{ flex: 1 }} onTouchStart={acender}>
+      <FundoDaNoite>
+        <StatusBar style="light" hidden={escuro} animated />
+        {noite && Platform.OS !== "web" ? <MantemAcesa marca="dc-sons" /> : null}
+        <TopoDaAtividade
+          escuro
+          aoFechar={() => {
+            parar();
+            fecharAtividade();
           }}
-        >
-          Para dormir
-        </Text>
-
-        <Secao escuro>Histórias</Secao>
-        <View style={{ gap: espaco.sm }}>
-          {historias.map((h) => (
-            <Pressable
-              key={h.chave}
-              accessibilityRole="button"
-              accessibilityLabel={`${h.titulo}. ${h.sub}. ${duracaoAproximada(h)} minutos`}
-              onPress={() => {
-                toque();
-                parar();
-                setHistoria(h);
-              }}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: espaco.md,
-                minHeight: 68,
-                paddingHorizontal: espaco.lg,
-                paddingVertical: espaco.md,
-                borderRadius: canto.dentro + 2,
-                ...curva,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: corNoite.cartaoBorda,
-                backgroundColor: corNoite.cartao,
-                opacity: pressed ? 0.8 : 1,
-              })}
-            >
-              <Arte fonte={ARTE_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ ...fonte.forte, ...escala.legenda, color: corNoite.texto }}>
-                  {h.titulo}
-                </Text>
-                <Text style={{ ...fonte.normal, ...escala.nota, color: corNoite.textoApagado }}>
-                  {h.sub} · {duracaoAproximada(h)} min
-                </Text>
-              </View>
-              <ChevronRight size={18} color={corNoite.icone} strokeWidth={2.4} />
-            </Pressable>
-          ))}
-        </View>
-        <Text
-          style={{
-            marginTop: espaco.sm,
-            ...fonte.normal,
-            ...escala.nota,
-            color: corNoite.textoApagado,
-          }}
-        >
-          Quando a história acaba, a chuva continua sozinha. O quarto não fica mudo de repente.
-        </Text>
-
-        <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
-          {familias.map(({ familia, sons }) => (
-            <View key={familia}>
-              <Secao escuro>{familia}</Secao>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.md }}>
-                {sons.map((k) => (
-                  <CartaoDeSom
-                    key={k}
-                    som={k}
-                    largura={coluna}
-                    ativo={som === k}
-                    tocando={som === k && !pausado}
-                    aoEscolher={aoEscolher}
-                  />
-                ))}
-              </View>
-            </View>
-          ))}
-        </View>
-
-        {/* O volume é o do aparelho: dito, para ninguém procurar um controle que não existe. */}
-        <Text
-          style={{
-            marginTop: espaco.xxl,
-            ...fonte.normal,
-            ...escala.nota,
-            color: corNoite.textoApagado,
-          }}
-        >
-          O volume é o do próprio celular: use os botões da lateral. Com fone, o som fica mais
-          fechado e costuma incomodar menos quem dorme do lado.
-        </Text>
-      </ScrollView>
-      {som ? (
-        <MiniTocador
-          som={som}
-          pausado={pausado}
-          alvo={alvo}
-          tempo={tempo}
-          aoTrocarTempo={trocarTempo}
-          aoPausar={pausarOuVoltar}
-          aoParar={parar}
         />
-      ) : null}
-    </FundoDaNoite>
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: margem.tela + 4,
+            paddingBottom: som ? 150 : espaco.xxl,
+          }}
+        >
+          {/* A Bolha no lugar dos fones: é ela quem explica a tela, de olhos fechados. */}
+          <BolhaComBalao lado escuro humor="dormindo" fala={FALA_DOS_SONS} />
+          <Text
+            accessibilityRole="header"
+            style={{
+              marginTop: espaco.xl,
+              ...fonte.display,
+              ...escala.titulo1,
+              letterSpacing: -0.2,
+              color: corNoite.texto,
+            }}
+          >
+            Para dormir
+          </Text>
+
+          <Secao escuro>Histórias</Secao>
+          <View style={{ gap: espaco.sm }}>
+            {historias.map((h) => (
+              <Pressable
+                key={h.chave}
+                accessibilityRole="button"
+                accessibilityLabel={`${h.titulo}. ${h.sub}. ${duracaoAproximada(h)} minutos`}
+                onPress={() => {
+                  toque();
+                  parar();
+                  setHistoria(h);
+                }}
+                style={({ pressed }) => ({
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: espaco.md,
+                  minHeight: 68,
+                  paddingHorizontal: espaco.lg,
+                  paddingVertical: espaco.md,
+                  borderRadius: canto.dentro + 2,
+                  ...curva,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: corNoite.cartaoBorda,
+                  backgroundColor: corNoite.cartao,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <Arte fonte={ARTE_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...fonte.forte, ...escala.legenda, color: corNoite.texto }}>
+                    {h.titulo}
+                  </Text>
+                  <Text style={{ ...fonte.normal, ...escala.nota, color: corNoite.textoApagado }}>
+                    {h.sub} · {duracaoAproximada(h)} min
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={corNoite.icone} strokeWidth={2.4} />
+              </Pressable>
+            ))}
+          </View>
+          <Text
+            style={{
+              marginTop: espaco.sm,
+              ...fonte.normal,
+              ...escala.nota,
+              color: corNoite.textoApagado,
+            }}
+          >
+            Quando a história acaba, a chuva continua sozinha. O quarto não fica mudo de repente.
+          </Text>
+
+          <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+            {familias.map(({ familia, sons }) => (
+              <View key={familia}>
+                <Secao escuro>{familia}</Secao>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.md }}>
+                  {sons.map((k) => (
+                    <CartaoDeSom
+                      key={k}
+                      som={k}
+                      largura={coluna}
+                      ativo={som === k}
+                      tocando={som === k && !pausado}
+                      aoEscolher={aoEscolher}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* O volume é o do aparelho: dito, para ninguém procurar um controle que não existe. */}
+          <Text
+            style={{
+              marginTop: espaco.xxl,
+              ...fonte.normal,
+              ...escala.nota,
+              color: corNoite.textoApagado,
+            }}
+          >
+            O volume é o do próprio celular: use os botões da lateral. Com fone, o som fica mais
+            fechado e costuma incomodar menos quem dorme do lado.
+          </Text>
+        </ScrollView>
+        {som ? (
+          <MiniTocador
+            som={som}
+            pausado={pausado}
+            alvo={alvo}
+            tempo={tempo}
+            aoTrocarTempo={trocarTempo}
+            aoPausar={pausarOuVoltar}
+            aoParar={parar}
+          />
+        ) : null}
+      </FundoDaNoite>
+      {/* Escura, a primeira batida só acende: não troca o som sem querer. */}
+      <Animated.View
+        pointerEvents={escuro ? "auto" : "none"}
+        style={[StyleSheet.absoluteFill, { backgroundColor: corNoite.historia, opacity: veu }]}
+      />
+    </View>
   );
 }
 
@@ -598,9 +613,55 @@ const ESTRELAS = (() => {
 /** O quanto a tela escurece: o véu chega a 91% (a tela fica com 9% da luz). */
 const ESCURO = 0.91;
 
-function MantemAcesa() {
-  useKeepAwake("dc-historia");
+function MantemAcesa({ marca }: { marca: string }) {
+  useKeepAwake(marca);
   return null;
+}
+
+/**
+ * A TELA DA NOITE: acesa enquanto há som, e escura depois de 20 s sem toque.
+ *
+ * O escurecer é um VÉU da cor do fundo por cima, e não a opacidade da tela
+ * inteira: animar a opacidade de uma vista com filhos obriga o iOS a desenhá-la
+ * fora da tela a cada quadro.
+ */
+function useVeuDaNoite(ativo: boolean, escuroNaBancada = false) {
+  const [escuro, setEscuro] = useState(escuroNaBancada);
+  const veu = useRef(new Animated.Value(escuroNaBancada ? ESCURO : 0)).current;
+  const apagar = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const acender = useCallback(() => {
+    if (escuroNaBancada) return;
+    if (apagar.current) clearTimeout(apagar.current);
+    setEscuro(false);
+    Animated.timing(veu, { toValue: 0, duration: 300, useNativeDriver: true }).start();
+    if (!ativo) return;
+    apagar.current = setTimeout(() => {
+      setEscuro(true);
+      Animated.timing(veu, { toValue: ESCURO, duration: 2500, useNativeDriver: true }).start();
+    }, 20_000);
+  }, [ativo, veu, escuroNaBancada]);
+
+  /* Só a tela ATIVA se mexe sozinha: quando o tempo acaba de madrugada, ela
+     fica escura até um toque, e o celular se tranca no ritmo dele. */
+  const ficaEscura = useRef(false);
+  useEffect(() => {
+    if (!ativo) return;
+    if (ficaEscura.current) ficaEscura.current = false;
+    else acender();
+    return () => {
+      if (apagar.current) clearTimeout(apagar.current);
+    };
+  }, [ativo, acender]);
+
+  /* A história entrega a chuva sem acender o quarto. */
+  const manterEscura = useCallback(() => {
+    ficaEscura.current = true;
+    veu.setValue(ESCURO);
+    setEscuro(true);
+  }, [veu]);
+
+  return { veu, escuro, acender, manterEscura };
 }
 
 /**
@@ -610,10 +671,6 @@ function MantemAcesa() {
  * do relógio some junto), e fica acesa (escura) até o fim: os silêncios entre
  * as falas não podem ser o momento em que o aparelho se tranca e a história
  * para no meio.
- *
- * O escurecer é um VÉU da cor do fundo por cima, e não a opacidade da tela
- * inteira: animar a opacidade de uma vista com filhos obriga o iOS a desenhá-la
- * fora da tela a cada quadro.
  */
 function HistoriaDaNoite({
   historia,
@@ -629,27 +686,7 @@ function HistoriaDaNoite({
   const total = historia.blocos.length;
   const [i, setI] = useState(0);
   const [pausado, setPausado] = useState(false);
-  const [escuro, setEscuro] = useState(escuroNaBancada);
-  const veu = useRef(new Animated.Value(escuroNaBancada ? ESCURO : 0)).current;
-  const apagar = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const acender = useCallback(() => {
-    if (escuroNaBancada) return;
-    setEscuro(false);
-    Animated.timing(veu, { toValue: 0, duration: 300, useNativeDriver: true }).start();
-    if (apagar.current) clearTimeout(apagar.current);
-    apagar.current = setTimeout(() => {
-      setEscuro(true);
-      Animated.timing(veu, { toValue: ESCURO, duration: 2500, useNativeDriver: true }).start();
-    }, 20_000);
-  }, [veu, escuroNaBancada]);
-
-  useEffect(() => {
-    acender();
-    return () => {
-      if (apagar.current) clearTimeout(apagar.current);
-    };
-  }, [acender]);
+  const { veu, escuro, acender } = useVeuDaNoite(true, escuroNaBancada);
 
   useEffect(() => {
     if (pausado || ehBancada()) return;
@@ -666,7 +703,7 @@ function HistoriaDaNoite({
     };
     const fonte = VOZ_REGRAVADA[bloco.id] ?? VOZ_DA_NOITE[bloco.id];
     if (!fonte || Platform.OS === "web") espera = setTimeout(seguir, 1000);
-    else tocarVoz(fonte, { canal: "guia", fundo: true, velocidade: RITMO, aoAcabar: seguir });
+    else tocarVoz(fonte, { canal: "guia", velocidade: RITMO, aoAcabar: seguir });
     return () => {
       if (espera) clearTimeout(espera);
       pararCanal("guia");
@@ -687,7 +724,7 @@ function HistoriaDaNoite({
   return (
     <View style={{ flex: 1, backgroundColor: corNoite.historia }} onTouchStart={acender}>
       <StatusBar style="light" hidden={escuro} animated />
-      {Platform.OS !== "web" ? <MantemAcesa /> : null}
+      {Platform.OS !== "web" ? <MantemAcesa marca="dc-historia" /> : null}
       <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
         <TopoDaAtividade
           escuro

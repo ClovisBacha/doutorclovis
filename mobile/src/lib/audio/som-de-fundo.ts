@@ -37,8 +37,6 @@ export function tocarSomDeFundo(
     entradaMs?: number;
     /** O nível (0 a 1). Sem ele, o que o som tinha ao vivo na meditação do site. */
     volume?: number;
-    /** Continua com a tela apagada (os sons para dormir). */
-    fundo?: boolean;
     /** Quantas cópias na fila: a fila se refaz depois da última, com um soluço. */
     copias?: number;
   } = {},
@@ -95,7 +93,7 @@ export function tocarSomDeFundo(
     }
   }
 
-  void prepararModo({ fundo: o.fundo }).then(() => {
+  void prepararModo().then(() => {
     if (acabou) return;
     try {
       fila = createAudioPlaylist({

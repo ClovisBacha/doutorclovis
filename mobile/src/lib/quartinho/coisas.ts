@@ -19,7 +19,7 @@
  * brincadeira, não posse — não vale sementinha nem vai para o servidor.
  */
 
-import { ITENS, type Comodo, type IdDoItem, type ItemDoQuarto } from "./quarto";
+import { ITENS, TOQUE_DA_LUZ, type Comodo, type IdDoItem, type ItemDoQuarto } from "./quarto";
 
 export type TipoDaCoisa = "luz" | "porta" | "cortina";
 
@@ -358,15 +358,7 @@ export function luzesAcesas(estado: EstadoDasCoisas, comodo: Comodo): number {
     .length;
 }
 
-/** Onde o dedo acerta cada luz (frações da pintura): o desenho, e não a caixa quadrada do item. */
-export const TOQUE_DA_LUZ: Partial<Record<IdDoItem, readonly [number, number, number, number]>> = {
-  varal: [0.26, 0.265, 0.79, 0.33],
-  "neon-lua": [0.825, 0.305, 0.9, 0.405],
-  projetor: [0.633, 0.443, 0.677, 0.484],
-  "pisca-pisca": [0.33, 0.328, 0.67, 0.372],
-  "fita-led": [0.12, 0.505, 0.7, 0.53],
-  pendentes: [0.385, 0.17, 0.615, 0.27],
-};
+export { TOQUE_DA_LUZ };
 
 export const luzDaBandejaAcesa = (estado: EstadoDasCoisas, id: IdDoItem) =>
   !ligada(estado, chaveDaLuzApagada(id));
@@ -383,6 +375,10 @@ const ACESA: Partial<Record<IdDoItem, readonly [string, string]>> = {
   arandela: ["Arandela acesa!", "Arandela apagada."],
   lampiao: ["Lampião aceso!", "Lampião apagado."],
   velinhas: ["Velinhas acesas!", "Velinhas apagadas."],
+  cogumelos: ["Cogumelos acesos!", "Cogumelos apagados."],
+  "lua-de-parede": ["A lua acendeu!", "A lua apagou."],
+  "vaga-lumes": ["Olha os vaga-lumes!", "Vaga-lumes dormindo."],
+  "cordao-de-luzes": ["Bolinhas acesas!", "Bolinhas apagadas."],
 };
 export function falaDaLuzDaBandeja(id: IdDoItem, acesa: boolean): string {
   const f = ACESA[id];

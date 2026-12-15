@@ -78,3 +78,56 @@ export function paginaDepoisDoGesto(
         : 0;
   return Math.max(0, Math.min(total - 1, pagina + passo));
 }
+
+/** Arrumando (o item já escolhido), o dedo anda menos que isto e ainda é um toque. */
+export const ANDOU_ARRUMANDO = 4;
+
+type Dedo = { pageX: number; pageY: number };
+
+/**
+ * DOIS DEDOS (15/12/2026): abrir e fechar muda o tamanho, rodar gira. Cada
+ * vez que o segundo dedo volta, a conta continua de onde parou. Devolve o
+ * quanto cresceu (`fator`) e girou (`giro`, em graus) desde o começo do gesto.
+ */
+export function acompanharPinca() {
+  let comeco: { distancia: number; angulo: number } | null = null;
+  let antes = { fator: 1, giro: 0 };
+  let agora = { fator: 1, giro: 0 };
+  return (dedos: readonly Dedo[]): { fator: number; giro: number } => {
+    const [a, b] = dedos;
+    if (!a || !b) {
+      comeco = null;
+      antes = agora;
+      return agora;
+    }
+    const distancia = Math.max(1, Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY));
+    const angulo = (Math.atan2(b.pageY - a.pageY, b.pageX - a.pageX) * 180) / Math.PI;
+    if (!comeco) comeco = { distancia, angulo };
+    agora = {
+      fator: antes.fator * (distancia / comeco.distancia),
+      giro: antes.giro + menorVolta(angulo - comeco.angulo),
+    };
+    return agora;
+  };
+}
+
+/** Uma diferença de ângulos, pelo caminho mais curto (-180 a 180). */
+export const menorVolta = (g: number): number => ((((g + 180) % 360) + 360) % 360) - 180;
+
+/**
+ * AS ALÇAS da moldura: o dedo foi de `de` a `ate`, em volta do `meio` do item.
+ * Afastar do meio aumenta; rodar em volta dele gira.
+ */
+export function gestoDaAlca(
+  alca: "tamanho" | "giro",
+  meio: readonly [number, number],
+  de: readonly [number, number],
+  ate: readonly [number, number],
+): { fator: number; giro: number } {
+  const v = (p: readonly [number, number]) => [p[0] - meio[0], p[1] - meio[1]] as const;
+  const [a, b] = [v(de), v(ate)];
+  if (alca === "tamanho")
+    return { fator: Math.hypot(...b) / Math.max(1, Math.hypot(...a)), giro: 0 };
+  const grau = (p: readonly [number, number]) => (Math.atan2(p[1], p[0]) * 180) / Math.PI;
+  return { fator: 1, giro: menorVolta(grau(b) - grau(a)) };
+}

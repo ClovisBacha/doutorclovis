@@ -107,3 +107,17 @@ export function legendaDaSemana(semana: number): string {
 export function legendaDaChegada(nome: string | null): string {
   return `${nome?.trim() || "O bebê"} chegou! 🍼`;
 }
+
+/**
+ * O CARTÃO DO QUARTINHO (15/12/2026): o título é o cômodo que ela está vendo.
+ * O nome do bebê entra sem artigo, como nos outros cartões, e não se separa
+ * do "de" na quebra de linha.
+ */
+export function tituloDoQuartinho(
+  comodo: "quarto" | "banho" | "cozinha",
+  nomeDoBebe: string | null,
+): string {
+  const nome = nomeDoBebe?.trim();
+  if (comodo === "cozinha") return "A nossa cozinha";
+  return `O ${comodo === "banho" ? "banho" : "quartinho"} ${nome ? `de\u00a0${nome.replace(/ /g, "\u00a0")}` : "do\u00a0bebê"}`;
+}

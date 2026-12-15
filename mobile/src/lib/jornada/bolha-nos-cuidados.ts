@@ -117,7 +117,8 @@ export const FALA_DO_CASAL = {
 
 /* ── Os sons da noite ─────────────────────────────────────────────────── */
 
-export const FALA_DOS_SONS = "Escolhe um som e pode apagar a tela. Eu desligo na hora marcada.";
+export const FALA_DOS_SONS =
+  "Escolhe um som e nem precisa bloquear o celular: a tela escurece e eu desligo na hora marcada.";
 
 /* ── A folha do dia ───────────────────────────────────────────────────── */
 

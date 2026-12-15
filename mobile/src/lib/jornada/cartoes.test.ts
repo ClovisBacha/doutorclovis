@@ -1,9 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { CONQUISTAS } from "@/lib/conquistas";
-import { cartaoDaChama, cartaoDaConquista, cartaoDoMarco } from "~/lib/jornada/cartoes";
+import {
+  cartaoDaChama,
+  cartaoDaConquista,
+  cartaoDoMarco,
+  tituloDoQuartinho,
+} from "~/lib/jornada/cartoes";
 import { descricaoNoApp } from "~/lib/jornada/conquistas";
 
 describe("os cartões de compartilhar", () => {
+  test("o do quartinho diz o cômodo, e o nome do bebê sem artigo (15/12/2026)", () => {
+    const t = (...p: Parameters<typeof tituloDoQuartinho>) =>
+      tituloDoQuartinho(...p).replace(/\u00a0/g, " ");
+    expect(t("quarto", "Helena")).toBe("O quartinho de Helena");
+    expect(t("quarto", "  ")).toBe("O quartinho do bebê");
+    expect(t("banho", null)).toBe("O banho do bebê");
+    expect(t("cozinha", "Theo")).toBe("A nossa cozinha");
+  });
+
   test("a conquista leva o título, o emoji, a raridade e a descrição do app", () => {
     for (const def of CONQUISTAS) {
       const c = cartaoDaConquista(def);

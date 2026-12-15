@@ -9,6 +9,7 @@ import EyeOff from "lucide-react-native/icons/eye-off";
 import Gift from "lucide-react-native/icons/gift";
 import Heart from "lucide-react-native/icons/heart";
 import Lock from "lucide-react-native/icons/lock";
+import IconeDeCompartilhar from "lucide-react-native/icons/share";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import {
   memo,
@@ -25,7 +26,6 @@ import {
 import {
   Animated,
   Easing,
-  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -47,6 +47,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { selecao, sucesso, toque, useFolgaDaBarra } from "~/componentes/base";
+import { FolhaDeCompartilhar } from "~/componentes/jornada/compartilhar";
 import { corJornada } from "~/componentes/jornada/cores";
 import { useJornada } from "~/componentes/jornada/usarJornada";
 import {
@@ -62,12 +63,27 @@ import {
   lerOCantinho,
   type CantinhoOk,
 } from "~/componentes/recompensas/economia-do-cantinho";
+import { CartaoDoQuartinho, LARGURA_DO_CARTAO } from "~/componentes/quartinho/cartao-do-quartinho";
 import { LuzesDasCoisas, PortasECortinas, ToquesDasCoisas } from "~/componentes/quartinho/coisas";
+import {
+  FundoDaArrumacao,
+  Moldura,
+  PainelDoItem,
+  type AcaoDeArrumar,
+} from "~/componentes/quartinho/arrumar";
+import {
+  GRAUS,
+  useGestoDoItem,
+  type ArrastoDoItem,
+  type ControleDasPaginas,
+  type MaoNoItem,
+} from "~/componentes/quartinho/gesto-do-item";
 import { LuzDesenhada } from "~/componentes/quartinho/luzes";
 import { TEM_VIDRO_DO_SISTEMA, Vidro } from "~/componentes/vidro";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { clarear } from "~/lib/cor";
 import { ymdLocal } from "~/lib/gestacao";
+import { tituloDoQuartinho } from "~/lib/jornada/cartoes";
 import { gravarChave } from "~/lib/jornada/loja";
 import { semanaDaLoja, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 import {
@@ -75,6 +91,7 @@ import {
   APOIO,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
+  comodoDaMissao,
   COMODOS,
   contaDaCompra,
   cumprirSePronta,
@@ -87,10 +104,22 @@ import {
   guardarMemoria,
   ACABAMENTOS,
   acabamentoDe,
-  EM_CIMA_DE,
-  escalaNaProfundidade,
-  limitarLugar,
+  ajustarItem,
+  caixaNaPintura,
+  emCimaDe,
+  ESCALA,
+  foiMexido,
+  gestoNoItem,
+  itemNoPonto,
+  limitarEscala,
   lugarNoQuarto,
+  mudarOrdem,
+  PASSO_DO_GIRO,
+  pisaNoChao,
+  voltarAoOriginal,
+  type Ajuste,
+  type Ajustes,
+  type Gesto,
   alcanceDaLuz,
   luzQueChega,
   REGUA_DA_LUZ,
@@ -104,6 +133,7 @@ import {
   itensDoComodo,
   lerQuartinho,
   missaoDoDia,
+  pecasDaMissao,
   MISSOES,
   presenteDaMissao,
   alternarAr,
@@ -115,6 +145,7 @@ import {
   type Comodo,
   type OpcaoDeAcabamento,
   type IdDaMissao,
+  type MissaoDoDia,
   type IdDoItem,
   type ItemDoQuarto,
   type Quartinho,
@@ -122,13 +153,7 @@ import {
   type VitrineDoQuarto,
 } from "~/lib/quartinho/quarto";
 import { AR_DO_QUARTO, type IdDoAr } from "~/lib/quartinho/migracao";
-import {
-  deslocamentoDasPaginas,
-  intencaoDoDedo,
-  paginaDepoisDoGesto,
-  SEGURAR_PARA_MOVER_MS,
-  TRAVAR_PAGINAS_MS,
-} from "~/lib/quartinho/gesto";
+import { deslocamentoDasPaginas, menorVolta, paginaDepoisDoGesto } from "~/lib/quartinho/gesto";
 import {
   alternarCoisa,
   chaveDaCoisa,
@@ -187,10 +212,11 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  * ⚠️ Diferenças deliberadas dos mockups, e o porquê:
  * - a moeda é a sementinha do app (e não "estrelinhas"), e não há "+" para
  *   comprar moeda: sementinha só se ganha;
- * - sem mover nem zoom: cada item tem o seu lugar, e o quarto sai sempre
- *   bonito ("eu não deixaria a experiência cheia de botões");
+ * - cada item nasce num lugar bonito, e ela o cola onde quiser (o painel de
+ *   `arrumar.tsx`, 15/12/2026);
+ * - o botão de compartilhar, no alto (15/12/2026): o cômodo vira um cartão 9:16;
  * - a missão não paga sementinhas (quem paga é o servidor do site, que não
- *   muda): ela dá um item de presente.
+ *   muda): ela dá um item, o prêmio, à vista no cartão dela.
  *
  * Modo Cuidado: o quarto não abre (as telas param de falar do bebê).
  *
@@ -199,6 +225,7 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  *          [&comprar=luminaria|ar:bolhas (abre a compra)] [&saldo=N] [&semana=N]
  *          [&aba=ar|luzes|comodo|… (a aba da bandeja)] [&ar=bolhas (o ar ligado)]
  *          [&comodo=banho&acabamentos=chao,parede,janela (os que estão no "b")]
+ *          [&cartao=1 (o cartão de compartilhar aberto)]
  */
 
 /** A arte ACESA de quem acende (`item.acende`): a mesma imagem editada, alinhada. */
@@ -207,9 +234,59 @@ const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
   "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo-aceso.webp"),
   lampiao: require("../../../assets/quartinho/lampiao-aceso.webp"),
   velinhas: require("../../../assets/quartinho/velinhas-aceso.webp"),
+  cogumelos: require("../../../assets/quartinho/cogumelos-aceso.webp"),
+  "lua-de-parede": require("../../../assets/quartinho/lua-de-parede-aceso.webp"),
+  "vaga-lumes": require("../../../assets/quartinho/vaga-lumes-aceso.webp"),
+  "cordao-de-luzes": require("../../../assets/quartinho/cordao-de-luzes-aceso.webp"),
 };
 
 const ARTE: Record<IdDoItem, number> = {
+  /* O terceiro lote (15/12/2026). */
+  "cesta-de-trico": require("../../../assets/quartinho/cesta-de-trico.webp"),
+  matrioskas: require("../../../assets/quartinho/matrioskas.webp"),
+  corujinha: require("../../../assets/quartinho/corujinha.webp"),
+  cogumelos: require("../../../assets/quartinho/cogumelos.webp"),
+  "lua-de-parede": require("../../../assets/quartinho/lua-de-parede.webp"),
+  "quadro-sol": require("../../../assets/quartinho/quadro-sol.webp"),
+  pipa: require("../../../assets/quartinho/pipa.webp"),
+  balaozinho: require("../../../assets/quartinho/balaozinho.webp"),
+  "estrela-cadente": require("../../../assets/quartinho/estrela-cadente.webp"),
+  "estrelas-de-parede": require("../../../assets/quartinho/estrelas-de-parede.webp"),
+  "arco-iris": require("../../../assets/quartinho/arco-iris.webp"),
+  caracol: require("../../../assets/quartinho/caracol.webp"),
+  lagartinha: require("../../../assets/quartinho/lagartinha.webp"),
+  esquilinho: require("../../../assets/quartinho/esquilinho.webp"),
+  ourico: require("../../../assets/quartinho/ourico.webp"),
+  ovelhinha: require("../../../assets/quartinho/ovelhinha.webp"),
+  "caixinha-de-musica": require("../../../assets/quartinho/caixinha-de-musica.webp"),
+  "vaga-lumes": require("../../../assets/quartinho/vaga-lumes.webp"),
+  radinho: require("../../../assets/quartinho/radinho.webp"),
+  cuco: require("../../../assets/quartinho/cuco.webp"),
+  bonsai: require("../../../assets/quartinho/bonsai.webp"),
+  palmeirinha: require("../../../assets/quartinho/palmeirinha.webp"),
+  caranguejinho: require("../../../assets/quartinho/caranguejinho.webp"),
+  sapinho: require("../../../assets/quartinho/sapinho.webp"),
+  cisne: require("../../../assets/quartinho/cisne.webp"),
+  golfinho: require("../../../assets/quartinho/golfinho.webp"),
+  peixinho: require("../../../assets/quartinho/peixinho.webp"),
+  foquinha: require("../../../assets/quartinho/foquinha.webp"),
+  roseira: require("../../../assets/quartinho/roseira.webp"),
+  "flores-da-janela": require("../../../assets/quartinho/flores-da-janela.webp"),
+  galochas: require("../../../assets/quartinho/galochas.webp"),
+  "cordao-de-luzes": require("../../../assets/quartinho/cordao-de-luzes.webp"),
+  /* O segundo lote (15/12/2026), em 1024 px. */
+  "guarda-roupa": require("../../../assets/quartinho/guarda-roupa.webp"),
+  estante: require("../../../assets/quartinho/estante.webp"),
+  "tapete-arco-iris": require("../../../assets/quartinho/tapete-arco-iris.webp"),
+  gatinho: require("../../../assets/quartinho/gatinho.webp"),
+  raposinha: require("../../../assets/quartinho/raposinha.webp"),
+  carrossel: require("../../../assets/quartinho/carrossel.webp"),
+  cadeirao: require("../../../assets/quartinho/cadeirao.webp"),
+  mesinha: require("../../../assets/quartinho/mesinha.webp"),
+  fruteira: require("../../../assets/quartinho/fruteira.webp"),
+  "cesto-de-roupas": require("../../../assets/quartinho/cesto-de-roupas.webp"),
+  roupao: require("../../../assets/quartinho/roupao.webp"),
+  samambaia: require("../../../assets/quartinho/samambaia.webp"),
   /* O banho do bebê (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
   "banheira-classica": require("../../../assets/quartinho/banheira-classica.webp"),
   banheirinha: require("../../../assets/quartinho/banheirinha.webp"),
@@ -378,6 +455,13 @@ const NOME_DA_PINTURA: Record<Comodo, string> = {
   cozinha: "A cozinha",
 };
 
+/** O cômodo com o artigo ("Ir para a cozinha", "Compartilhar o banho"). */
+const O_COMODO: Record<Comodo, string> = {
+  quarto: "o quarto",
+  banho: "o banho",
+  cozinha: "a cozinha",
+};
+
 /** O acabamento com o artigo, para a fala da Bolha. */
 const O_ACABAMENTO: Record<Acabamento, string> = {
   parede: "a parede",
@@ -439,15 +523,29 @@ function quartoDaBancada(q: Quartinho): Quartinho {
     if (id && id in ITEM_POR_ID)
       comAcabamentos = moverItem(comAcabamentos, id as IdDoItem, Number(x), Number(base));
   }
+  /* `&ajustes=poltrona:1.6:15:1`: o tamanho, o giro e virado. */
+  for (const l of (parametroDaBancada("ajustes") ?? "").split(",")) {
+    const [id, escala, giro, virado] = l.split(":");
+    if (id && id in ITEM_POR_ID)
+      comAcabamentos = ajustarItem(comAcabamentos, id as IdDoItem, {
+        escala: Number(escala) || 1,
+        giro: Number(giro) || 0,
+        ...(virado === "1" ? { espelho: true as const } : {}),
+      } satisfies Ajuste);
+  }
   for (const a of (parametroDaBancada("acabamentos") ?? "").split(","))
     if (ACABAMENTOS.some((x) => x.id === a.trim()))
       comAcabamentos = escolherAcabamento(comAcabamentos, a.trim() as Acabamento, "b");
-  return {
+  const pronto: Quartinho = {
     ...comAcabamentos,
     postos: postos.length ? postos : q.postos,
     missoes,
     ...(ar in AR_DO_QUARTO ? { ar: ar as IdDoAr } : {}),
   };
+  /* `&atras=ursinho,cesto`: postos para trás, um passo cada vez que aparecem. */
+  return (parametroDaBancada("atras") ?? "")
+    .split(",")
+    .reduce((q, id) => (id in ITEM_POR_ID && mudarOrdem(q, id as IdDoItem, "tras")) || q, pronto);
 }
 
 export default function TelaDoQuartinho() {
@@ -513,8 +611,17 @@ function Quartinho() {
   /* O cartão da missão abre no presente (o mockup 2): fechado, ele não cobre
      a parede. Na bancada, `&missao=1` o abre. */
   const [missaoAberta, setMissaoAberta] = useState(() => parametroDaBancada("missao") === "1");
+  /* O cartão para compartilhar o cômodo (na bancada, `&cartao=1`). */
+  const [cartaoAberto, setCartaoAberto] = useState(() => parametroDaBancada("cartao") === "1");
   /* O que o "Desfazer" devolve: os quartos de antes, do mais velho ao mais novo. */
-  const [antes, setAntes] = useState<Pick<Quartinho, "postos" | "lugares">[]>([]);
+  const [antes, setAntes] = useState<Pick<Quartinho, "postos" | "lugares" | "ajustes">[]>([]);
+  /* ARRUMANDO (15/12/2026): o item escolhido, com a moldura nele e o painel no
+     lugar da bandeja (na bancada, `&escolhido=berco`). */
+  const [escolhido, setEscolhido] = useState<IdDoItem | null>(() => {
+    const id = parametroDaBancada("escolhido") ?? "";
+    return id in ITEM_POR_ID ? (id as IdDoItem) : null;
+  });
+  const [alturaDoPainel, setAlturaDoPainel] = useState(140);
   const dicaDeMover = useRef(false);
   const falas = useRef(0);
   /* O quarto limpo: a bandeja escondida (na bancada, `&limpo=1`). */
@@ -550,7 +657,8 @@ function Quartinho() {
      e a cortina. É brincadeira, não posse: o estado mora no aparelho, por
      conta (`dc-`: apagado no sair), e não no servidor. Na bancada,
      `&coisas=cozinha:geladeira,quarto:luz-esquerda`. */
-  const uid = useSessao().sessao?.user.id ?? null;
+  const { sessao, perfil } = useSessao();
+  const uid = sessao?.user.id ?? null;
   const [coisas, setCoisas] = useState<EstadoDasCoisas>(() =>
     lerEstadoDasCoisas((parametroDaBancada("coisas") ?? "").split(",")),
   );
@@ -627,14 +735,19 @@ function Quartinho() {
   /* Enquanto a posse ou a loja por fase chegam, o item da lojinha não diz nada. */
   const lendo = cantinho === "lendo" || porFase === undefined;
   const saldo = cantinho && cantinho !== "lendo" ? cantinho.balance : null;
+  /* A missão de hoje olha a lojinha: primeiro a que ela cumpre com o que tem. */
+  const paraAMissao = lendo ? null : vitrine;
 
   const mudar = useCallback(
     (proximo: Quartinho, de: Quartinho) => {
       /* O quarto se guarda sozinho a cada mudança (não há "Salvar"), e a
          lembrança do dia é a última arrumação dele. */
-      const { quarto: cumprido, cumprida: m } = cumprirSePronta(proximo, hoje);
+      const { quarto: cumprido, cumprida: m } = cumprirSePronta(proximo, hoje, paraAMissao);
       const q = guardarMemoria(cumprido, hoje);
-      setAntes((h) => [...h.slice(-19), { postos: de.postos, lugares: de.lugares }]);
+      setAntes((h) => [
+        ...h.slice(-19),
+        { postos: de.postos, lugares: de.lugares, ajustes: de.ajustes },
+      ]);
       setQuarto(q);
       guardar(q);
       if (m) {
@@ -645,13 +758,13 @@ function Quartinho() {
         const p = presenteDaMissao(m);
         setFala(
           p
-            ? `Missão cumprida! De presente: ${p.nome.toLowerCase()}.`
+            ? `Missão cumprida! Você ganhou: ${p.nome.toLowerCase()}.`
             : "Missão cumprida! O quarto está ficando a sua cara.",
         );
       }
       return m;
     },
-    [hoje, guardar],
+    [hoje, guardar, paraAMissao],
   );
 
   const aoTocarNoItem = useCallback(
@@ -678,7 +791,7 @@ function Quartinho() {
       if (s.tipo === "missao") {
         toque();
         setPose("feliz");
-        setFala(`Esse vem de presente na missão "${s.missao.texto.toLowerCase()}".`);
+        setFala(`Esse é o prêmio da missão "${s.missao.texto.toLowerCase()}".`);
         return;
       }
       const apoio = faltaOApoio(quarto, item.id);
@@ -687,7 +800,7 @@ function Quartinho() {
         setFala(
           apoio === "berco"
             ? "O móbile vai no berço. Põe o berço primeiro?"
-            : "O projetor fica em cima da cômoda. Põe a cômoda primeiro?",
+            : "Esse fica em cima da cômoda. Põe a cômoda primeiro?",
         );
         return;
       }
@@ -702,7 +815,7 @@ function Quartinho() {
             ? "Tirei. Quer pôr outra coisa?"
             : /* A primeira vez que ela põe algo podendo mover: o jeito de mover. */
               !dicaDeMover.current && podeMover(item)
-              ? ((dicaDeMover.current = true), "Segure e arraste para mudar de lugar!")
+              ? ((dicaDeMover.current = true), "Toque nele para mudar o lugar e o tamanho!")
               : FALAS_AO_POR[falas.current++ % FALAS_AO_POR.length]!,
         );
       }
@@ -821,9 +934,11 @@ function Quartinho() {
 
   const desfazer = useCallback(() => {
     if (!quarto || !antes.length) return;
-    const { postos, lugares } = antes[antes.length - 1]!;
+    const { postos, lugares, ajustes } = antes[antes.length - 1]!;
     setAntes((h) => h.slice(0, -1));
-    const q = guardarMemoria({ ...quarto, postos, lugares }, hoje);
+    const q = guardarMemoria({ ...quarto, postos, lugares, ajustes }, hoje);
+    /* Desfez até antes de ela pôr o escolhido: não há o que arrumar. */
+    setEscolhido((id) => (id && postos.includes(id) ? id : null));
     setQuarto(q);
     guardar(q);
     setNovo(null);
@@ -938,8 +1053,11 @@ function Quartinho() {
      atrás dos botões (o dono: "eles fogem um pouco da imagem"). */
   const frente = useMemo(() => {
     const topoDosBotoes = H - folga - espaco.xs - alturaDaBandeja - espaco.sm - LADO_DO_BOTAO;
-    return (topoDosBotoes - pintura.top) / pintura.altura - 0.004;
-  }, [H, folga, alturaDaBandeja, pintura]);
+    /* Arrumando, a bandeja sai: o chão vai até o painel do item. */
+    const topoDoPainel = H - folga - espaco.xs - alturaDoPainel - espaco.sm;
+    return ((escolhido ? topoDoPainel : topoDosBotoes) - pintura.top) / pintura.altura - 0.004;
+  }, [H, folga, alturaDaBandeja, alturaDoPainel, escolhido, pintura]);
+  const origem = useMemo(() => [pintura.left, pintura.top] as const, [pintura]);
 
   /* O QUARTO LIMPO (o dono, 24/11/2026: "esconder os elementos de baixo [...]
      deixando a imagem mais clean se a pessoa quiser ver"): o olhinho esconde a
@@ -960,37 +1078,119 @@ function Quartinho() {
     [sumir],
   );
 
-  /**
-   * MOVER (27/11/2026): ela soltou o item `dx`, `dy` (frações da pintura) longe
-   * de onde estava. Devolve se o lugar mudou (a cena desfaz o arrasto quando
-   * não mudou).
-   */
-  const aoMover = useCallback(
-    (id: IdDoItem, dx: number, dy: number): boolean => {
-      if (!quarto) return false;
-      const l = lugarNoQuarto(ITEM_POR_ID[id], quarto.lugares);
-      const q = moverItem(quarto, id, l.x + dx, l.base + dy, frente);
-      const p = q.lugares?.[id];
-      if (
-        q === quarto ||
-        !p ||
-        (p.x === quarto.lugares?.[id]?.x && p.base === quarto.lugares?.[id]?.base)
-      )
-        return false;
-      setAntes((h) => [...h.slice(-19), { postos: quarto.postos, lugares: quarto.lugares }]);
+  /** Guarda um quarto arrumado, com o de antes no "Desfazer". */
+  const arrumar = useCallback(
+    (q: Quartinho, de: Quartinho) => {
+      setAntes((h) => [
+        ...h.slice(-19),
+        { postos: de.postos, lugares: de.lugares, ajustes: de.ajustes },
+      ]);
       setQuarto(q);
       guardar(q);
+    },
+    [guardar],
+  );
+
+  /**
+   * O GESTO ACABOU (27/11/2026; 15/12/2026, com o tamanho e o giro): ela soltou
+   * o item longe de onde estava, maior ou girado. Devolve se algo mudou (a cena
+   * desfaz o arrasto quando não mudou).
+   */
+  const aoMover = useCallback(
+    (id: IdDoItem, g: Gesto): boolean => {
+      if (!quarto) return false;
+      const q = gestoNoItem(quarto, id, g, frente);
+      const igual = (a?: object, b?: object) => JSON.stringify(a) === JSON.stringify(b);
+      if (
+        igual(q.lugares?.[id], quarto.lugares?.[id]) &&
+        igual(q.ajustes?.[id], quarto.ajustes?.[id])
+      )
+        return false;
+      arrumar(q, quarto);
       setPose("feliz");
       setFala(FALAS_AO_MOVER[falas.current++ % FALAS_AO_MOVER.length]!);
       return true;
     },
-    [quarto, guardar, frente],
+    [quarto, arrumar, frente],
   );
 
   /* Estável: a Cena é `memo`, e uma seta nova a cada fala a redesenhava inteira. */
-  const aoTocarNoQuarto = useCallback(
-    (id: IdDoItem) => setCategoria(ITEM_POR_ID[id].categoria),
-    [],
+  const aoEscolher = useCallback((id: IdDoItem) => {
+    setEscolhido((antes) => {
+      if (antes !== id) selecao();
+      return id;
+    });
+    setCategoria(ITEM_POR_ID[id].categoria);
+    setMissaoAberta(false);
+  }, []);
+  const terminarDeArrumar = useCallback(() => setEscolhido(null), []);
+  const tirarDoQuarto = useCallback(
+    (id: IdDoItem) => {
+      if (!quarto || !quarto.postos.includes(id)) return;
+      setEscolhido(null);
+      mudar(alternar(quarto, id), quarto);
+      setFala("Tirei. Quer pôr outra coisa?");
+    },
+    [quarto, mudar],
+  );
+  const agir = useCallback(
+    (a: AcaoDeArrumar) => {
+      if (!quarto || !escolhido) return;
+      if (a === "tirar") return tirarDoQuarto(escolhido);
+      const q =
+        a === "original"
+          ? voltarAoOriginal(quarto, escolhido)
+          : a === "frente" || a === "tras"
+            ? mudarOrdem(quarto, escolhido, a)
+            : a === "virar"
+              ? ajustarItem(quarto, escolhido, (x) => ({
+                  ...x,
+                  espelho: x.espelho ? undefined : true,
+                }))
+              : gestoNoItem(
+                  quarto,
+                  escolhido,
+                  {
+                    dx: 0,
+                    dy: 0,
+                    fator: a === "maior" ? ESCALA.passo : a === "menor" ? 1 / ESCALA.passo : 1,
+                    giro: a === "girar" ? PASSO_DO_GIRO : 0,
+                  },
+                  frente,
+                );
+      if (q) arrumar(q, quarto);
+    },
+    [quarto, escolhido, arrumar, tirarDoQuarto, frente],
+  );
+  /* Arrumando, os cômodos não viram (o dedo é do item); saiu da aba, acabou. */
+  const arrumando = escolhido != null;
+  useEffect(() => {
+    if (!arrumando) return;
+    controleDasPaginas.travar(true);
+    return () => controleDasPaginas.travar(false);
+  }, [arrumando, controleDasPaginas]);
+  useEffect(() => (aVista ? () => setEscolhido(null) : undefined), [aVista]);
+  /* A bandeja desce e o painel do item sobe no lugar dela. */
+  const troca = useRef(new Animated.Value(arrumando ? 1 : 0)).current;
+  useEffect(() => {
+    const a = Animated.timing(troca, {
+      toValue: arrumando ? 1 : 0,
+      duration: reduzido ? 0 : 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [arrumando, reduzido, troca]);
+  /* O último escolhido: o painel ainda o mostra enquanto desce. */
+  const noPainel = useRef<IdDoItem | null>(escolhido);
+  if (escolhido) noPainel.current = escolhido;
+  const ordem = useMemo(
+    () => ({
+      frente: !!quarto && !!escolhido && !!mudarOrdem(quarto, escolhido, "frente"),
+      tras: !!quarto && !!escolhido && !!mudarOrdem(quarto, escolhido, "tras"),
+    }),
+    [quarto, escolhido],
   );
 
   return (
@@ -1025,78 +1225,46 @@ function Quartinho() {
                 height: pintura.altura,
               }}
             >
-              <Image
-                source={pinturaDe(c.id, noite, quarto)}
-                /* A pintura chega do tamanho dela (1536 × 2752, quase o da
-                   tela): sem a redução que o expo-image faria no fio
-                   principal, no meio da entrada da tela (24/11/2026). */
-                allowDownscaling={false}
-                style={StyleSheet.absoluteFill}
-                contentFit="fill"
-                accessible
-                accessibilityLabel={`${NOME_DA_PINTURA[c.id]}${noite ? ", à noite" : ""}`}
-              />
-              {/* O chão "b" do banho: a camada recortada no polígono do chão. */}
-              {c.id === "banho" && acabamentoDe(quarto, "chao") === "b" ? (
-                <Image
-                  source={CHAO_B_DO_BANHO[noite ? "noite" : "dia"]}
-                  allowDownscaling={false}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="fill"
-                  accessible={false}
-                />
-              ) : null}
-              <PortasECortinas
+              <ComodoPintado
                 comodo={c.id}
-                estado={coisas}
-                pintura={pinturaDe(c.id, noite, quarto)}
+                quarto={quarto}
                 noite={noite}
-                largura={pintura.largura}
-                altura={pintura.altura}
-              />
-              {/* A luz do teto na parede e no chão: por baixo dos itens. */}
-              <LuzesDasCoisas
-                comodo={c.id}
-                estado={coisas}
-                noite={noite}
-                camada="pintura"
-                largura={pintura.largura}
-                altura={pintura.altura}
-              />
-              <ToquesDasCoisas
-                comodo={c.id}
-                estado={coisas}
-                largura={pintura.largura}
-                altura={pintura.altura}
-                aoTocar={aoTocarNaCoisa}
-              />
-              <Cena
-                comodo={c.id}
-                postos={postosDe[c.id]}
-                novo={novo}
-                noite={noite}
-                largura={pintura.largura}
-                altura={pintura.altura}
-                aoTocar={aoTocarNoQuarto}
-                acesa={acesa}
-                viva={acesa && c.id === comodo}
-                ar={quarto?.ar ?? null}
-                semJanela={cortinaFechada(coisas, c.id)}
                 coisas={coisas}
-                aoTocarNaLuz={aoTocarNaLuz}
-                lugares={quarto?.lugares}
-                aoMover={aoMover}
-                paginas={controleDasPaginas}
-                frente={frente}
-              />
-              <LuzesDasCoisas
-                comodo={c.id}
-                estado={coisas}
-                noite={noite}
-                camada="ar"
                 largura={pintura.largura}
                 altura={pintura.altura}
-              />
+              >
+                <ToquesDasCoisas
+                  comodo={c.id}
+                  estado={coisas}
+                  largura={pintura.largura}
+                  altura={pintura.altura}
+                  aoTocar={aoTocarNaCoisa}
+                />
+                <Cena
+                  comodo={c.id}
+                  postos={postosDe[c.id]}
+                  novo={novo}
+                  noite={noite}
+                  largura={pintura.largura}
+                  altura={pintura.altura}
+                  escolhido={escolhido && ITEM_POR_ID[escolhido].comodo === c.id ? escolhido : null}
+                  aoEscolher={aoEscolher}
+                  aoTerminar={terminarDeArrumar}
+                  aoTirar={tirarDoQuarto}
+                  origem={origem}
+                  acesa={acesa}
+                  viva={acesa && c.id === comodo}
+                  ar={quarto?.ar ?? null}
+                  semJanela={cortinaFechada(coisas, c.id)}
+                  coisas={coisas}
+                  aoTocarNaLuz={aoTocarNaLuz}
+                  lugares={quarto?.lugares}
+                  ajustes={quarto?.ajustes}
+                  aoMover={aoMover}
+                  paginas={controleDasPaginas}
+                  frente={frente}
+                />
+              </ComodoPintado>
             </View>
           </View>
         ))}
@@ -1129,14 +1297,34 @@ function Quartinho() {
               paddingHorizontal: espaco.md,
             }}
           >
-            <BotaoDaMissao
-              quarto={quarto}
-              hoje={hoje}
-              aberta={missaoAberta}
-              aoTocar={() => setMissaoAberta((a) => !a)}
-            />
-            {missaoAberta ? (
-              <CartaoDaMissao quarto={quarto} hoje={hoje} acabouDeCumprir={cumprida} />
+            <View pointerEvents="box-none" style={{ flexDirection: "row", gap: espaco.sm }}>
+              {/* Compartilhar o cômodo (15/12/2026): sempre à vista, no alto. */}
+              <BotaoRedondo
+                rotulo={`Compartilhar ${O_COMODO[comodo]}`}
+                aoTocar={() => {
+                  setEscolhido(null);
+                  setCartaoAberto(true);
+                }}
+              >
+                <IconeDeCompartilhar size={21} color={ROXO} strokeWidth={2.3} />
+              </BotaoRedondo>
+              {lendo ? null : (
+                <BotaoDaMissao
+                  missao={missaoDoDia(quarto, hoje, vitrine)}
+                  aberta={missaoAberta}
+                  aoTocar={() => setMissaoAberta((a) => !a)}
+                />
+              )}
+            </View>
+            {missaoAberta && !lendo ? (
+              <CartaoDaMissao
+                missao={missaoDoDia(quarto, hoje, vitrine)}
+                quarto={quarto}
+                vitrine={vitrine}
+                acabouDeCumprir={cumprida}
+                comodo={comodo}
+                aoIr={irPara}
+              />
             ) : null}
           </View>
         ) : null}
@@ -1146,7 +1334,9 @@ function Quartinho() {
           as abas e os itens. O quarto se guarda sozinho: o "Salvar meu
           quarto" saiu (o dono, 24/11/2026). */}
       <Animated.View
-        pointerEvents="box-none"
+        pointerEvents={arrumando ? "none" : "box-none"}
+        accessibilityElementsHidden={arrumando}
+        importantForAccessibility={arrumando ? "no-hide-descendants" : "auto"}
         style={{
           position: "absolute",
           left: 0,
@@ -1155,6 +1345,7 @@ function Quartinho() {
           paddingBottom: folga + espaco.xs,
           paddingHorizontal: espaco.sm,
           gap: espaco.sm,
+          opacity: troca.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }),
           /* Limpo, tudo desce a altura da bandeja: o olhinho pousa onde ela
              estava, e ela some por baixo da tela. */
           transform: [
@@ -1164,6 +1355,7 @@ function Quartinho() {
                 outputRange: [0, alturaDaBandeja + espaco.sm],
               }),
             },
+            { translateY: troca.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) },
           ],
         }}
       >
@@ -1234,6 +1426,96 @@ function Quartinho() {
         </Animated.View>
       </Animated.View>
 
+      {/* O PAINEL DO ITEM (15/12/2026), no lugar da bandeja enquanto ela arruma. */}
+      {quarto && noPainel.current ? (
+        <Animated.View
+          pointerEvents={arrumando ? "box-none" : "none"}
+          accessibilityElementsHidden={!arrumando}
+          importantForAccessibility={arrumando ? "auto" : "no-hide-descendants"}
+          onLayout={(e) =>
+            setAlturaDoPainel(Math.round(e.nativeEvent.layout.height - folga - espaco.xs))
+          }
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            paddingBottom: folga + espaco.xs,
+            paddingHorizontal: espaco.sm,
+            opacity: troca,
+            transform: [
+              { translateY: troca.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
+            ],
+          }}
+        >
+          <VidroLilas raio={30} estilo={{ paddingVertical: espaco.sm }}>
+            <PainelDoItem
+              item={ITEM_POR_ID[noPainel.current]}
+              escala={quarto.ajustes?.[noPainel.current]?.escala ?? 1}
+              mexido={foiMexido(quarto, noPainel.current)}
+              podeFrente={ordem.frente}
+              podeTras={ordem.tras}
+              podeDesfazer={antes.length > 0}
+              aoAgir={agir}
+              aoDesfazer={desfazer}
+              aoTerminar={terminarDeArrumar}
+            />
+          </VidroLilas>
+        </Animated.View>
+      ) : null}
+
+      {/* O CARTÃO PARA COMPARTILHAR: o cômodo da tela como está, no 9:16 dos
+          Stories. Só existe com a folha aberta (é outra cena inteira). */}
+      {cartaoAberto && quarto ? (
+        <FolhaDeCompartilhar
+          aberta
+          aoFechar={() => setCartaoAberto(false)}
+          largura={LARGURA_DO_CARTAO}
+        >
+          <CartaoDoQuartinho
+            titulo={tituloDoQuartinho(comodo, perfil?.baby_name ?? null)}
+            sub={dia.modo === "gestacao" && dia.semana ? semanasDoCartao(dia.semana) : null}
+            alturaDaPintura={LARGURA_DO_CARTAO * PROPORCAO_DO_QUARTO}
+            fundo={CHAO[comodo][noite ? "noite" : "dia"]}
+          >
+            <ComodoPintado
+              comodo={comodo}
+              quarto={quarto}
+              noite={noite}
+              coisas={coisas}
+              largura={LARGURA_DO_CARTAO}
+              altura={LARGURA_DO_CARTAO * PROPORCAO_DO_QUARTO}
+              reduzida
+            >
+              <Cena
+                comodo={comodo}
+                postos={postosDe[comodo]}
+                novo={null}
+                noite={noite}
+                largura={LARGURA_DO_CARTAO}
+                altura={LARGURA_DO_CARTAO * PROPORCAO_DO_QUARTO}
+                escolhido={null}
+                aoEscolher={NADA}
+                aoTerminar={NADA}
+                aoTirar={NADA}
+                origem={ORIGEM_DO_CARTAO}
+                acesa
+                viva={false}
+                ar={null}
+                semJanela={cortinaFechada(coisas, comodo)}
+                coisas={coisas}
+                aoTocarNaLuz={NADA}
+                lugares={quarto.lugares}
+                ajustes={quarto.ajustes}
+                aoMover={() => false}
+                paginas={PAGINAS_PARADAS}
+                frente={1}
+              />
+            </ComodoPintado>
+          </CartaoDoQuartinho>
+        </FolhaDeCompartilhar>
+      ) : null}
+
       {aComprar && quarto ? (
         <FolhaDeCompra
           nome={
@@ -1265,6 +1547,97 @@ function Quartinho() {
     </View>
   );
 }
+
+/**
+ * UM CÔMODO PINTADO, num tamanho: a pintura da hora, o chão escolhido, as
+ * portas e cortinas e a luz do teto, com os itens (`children`) no meio. O mesmo
+ * na tela e no cartão de compartilhar (15/12/2026).
+ */
+function ComodoPintado({
+  comodo,
+  quarto,
+  noite,
+  coisas,
+  largura,
+  altura,
+  reduzida = false,
+  children,
+}: {
+  comodo: Comodo;
+  quarto: Quartinho | null;
+  noite: boolean;
+  coisas: EstadoDasCoisas;
+  largura: number;
+  altura: number;
+  /** No cartão ela é bem menor que o arquivo: reduzida na carga, fica nítida. */
+  reduzida?: boolean;
+  children: ReactNode;
+}) {
+  const pintura = pinturaDe(comodo, noite, quarto);
+  return (
+    <>
+      <Image
+        source={pintura}
+        /* A pintura chega do tamanho dela (1536 × 2752, quase o da tela): sem a
+           redução que o expo-image faria no fio principal, no meio da entrada
+           da tela (24/11/2026). */
+        allowDownscaling={reduzida}
+        style={StyleSheet.absoluteFill}
+        contentFit="fill"
+        accessible
+        accessibilityLabel={`${NOME_DA_PINTURA[comodo]}${noite ? ", à noite" : ""}`}
+      />
+      {/* O chão "b" do banho: a camada recortada no polígono do chão. */}
+      {comodo === "banho" && acabamentoDe(quarto, "chao") === "b" ? (
+        <Image
+          source={CHAO_B_DO_BANHO[noite ? "noite" : "dia"]}
+          allowDownscaling={reduzida}
+          style={StyleSheet.absoluteFill}
+          contentFit="fill"
+          accessible={false}
+        />
+      ) : null}
+      <PortasECortinas
+        comodo={comodo}
+        estado={coisas}
+        pintura={pintura}
+        noite={noite}
+        largura={largura}
+        altura={altura}
+      />
+      {/* A luz do teto na parede e no chão: por baixo dos itens. */}
+      <LuzesDasCoisas
+        comodo={comodo}
+        estado={coisas}
+        noite={noite}
+        camada="pintura"
+        largura={largura}
+        altura={altura}
+      />
+      {children}
+      <LuzesDasCoisas
+        comodo={comodo}
+        estado={coisas}
+        noite={noite}
+        camada="ar"
+        largura={largura}
+        altura={altura}
+      />
+    </>
+  );
+}
+
+const semanasDoCartao = (n: number) => `${n} ${n === 1 ? "semana" : "semanas"}`;
+
+/** No cartão nada se toca: as mãos da cena não fazem nada. */
+const NADA = () => {};
+const PAGINAS_PARADAS: ControleDasPaginas = {
+  travar: NADA,
+  travadas: () => false,
+  arrastar: NADA,
+  soltar: NADA,
+};
+const ORIGEM_DO_CARTAO = [0, 0] as const;
 
 /**
  * `true` quando a tela terminou de entrar (o fim da transição da pilha), ou
@@ -1680,21 +2053,6 @@ const LUZ: Record<Comodo, LuzDoComodo> = {
 };
 
 /**
- * O que um item faz com as páginas dos cômodos (07/12/2026; o porquê está em
- * `lib/quartinho/gesto.ts`).
- */
-type ControleDasPaginas = {
-  /** O dedo segura um item: a rolagem para (um toque a mais, ou a menos). */
-  travar: (sim: boolean) => void;
-  /** A trava já chegou ao iPhone (o item só levanta depois disso). */
-  travadas: () => boolean;
-  /** Arrastou de lado sem levantar o item: as páginas andam com o dedo. */
-  arrastar: (dx: number) => void;
-  /** Soltou: vai para a página mais perto (ou a do lado, num gesto rápido). */
-  soltar: (dx: number, vx: number) => void;
-};
-
-/**
  * A rolagem dos cômodos com a trava num estado SÓ DELA: travar não redesenha
  * a tela (os filhos são os mesmos), e a trava chega ao iPhone num instante.
  */
@@ -1728,7 +2086,11 @@ const Cena = memo(function Cena({
   noite,
   largura: L,
   altura: A,
-  aoTocar,
+  escolhido,
+  aoEscolher,
+  aoTerminar,
+  aoTirar,
+  origem,
   acesa,
   viva,
   ar,
@@ -1736,6 +2098,7 @@ const Cena = memo(function Cena({
   coisas,
   aoTocarNaLuz,
   lugares,
+  ajustes,
   aoMover,
   paginas,
   frente,
@@ -1747,7 +2110,13 @@ const Cena = memo(function Cena({
   noite: boolean;
   largura: number;
   altura: number;
-  aoTocar: (id: IdDoItem) => void;
+  /** O item que ela está arrumando, se é deste cômodo. */
+  escolhido: IdDoItem | null;
+  aoEscolher: (id: IdDoItem) => void;
+  aoTerminar: () => void;
+  aoTirar: (id: IdDoItem) => void;
+  /** Onde a pintura começa na tela (pt). */
+  origem: readonly [number, number];
   /** A tela já entrou: as luzes podem acender. */
   acesa: boolean;
   /** É o cômodo na tela: o que se mexe (as cintilas, as estrelinhas, o ar) só nele. */
@@ -1761,54 +2130,123 @@ const Cena = memo(function Cena({
   aoTocarNaLuz: (id: IdDoItem) => void;
   /** Onde ela pôs o que moveu. */
   lugares: Lugares | undefined;
-  /** Ela soltou um item longe de onde estava (frações da pintura): o lugar mudou? */
-  aoMover: (id: IdDoItem, dx: number, dy: number) => boolean;
+  /** O tamanho, o giro, o lado e a ordem que ela deu. */
+  ajustes: Ajustes | undefined;
+  /** O gesto acabou (o quanto andou em frações da pintura): algo mudou? */
+  aoMover: (id: IdDoItem, g: Gesto) => boolean;
   /** O dedo num item e as páginas dos cômodos (a trava da rolagem). */
   paginas: ControleDasPaginas;
   /** Até onde o pé de um item pode vir (frações da pintura): o alto dos botões. */
   frente: number;
 }) {
-  const itens = emOrdemDeDesenho(postos, lugares);
+  const itens = useMemo(
+    () => emOrdemDeDesenho(postos, lugares, ajustes),
+    [postos, lugares, ajustes],
+  );
   /* O ARRASTO: um item de cada vez. O que está em cima dele vai junto. */
   const [arrastado, setArrastado] = useState<IdDoItem | null>(null);
   const pan = useRef(new Animated.ValueXY()).current;
-  /* O tamanho de quem anda, relativo ao de agora (a profundidade, e o
-     "levantar" de quem ela segura): o que está em cima dele cresce junto. */
+  /* O tamanho de quem anda, relativo ao de agora (a profundidade, os dois
+     dedos e o "levantar" de quem ela segura): o que está em cima dele cresce
+     junto. O giro, em graus a mais. */
   const escala = useRef(new Animated.Value(1)).current;
-  const arrasto = useMemo(() => ({ pan, escala }), [pan, escala]);
+  const giro = useRef(new Animated.Value(0)).current;
+  const arrasto = useMemo<ArrastoDoItem>(() => ({ pan, escala, giro }), [pan, escala, giro]);
   const soltando = useRef(false);
-  const comecar = useCallback(
-    (id: IdDoItem) => {
-      pan.setValue({ x: 0, y: 0 });
-      escala.setValue(LEVANTAR);
-      setArrastado(id);
-      toque();
-    },
-    [pan, escala],
-  );
-  const soltar = useCallback(
-    (id: IdDoItem, dx: number, dy: number) => {
-      const mudou = aoMover(id, dx / L, dy / A);
-      if (mudou) {
-        /* O lugar novo chega no próximo desenho: o arrasto zera junto com ele
-           (o `useLayoutEffect` abaixo), sem o item piscar no lugar velho. */
-        soltando.current = true;
-        return;
-      }
-      Animated.parallel([
-        Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 20 }),
-        Animated.spring(escala, { toValue: 1, useNativeDriver: true, speed: 20 }),
-      ]).start(() => setArrastado(null));
-    },
-    [aoMover, pan, escala, L, A],
-  );
+  /* O que o gesto lê, sempre o de agora: a mão não muda a cada desenho. */
+  const atual = useRef({
+    itens,
+    postos,
+    lugares,
+    ajustes,
+    frente,
+    escolhido,
+    aoMover,
+    aoEscolher,
+    aoTocarNaLuz,
+    origem,
+  });
+  atual.current = {
+    itens,
+    postos,
+    lugares,
+    ajustes,
+    frente,
+    escolhido,
+    aoMover,
+    aoEscolher,
+    aoTocarNaLuz,
+    origem,
+  };
+  const mao = useMemo<MaoNoItem>(() => {
+    const emFracoes = (dx: number, dy: number, fator: number, g: number): Gesto => ({
+      dx: dx / L,
+      dy: dy / A,
+      fator,
+      giro: g,
+    });
+    const ehLuz = (id: IdDoItem) => !!(ITEM_POR_ID[id].acende || ITEM_POR_ID[id].desenhado);
+    return {
+      comecar: (id) => {
+        pan.setValue({ x: 0, y: 0 });
+        escala.setValue(LEVANTAR);
+        giro.setValue(0);
+        setArrastado(id);
+        toque();
+        atual.current.aoEscolher(id);
+      },
+      /* A cada passo do dedo, o item vai para onde a MESMA conta de soltar o
+         poria (`gestoNoItem`): o que ela vê é onde ele fica. */
+      seguir: (id, dx, dy, fator, g) => {
+        const { postos, lugares, ajustes, frente } = atual.current;
+        const item = ITEM_POR_ID[id];
+        const agora = lugarNoQuarto(item, lugares, ajustes);
+        const q = gestoNoItem(
+          { v: 1, postos: [...postos], missoes: {}, memorias: [], lugares, ajustes },
+          id,
+          emFracoes(dx, dy, fator, g),
+          frente,
+        );
+        const novo = lugarNoQuarto(item, q.lugares, q.ajustes);
+        pan.setValue({ x: (novo.x - agora.x) * L, y: (novo.base - agora.base) * A });
+        escala.setValue((novo.largura / agora.largura) * LEVANTAR);
+        giro.setValue(menorVolta((novo.giro ?? 0) - (agora.giro ?? 0)));
+      },
+      soltar: (id, dx, dy, fator, g) => {
+        if (atual.current.aoMover(id, emFracoes(dx, dy, fator, g))) {
+          /* O lugar novo chega no próximo desenho: o arrasto zera junto com ele
+             (o `useLayoutEffect` abaixo), sem o item piscar no lugar velho. */
+          soltando.current = true;
+          return;
+        }
+        Animated.parallel([
+          Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, speed: 20 }),
+          Animated.spring(escala, { toValue: 1, useNativeDriver: true, speed: 20 }),
+          Animated.spring(giro, { toValue: 0, useNativeDriver: true, speed: 20 }),
+        ]).start(() => setArrastado(null));
+      },
+      tocar: (id, x, y) => {
+        const { escolhido, itens, origem, aoEscolher, aoTocarNaLuz } = atual.current;
+        if (!escolhido && ehLuz(id)) return aoTocarNaLuz(id);
+        if (escolhido !== id) return aoEscolher(id);
+        /* Tocou no escolhido: escolhe quem está na frente dele, ou acende. */
+        const cima = itemNoPonto(itens, (x - origem[0]) / L, (y - origem[1]) / A);
+        if (cima && cima !== id) aoEscolher(cima);
+        else if (ehLuz(id)) aoTocarNaLuz(id);
+      },
+      escolher: (id) => atual.current.aoEscolher(id),
+    };
+  }, [pan, escala, giro, L, A]);
   useLayoutEffect(() => {
     if (!soltando.current) return;
     soltando.current = false;
     pan.setValue({ x: 0, y: 0 });
     escala.setValue(1);
+    giro.setValue(0);
     setArrastado(null);
-  }, [lugares, pan, escala]);
+  }, [lugares, ajustes, pan, escala, giro]);
+  /** Está em cima do que anda (e vai junto). */
+  const vaiJunto = (id: IdDoItem) => !!arrastado && emCimaDe(id, lugares) === arrastado;
   /* O lugar de cada item agora (o do móvel embaixo, para quem está em cima). */
   const lugarDe = useMemo(() => new Map(itens.map((i) => [i.id, i.lugar])), [itens]);
   /* AS LUZES ACESAS AGORA (07/12/2026): cada uma clareia os itens em volta
@@ -1817,9 +2255,7 @@ const Cena = memo(function Cena({
      ser solta, como o clarão dela. */
   const acesaAgora = (i: ItemDoQuarto) =>
     !!i.luz && (!(i.acende || i.desenhado) || luzDaBandejaAcesa(coisas, i.id));
-  const fontes = itens.filter(
-    (i) => acesaAgora(i) && i.id !== arrastado && EM_CIMA_DE[i.id] !== arrastado,
-  );
+  const fontes = itens.filter((i) => acesaAgora(i) && i.id !== arrastado && !vaiJunto(i.id));
   const teto = luzesAcesas(coisas, comodo);
   const luzDe = (item: ItemDoQuarto) => (noite && acesa ? luzQueChega(item, fontes, teto) : null);
   /* As luzes que se desenham aqui (a desenhada se desenha sozinha). */
@@ -1839,18 +2275,19 @@ const Cena = memo(function Cena({
 
       {/* As sombras de contato: é o que põe cada coisa NO chão. */}
       {itens
-        .filter(
-          (i) => APOIO[i.id] === "chao" && i.id !== arrastado && EM_CIMA_DE[i.id] !== arrastado,
-        )
+        .filter((i) => pisaNoChao(i) && i.id !== arrastado && !vaiJunto(i.id))
         .map((item) => (
           <SombraNoChao key={item.id} item={item} noite={noite} largura={L} altura={A} />
         ))}
+
+      {/* Arrumando: tocar no vazio termina, e dois dedos valem em toda a tela. */}
+      {escolhido ? <FundoDaArrumacao id={escolhido} mao={mao} aoTerminar={aoTerminar} /> : null}
 
       {itens.map((item) =>
         item.desenhado ? (
           /* A luz desenhada em cima de um móvel (o projetor na cômoda) some
              enquanto o móvel anda, e volta no lugar novo dele. */
-          EM_CIMA_DE[item.id] === arrastado && arrastado ? null : (
+          vaiJunto(item.id) ? null : (
             <LuzDesenhada
               key={item.id}
               item={item}
@@ -1860,6 +2297,10 @@ const Cena = memo(function Cena({
               largura={L}
               altura={A}
               aoTocar={aoTocarNaLuz}
+              arrumando={!!escolhido}
+              arrasto={item.id === arrastado ? arrasto : null}
+              mao={mao}
+              paginas={paginas}
             />
           )
         ) : (
@@ -1870,23 +2311,14 @@ const Cena = memo(function Cena({
             noite={noite}
             largura={L}
             altura={A}
-            aoTocar={item.acende ? aoTocarNaLuz : aoTocar}
             acesa={item.acende ? luzDaBandejaAcesa(coisas, item.id) : undefined}
+            aoTocarNaLuz={aoTocarNaLuz}
             luzDeFora={luzDe(item)}
-            arrasto={
-              arrastado && (item.id === arrastado || EM_CIMA_DE[item.id] === arrastado)
-                ? arrasto
-                : null
-            }
-            embaixo={
-              arrastado && EM_CIMA_DE[item.id] === arrastado
-                ? (lugarDe.get(arrastado) ?? null)
-                : null
-            }
-            frente={frente}
+            arrasto={item.id === arrastado || vaiJunto(item.id) ? arrasto : null}
+            embaixo={vaiJunto(item.id) ? (lugarDe.get(arrastado!) ?? null) : null}
             levantado={item.id === arrastado}
-            aoComecarArrasto={comecar}
-            aoSoltar={soltar}
+            arrumando={!!escolhido}
+            mao={mao}
             paginas={paginas}
           />
         ),
@@ -1984,6 +2416,20 @@ const Cena = memo(function Cena({
 
       {/* O AR DO QUARTO, por cima de tudo (está no ar, entre ela e o cômodo). */}
       {viva && ar ? <ArDoQuarto ar={ar} largura={L} altura={A} noite={noite} /> : null}
+
+      {escolhido && itens.some((i) => i.id === escolhido) ? (
+        <Moldura
+          key={escolhido}
+          item={itens.find((i) => i.id === escolhido)!}
+          largura={L}
+          altura={A}
+          origem={origem}
+          andando={arrastado != null}
+          mao={mao}
+          paginas={paginas}
+          aoTirar={aoTirar}
+        />
+      ) : null}
     </>
   );
 });
@@ -2190,10 +2636,8 @@ function Particula({
 }
 
 function caixaDoItem(item: ItemDoQuarto, L: number, A: number) {
-  const { x, base, largura, achatar } = item.lugar;
-  const w = largura * L;
-  const h = w * item.proporcao * (achatar ?? 1);
-  return { left: x * L - w / 2, top: base * A - h, width: w, height: h };
+  const [x0, y0, x1, y1] = caixaNaPintura(item);
+  return { left: x0 * L, top: y0 * A, width: (x1 - x0) * L, height: (y1 - y0) * A };
 }
 
 function SombraNoChao({
@@ -2243,15 +2687,14 @@ function ItemNoQuarto({
   noite,
   largura,
   altura,
-  aoTocar,
   acesa,
+  aoTocarNaLuz,
   luzDeFora,
   arrasto,
   embaixo,
-  frente,
   levantado,
-  aoComecarArrasto,
-  aoSoltar,
+  arrumando,
+  mao,
   paginas,
 }: {
   item: ItemDoQuarto;
@@ -2259,150 +2702,25 @@ function ItemNoQuarto({
   noite: boolean;
   largura: number;
   altura: number;
-  aoTocar: (id: IdDoItem) => void;
   /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
   acesa?: boolean;
+  aoTocarNaLuz: (id: IdDoItem) => void;
   /** À noite, a luz das OUTRAS luzes acesas que chega nele (`luzQueChega`). */
   luzDeFora: LuzQueChega | null;
   /** O arrasto em curso, se é este item (ou o móvel embaixo dele) que está andando. */
-  arrasto: { pan: Animated.ValueXY; escala: Animated.Value } | null;
+  arrasto: ArrastoDoItem | null;
   /** Quem anda é o móvel embaixo dele: onde o móvel estava (este vai junto, em escala). */
   embaixo: Lugar | null;
-  /** Até onde o pé pode vir (frações da pintura). */
-  frente: number;
   /** É este que ela está segurando (vem por cima de tudo, um pouco maior). */
   levantado: boolean;
-  aoComecarArrasto: (id: IdDoItem) => void;
-  aoSoltar: (id: IdDoItem, dx: number, dy: number) => void;
+  /** Ela está arrumando (algum item escolhido): o dedo arrasta sem esperar. */
+  arrumando: boolean;
+  mao: MaoNoItem;
   paginas: ControleDasPaginas;
 }) {
   const reduzido = useMovimentoReduzido();
   const movel = podeMover(item);
-  /* Enquanto anda (02/12/2026): ele vai, a cada passo do dedo, para o lugar
-     que a MESMA regra de soltar dá (`limitarLugar`), com o tamanho daquela
-     profundidade. Antes o arrasto só prendia o MEIO do item na tela e
-     ignorava o chão; o item saía pela beirada e pulava ao soltar. */
-  const arrastoAtual = useRef(arrasto);
-  arrastoAtual.current = arrasto;
-  const lugarAtual = useRef(item.lugar);
-  lugarAtual.current = item.lugar;
-  const frenteAtual = useRef(frente);
-  frenteAtual.current = frente;
-  const seguirODedo = useCallback(
-    (dx: number, dy: number) => {
-      const a = arrastoAtual.current;
-      if (!a) return;
-      const agora = lugarAtual.current;
-      const p = limitarLugar(
-        ITEM_POR_ID[item.id],
-        agora.x + dx / largura,
-        agora.base + dy / altura,
-        frenteAtual.current,
-      );
-      if (!p) return;
-      const pisaNoChao = APOIO[item.id] === "chao" || APOIO[item.id] === "tapete";
-      const origem = ITEM_POR_ID[item.id].lugar;
-      const s = pisaNoChao
-        ? escalaNaProfundidade(item.comodo, origem.base, p.base) / (agora.largura / origem.largura)
-        : 1;
-      a.pan.setValue({ x: (p.x - agora.x) * largura, y: (p.base - agora.base) * altura });
-      a.escala.setValue(s * LEVANTAR);
-    },
-    [item.id, item.comodo, largura, altura],
-  );
-  /**
-   * O TOQUE E O ARRASTO (27/11/2026; refeito em 07/12/2026, o dono: "tem
-   * vezes que eu movo para a esquerda e passa para a tela esquerda"). Um
-   * toque rápido mostra o item na bandeja (ou acende o que acende); SEGURAR
-   * parado trava as páginas dos cômodos (`TRAVAR_PAGINAS_MS`) e, com a trava
-   * já posta, levanta o item, que anda com o dedo. Arrastar de lado sem
-   * levantar troca de cômodo: antes da trava, pela rolagem do iPhone; depois
-   * dela, as páginas andam com o dedo aqui. O porquê está em
-   * `lib/quartinho/gesto.ts`.
-   *
-   * O gesto lê tudo por uma ref: a tela pode se redesenhar no meio dele (o
-   * item levantou, a luz mudou) sem perder o estado do dedo nem a trava.
-   */
-  const atual = useRef({ movel, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo, paginas });
-  atual.current = { movel, aoTocar, aoComecarArrasto, aoSoltar, seguirODedo, paginas };
-  const id = item.id;
-  const gesto = useMemo(() => {
-    let trava: ReturnType<typeof setTimeout> | null = null;
-    let espera: ReturnType<typeof setTimeout> | null = null;
-    let modo: "nada" | "esperando" | "arrastando" | "paginas" = "nada";
-    let travou = false;
-    const parar = () => {
-      if (trava) clearTimeout(trava);
-      if (espera) clearTimeout(espera);
-      trava = espera = null;
-    };
-    const destravar = () => {
-      if (travou) atual.current.paginas.travar(false);
-      travou = false;
-    };
-    const levantar = () => {
-      /* O item só levanta com a trava já no iPhone: senão a rolagem
-         ficaria com o dedo. */
-      if (!atual.current.paginas.travadas()) {
-        espera = setTimeout(levantar, 32);
-        return;
-      }
-      espera = null;
-      modo = "arrastando";
-      atual.current.aoComecarArrasto(id);
-    };
-    const responder = PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => modo === "esperando" || modo === "nada",
-      onPanResponderGrant: () => {
-        modo = "esperando";
-        trava = setTimeout(() => {
-          trava = null;
-          travou = true;
-          atual.current.paginas.travar(true);
-        }, TRAVAR_PAGINAS_MS);
-        if (atual.current.movel) espera = setTimeout(levantar, SEGURAR_PARA_MOVER_MS);
-      },
-      onPanResponderMove: (_, g) => {
-        if (modo === "arrastando") return atual.current.seguirODedo(g.dx, g.dy);
-        if (modo === "paginas") return atual.current.paginas.arrastar(g.dx);
-        if (modo !== "esperando") return;
-        const quer = intencaoDoDedo(g.dx, g.dy, travou);
-        if (quer === "esperando") return;
-        parar();
-        if (quer === "paginas") {
-          modo = "paginas";
-          atual.current.paginas.arrastar(g.dx);
-        } else {
-          modo = "nada";
-          destravar();
-        }
-      },
-      onPanResponderRelease: (_, g) => {
-        parar();
-        if (modo === "arrastando") atual.current.aoSoltar(id, g.dx, g.dy);
-        else if (modo === "esperando") atual.current.aoTocar(id);
-        else if (modo === "paginas") atual.current.paginas.soltar(g.dx, g.vx);
-        destravar();
-        modo = "nada";
-      },
-      onPanResponderTerminate: () => {
-        parar();
-        if (modo === "arrastando") atual.current.aoSoltar(id, 0, 0);
-        else if (modo === "paginas") atual.current.paginas.soltar(0, 0);
-        destravar();
-        modo = "nada";
-      },
-    });
-    /* Se o item sai da tela no meio do gesto, a trava não fica presa. */
-    const limpar = () => {
-      parar();
-      destravar();
-      modo = "nada";
-    };
-    return { responder, limpar };
-  }, [id]);
-  useEffect(() => gesto.limpar, [gesto]);
+  const gesto = useGestoDoItem(item.id, movel, arrumando, mao, paginas);
   const andando = useMemo(() => {
     if (!arrasto) return null;
     if (!embaixo) return { translateX: arrasto.pan.x, translateY: arrasto.pan.y };
@@ -2497,123 +2815,145 @@ function ItemNoQuarto({
         ],
       }}
     >
-      {/* A SOMBRA PROJETADA: a mesma arte, tingida de escuro e deslocada (o
+      {/* O GIRO e o ESPELHO (15/12/2026), em volta do meio: numa vista de dentro,
+          porque a de fora cresce a partir do pé. */}
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          item.lugar.giro || item.lugar.espelho || arrasto
+            ? {
+                transform: [
+                  ...(arrasto && levantado ? [{ rotate: arrasto.giro.interpolate(GRAUS) }] : []),
+                  { rotate: `${item.lugar.giro ?? 0}deg` },
+                  { scaleX: item.lugar.espelho ? -1 : 1 },
+                ],
+              }
+            : null,
+        ]}
+      >
+        {/* A SOMBRA PROJETADA: a mesma arte, tingida de escuro e deslocada (o
           que está na parede a lança para baixo e para o lado). ⚠️ Não use
           `shadowColor`/`shadowRadius` numa vista sem fundo: o iOS recalcula a
           forma pelos pixels, fora da tela, a cada quadro (o travamento medido
           em 24/11/2026). */}
-      <Image
-        source={ARTE[item.id]}
-        tintColor={noite ? "#03041a" : "#3b1c10"}
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            opacity: noite ? 0.42 : naParede ? 0.22 : 0.14,
-            transform: naParede
-              ? [{ translateX: 4 }, { translateY: 7 }]
-              : [{ translateX: 2 }, { translateY: 3 }],
-          },
-        ]}
-        contentFit="fill"
-        accessible={false}
-      />
-      <View
-        {...gesto.responder.panHandlers}
-        accessible
-        accessibilityRole={acesa == null ? "button" : "switch"}
-        accessibilityState={acesa == null ? undefined : { checked: acesa }}
-        accessibilityLabel={`${item.nome}, ${NO_LUGAR[item.comodo].toLowerCase()}`}
-        accessibilityHint={
-          acesa == null ? "Mostra na bandeja, para trocar ou tirar" : "Toque para acender ou apagar"
-        }
-        /* Quem não arrasta (o leitor de tela) move pelas ações. */
-        accessibilityActions={[
-          { name: "activate" },
-          ...(movel
-            ? [
-                { name: "esquerda", label: "Mover para a esquerda" },
-                { name: "direita", label: "Mover para a direita" },
-                { name: "fundo", label: "Mover para o fundo" },
-                { name: "frente", label: "Mover para a frente" },
-              ]
-            : []),
-        ]}
-        onAccessibilityAction={(e) => {
-          const passo = 0.04;
-          const n = e.nativeEvent.actionName;
-          if (n === "activate") aoTocar(item.id);
-          else if (n === "esquerda") aoSoltar(item.id, -passo * largura, 0);
-          else if (n === "direita") aoSoltar(item.id, passo * largura, 0);
-          else if (n === "fundo") aoSoltar(item.id, 0, -passo * altura * 0.5);
-          else if (n === "frente") aoSoltar(item.id, 0, passo * altura * 0.5);
-        }}
-        style={{ flex: 1 }}
-      >
-        <Image source={ARTE[item.id]} style={{ flex: 1 }} contentFit="fill" accessible={false} />
-        {ARTE_ACESA[item.id] ? (
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: luzAcesa }]}>
-            <Image
-              source={ARTE_ACESA[item.id]}
-              style={{ flex: 1 }}
-              contentFit="fill"
-              accessible={false}
-            />
-          </Animated.View>
-        ) : null}
-        {escuro ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                /* Menos escuro quanto mais luz chega de fora (o pufe ao lado
+        <Image
+          source={ARTE[item.id]}
+          tintColor={noite ? "#03041a" : "#3b1c10"}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: noite ? 0.42 : naParede ? 0.22 : 0.14,
+              transform: naParede
+                ? [{ translateX: 4 }, { translateY: 7 }]
+                : [{ translateX: 2 }, { translateY: 3 }],
+            },
+          ]}
+          contentFit="fill"
+          accessible={false}
+        />
+        <View
+          {...gesto}
+          accessible
+          accessibilityRole={acesa == null ? "button" : "switch"}
+          accessibilityState={acesa == null ? undefined : { checked: acesa }}
+          accessibilityLabel={`${item.nome}, ${NO_LUGAR[item.comodo].toLowerCase()}`}
+          accessibilityHint={
+            acesa == null ? "Muda o tamanho e o lugar, ou tira" : "Toque para acender ou apagar"
+          }
+          /* Quem não arrasta (o leitor de tela) move pelas ações. */
+          accessibilityActions={[
+            { name: "activate" },
+            ...(movel
+              ? [
+                  ...(acesa == null
+                    ? []
+                    : [{ name: "arrumar", label: "Mudar o tamanho e o lugar" }]),
+                  { name: "esquerda", label: "Mover para a esquerda" },
+                  { name: "direita", label: "Mover para a direita" },
+                  { name: "fundo", label: "Mover para o fundo" },
+                  { name: "frente", label: "Mover para a frente" },
+                ]
+              : []),
+          ]}
+          onAccessibilityAction={(e) => {
+            const passo = 0.04;
+            const n = e.nativeEvent.actionName;
+            const andar = (dx: number, dy: number) => mao.soltar(item.id, dx, dy, 1, 0);
+            if (n === "activate" && acesa != null) aoTocarNaLuz(item.id);
+            else if (n === "activate" || n === "arrumar") mao.escolher(item.id);
+            else if (n === "esquerda") andar(-passo * largura, 0);
+            else if (n === "direita") andar(passo * largura, 0);
+            else if (n === "fundo") andar(0, -passo * altura * 0.5);
+            else if (n === "frente") andar(0, passo * altura * 0.5);
+          }}
+          style={{ flex: 1 }}
+        >
+          <Image source={ARTE[item.id]} style={{ flex: 1 }} contentFit="fill" accessible={false} />
+          {ARTE_ACESA[item.id] ? (
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: luzAcesa }]}>
+              <Image
+                source={ARTE_ACESA[item.id]}
+                style={{ flex: 1 }}
+                contentFit="fill"
+                accessible={false}
+              />
+            </Animated.View>
+          ) : null}
+          {escuro ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  /* Menos escuro quanto mais luz chega de fora (o pufe ao lado
                    do lampião aceso). */
-                opacity: claro.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [escuro, escuro * 0.15],
-                  extrapolate: "clamp",
-                }),
-              },
-            ]}
-          >
-            <Image
-              source={ARTE[item.id]}
-              tintColor={SOMBRA_DA_NOITE}
-              style={{ flex: 1 }}
-              contentFit="fill"
-              accessible={false}
-            />
-          </Animated.View>
-        ) : null}
-        {/* A LUZ QUE CAI NELE (07/12/2026): a mesma arte, na cor da luz que
+                  opacity: claro.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [escuro, escuro * 0.15],
+                    extrapolate: "clamp",
+                  }),
+                },
+              ]}
+            >
+              <Image
+                source={ARTE[item.id]}
+                tintColor={SOMBRA_DA_NOITE}
+                style={{ flex: 1 }}
+                contentFit="fill"
+                accessible={false}
+              />
+            </Animated.View>
+          ) : null}
+          {/* A LUZ QUE CAI NELE (07/12/2026): a mesma arte, na cor da luz que
             chega, por `soft-light` — esquenta e clareia a cor dele sem lavá-la.
             Somar (`screen`) deixava os itens claros de pastel quase brancos,
             medido no simulador com o lampião e as luzes do teto acesos. */}
-        {noite && jaClareou.current ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                mixBlendMode: "soft-light",
-                opacity: claro.interpolate({
-                  inputRange: [0, 0.7, 1],
-                  outputRange: [0, 0.9, 0.9],
-                  extrapolate: "clamp",
-                }),
-              },
-            ]}
-          >
-            <Image
-              source={ARTE[item.id]}
-              tintColor={tomDeFora.current}
-              style={{ flex: 1 }}
-              contentFit="fill"
-              accessible={false}
-            />
-          </Animated.View>
-        ) : null}
-      </View>
+          {noite && jaClareou.current ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  mixBlendMode: "soft-light",
+                  opacity: claro.interpolate({
+                    inputRange: [0, 0.7, 1],
+                    outputRange: [0, 0.9, 0.9],
+                    extrapolate: "clamp",
+                  }),
+                },
+              ]}
+            >
+              <Image
+                source={ARTE[item.id]}
+                tintColor={tomDeFora.current}
+                style={{ flex: 1 }}
+                contentFit="fill"
+                accessible={false}
+              />
+            </Animated.View>
+          ) : null}
+        </View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -2999,18 +3339,15 @@ function Saldo({ cantinho }: { cantinho: CantinhoOk | null | "lendo" }) {
 
 /** O presente do canto (o mockup 2): o ponto vermelho quando a missão de hoje espera. */
 function BotaoDaMissao({
-  quarto,
-  hoje,
+  missao: d,
   aberta,
   aoTocar,
 }: {
-  quarto: Quartinho;
-  hoje: string;
+  missao: MissaoDoDia;
   aberta: boolean;
   aoTocar: () => void;
 }) {
-  const d = missaoDoDia(quarto, hoje);
-  if (d.estado === "todas") return null;
+  if (d.estado === "nenhuma") return null;
   const espera = d.estado === "aberta";
   return (
     <View>
@@ -3046,78 +3383,69 @@ function BotaoDaMissao({
   );
 }
 
+/**
+ * O cartão da missão: o que falta e, desde 15/12/2026, o PRÊMIO à vista (a arte
+ * e o nome do item que ela ganha). Se a missão é de outro cômodo, tocar no
+ * cartão leva até lá.
+ */
 function CartaoDaMissao({
+  missao: d,
   quarto,
-  hoje,
+  vitrine,
   acabouDeCumprir,
+  comodo,
+  aoIr,
 }: {
+  missao: MissaoDoDia;
   quarto: Quartinho;
-  hoje: string;
+  vitrine: VitrineDoQuarto;
   acabouDeCumprir: IdDaMissao | null;
+  /** O cômodo na tela. */
+  comodo: Comodo;
+  aoIr: (c: Comodo) => void;
 }) {
-  const d = missaoDoDia(quarto, hoje);
-  if (d.estado === "todas") return null;
+  if (d.estado === "nenhuma") return null;
   const missao = d.missao;
   const feita = d.estado === "cumprida-hoje";
-  const feitos = feita ? missao.precisa.length : d.feitos;
   const total = missao.precisa.length;
-  const icone = missao.precisa[0]![0]!;
+  const feitos = feita ? total : d.feitos;
+  const pecas = pecasDaMissao(missao, quarto, vitrine);
+  const falta = pecas.filter((x) => !x.posto).map((x) => ITEM_POR_ID[x.id].nome);
+  const premio = presenteDaMissao(missao);
+  const onde = comodoDaMissao(missao);
+  const longe = !feita && onde !== comodo;
   return (
-    <View
+    <Pressable
+      disabled={!longe}
+      onPress={() => aoIr(onde)}
       accessible
+      accessibilityRole={longe ? "button" : undefined}
       accessibilityLabel={
         feita
-          ? `Missão de hoje cumprida: ${missao.texto}. Amanhã tem outra.`
-          : `Sua missão de hoje: ${missao.texto}. ${feitos} de ${total}.`
+          ? `Missão de hoje cumprida: ${missao.texto}. ${premio ? `Você ganhou: ${premio.nome}. ` : ""}Amanhã tem outra.`
+          : `Sua missão de hoje: ${missao.texto}. ${feitos} de ${total}. Falta: ${falta.join(", ")}.${premio ? ` Prêmio: ${premio.nome}.` : ""}`
       }
+      accessibilityHint={longe ? `Vai para ${O_COMODO[onde]}` : undefined}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <LinearGradient
         colors={["rgba(255,250,243,0.97)", "rgba(255,236,220,0.95)"]}
         style={{
-          width: 212,
+          width: 226,
           borderRadius: 20,
           ...curva,
-          padding: 11,
-          gap: 6,
+          padding: 12,
+          gap: 8,
           borderWidth: 1.5,
           borderStyle: "dashed",
           borderColor: acabouDeCumprir === missao.id ? OURO : "#f0c7a6",
           boxShadow: "0px 10px 24px -10px rgba(76,29,149,0.5)",
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text style={{ flex: 1, ...fonte.forte, fontSize: 13, color: cor.texto }}>
-            {feita ? "Missão cumprida!" : "Sua missão de hoje:"}
+            {feita ? "Missão cumprida!" : "Sua missão de hoje"}
           </Text>
-          <Gift size={20} color={ROXO} strokeWidth={2.2} />
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Image source={ARTE[icone]} style={{ width: 34, height: 34 }} contentFit="contain" />
-          <Text
-            style={{ flex: 1, ...fonte.media, fontSize: 13, lineHeight: 17, color: cor.textoCorpo }}
-          >
-            {feita ? "Amanhã tem outra." : missao.texto}
-          </Text>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View
-            style={{
-              flex: 1,
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: "#f3dccb",
-              overflow: "hidden",
-            }}
-          >
-            <View
-              style={{
-                width: `${Math.round((feitos / total) * 100)}%`,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: feita ? cor.sementinha : ROXO,
-              }}
-            />
-          </View>
           <Text
             style={{
               ...fonte.forte,
@@ -3129,8 +3457,87 @@ function CartaoDaMissao({
             {feitos} / {total}
           </Text>
         </View>
+        <Text style={{ ...fonte.media, fontSize: 15, lineHeight: 19, color: cor.textoCorpo }}>
+          {feita ? "Amanhã tem outra." : missao.texto}
+        </Text>
+        {/* O que ela pede, um por grupo, com o visto no que já está no cômodo. */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {pecas.map((x) => {
+            const ok = feita || x.posto;
+            return (
+              <View
+                key={x.id}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  ...curva,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: ok ? cor.branco : "rgba(255,255,255,0.45)",
+                  borderWidth: 1.5,
+                  borderStyle: ok ? "solid" : "dashed",
+                  borderColor: ok ? cor.sementinha : "#d9b79b",
+                }}
+              >
+                <Image source={ARTE[x.id]} style={{ width: 30, height: 30 }} contentFit="contain" />
+                {ok ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: -5,
+                      right: -5,
+                      width: 17,
+                      height: 17,
+                      borderRadius: 9,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: cor.sementinha,
+                    }}
+                  >
+                    <Check size={11} color={cor.branco} strokeWidth={3.4} />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+        {premio ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              borderRadius: 14,
+              ...curva,
+              backgroundColor: "rgba(124,79,232,0.1)",
+              paddingVertical: 6,
+              paddingHorizontal: 8,
+            }}
+          >
+            <Image
+              source={ARTE[premio.id]}
+              style={{ width: 34, height: 34 }}
+              contentFit="contain"
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ ...fonte.forte, fontSize: 13, lineHeight: 16, color: ROXO }}>
+                {feita ? "Você ganhou" : "Prêmio"}
+              </Text>
+              <Text style={{ ...fonte.forte, fontSize: 15, lineHeight: 19, color: cor.texto }}>
+                {premio.nome}
+              </Text>
+            </View>
+            <Gift size={20} color={ROXO} strokeWidth={2.2} />
+          </View>
+        ) : null}
+        {longe ? (
+          <Text style={{ ...fonte.forte, fontSize: 15, lineHeight: 19, color: ROXO }}>
+            Ir para {O_COMODO[onde]} →
+          </Text>
+        ) : null}
       </LinearGradient>
-    </View>
+    </Pressable>
   );
 }
 
@@ -3430,7 +3837,7 @@ function CartaoDoItem({
           : s?.tipo === "em-breve"
             ? `${nome}, ${s.quando.toLowerCase()} na lojinha`
             : s?.tipo === "missao"
-              ? `${nome}, presente da missão ${s.missao.texto}`
+              ? `${nome}, prêmio da missão ${s.missao.texto}`
               : escolha != null
                 ? `${nome}${posto ? ", escolhido" : ". Toque para escolher"}`
                 : `${nome}${posto ? `, ${noLugar.toLowerCase()}. Toque para tirar` : ". Toque para pôr"}`

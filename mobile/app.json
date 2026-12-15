@@ -3,14 +3,14 @@
     "name": "Mãe Esperta",
     "slug": "obstetrica",
     "scheme": "obstetrica",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#2a1f9a",
     "ios": {
       "bundleIdentifier": "br.com.obstetrica.app",
-      "buildNumber": "67",
+      "buildNumber": "69",
       "appleTeamId": "8PL2X9F9PV",
       "supportsTablet": false,
       "usesAppleSignIn": true,
@@ -105,7 +105,7 @@
         {
           "microphonePermission": false,
           "recordAudioAndroid": false,
-          "enableBackgroundPlayback": true
+          "enableBackgroundPlayback": false
         }
       ]
     ],

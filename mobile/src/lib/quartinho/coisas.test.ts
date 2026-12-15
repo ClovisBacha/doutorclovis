@@ -96,13 +96,16 @@ describe("as coisas do quartinho", () => {
         .sort();
     expect(porComodo("quarto")).toEqual([
       "abajur-cogumelo",
+      "cogumelos",
       "lampiao",
+      "lua-de-parede",
       "neon-lua",
       "projetor",
+      "vaga-lumes",
       "varal",
       "velinhas",
     ]);
-    expect(porComodo("banho")).toEqual(["arandela"]);
+    expect(porComodo("banho")).toEqual(["arandela", "cordao-de-luzes"]);
     expect(porComodo("cozinha")).toEqual(["fita-led", "pendentes", "pisca-pisca"]);
     for (const i of LUZES_DA_BANDEJA) {
       expect(i.categoria).toBe("luzes");
@@ -124,6 +127,12 @@ describe("as coisas do quartinho", () => {
     expect(luzDaBandejaAcesa(alternarCoisa([], chaveDaLuzApagada("varal")), "varal")).toBe(false);
     expect(lerEstadoDasCoisas(["apagada:varal", "apagada:berco"])).toEqual(["apagada:varal"]);
     expect(falaDaLuzDaBandeja("projetor", true)).toBe("Olha o céu no teto!");
+    /* Cada luz tem a fala dela (nenhuma cai no "Luz acesa!" do teto). */
+    for (const i of LUZES_DA_BANDEJA)
+      expect({ i: i.id, fala: falaDaLuzDaBandeja(i.id, true) !== "Luz acesa!" }).toEqual({
+        i: i.id,
+        fala: true,
+      });
   });
 
   test("tocar liga e desliga; o que vem do aparelho é filtrado", () => {
@@ -154,15 +163,25 @@ describe("as coisas do quartinho", () => {
     /* 07/12/2026: a luz do teto que cai na parede e no chão vem ANTES dos
        itens (por cima, era névoa que desbotava os itens); o cone e o ponto
        aceso, depois. */
-    const ordem = [
+    const emOrdem = (trecho: string, pecas: string[]) => {
+      const onde = pecas.map((t) => trecho.indexOf(t));
+      expect(onde.every((i) => i > 0)).toBe(true);
+      expect([...onde].sort((a, b) => a - b)).toEqual(onde);
+    };
+    /* O cômodo pintado é um só, para a tela e o cartão (15/12/2026); os itens
+       são os filhos dele, no meio das duas camadas de luz. */
+    emOrdem(tela.slice(tela.indexOf("function ComodoPintado(")), [
       "<PortasECortinas",
       'camada="pintura"',
+      "{children}",
+      'camada="ar"',
+    ]);
+    emOrdem(tela.slice(tela.indexOf("<PaginasDosComodos")), [
+      "<ComodoPintado",
       "<ToquesDasCoisas",
       "<Cena",
-      'camada="ar"',
-    ].map((t) => tela.indexOf(t));
-    expect(ordem.every((i) => i > 0)).toBe(true);
-    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+      "</ComodoPintado>",
+    ]);
     /* Brincadeira, não posse: no aparelho, por conta, e apagado no sair (`dc-`). */
     expect(tela).toMatch(/`dc-quartinho-coisas:\$\{uid\}`/);
     /* A cortina fechada tira o sol e o luar da janela. */
