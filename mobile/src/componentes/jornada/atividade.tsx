@@ -21,7 +21,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
+import { useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { Sobrelinha, toque, Tocavel } from "~/componentes/base";
 import { CEUS } from "~/componentes/ceu-vivo";
@@ -139,6 +139,32 @@ const LuzDaAtividade = memo(function LuzDaAtividade({ tom }: { tom: string }) {
   );
 });
 
+/**
+ * A ÁREA SEGURA, pela medida do aparelho. ⚠️ O `SafeAreaView` nativo se mede no
+ * meio da animação de abrir a tela, e nas telas de noite (que também trocam a
+ * cor do relógio) ele ficava em zero: o X encostava na hora (17/12/2026).
+ */
+export function AreaSegura({
+  children,
+  bordas = ["top", "bottom"],
+}: {
+  children: ReactNode;
+  bordas?: Edge[];
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        flex: 1,
+        paddingTop: bordas.includes("top") ? insets.top : 0,
+        paddingBottom: bordas.includes("bottom") ? insets.bottom : 0,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 /** O fundo de todas as etapas de uma atividade: a luz, e a área segura por dentro. */
 export function FundoDaAtividade({
   paleta,
@@ -152,9 +178,7 @@ export function FundoDaAtividade({
   return (
     <View style={{ flex: 1, backgroundColor: luz.base }}>
       <LuzDaAtividade tom={paleta.luz} />
-      <SafeAreaView edges={bordas} style={{ flex: 1 }}>
-        {children}
-      </SafeAreaView>
+      <AreaSegura bordas={bordas}>{children}</AreaSegura>
     </View>
   );
 }
@@ -185,9 +209,7 @@ export function FundoDaNoite({
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <SafeAreaView edges={bordas} style={{ flex: 1 }}>
-        {children}
-      </SafeAreaView>
+      <AreaSegura bordas={bordas}>{children}</AreaSegura>
     </View>
   );
 }
@@ -556,21 +578,27 @@ export function CarregandoAtividade({
 
 /* ── A letra das atividades ───────────────────────────────────────────── */
 
-/** O título da atividade: a serifada do app, 28/34. */
+/**
+ * O título da atividade: a serifada do app, 28/34. Com `figura`, o objeto da
+ * atividade vai à direita dele, no desenho da Casa (17/12/2026): quem abre
+ * Mexer, Gratidão ou "Para vocês dois" vê do que é a tela antes de ler.
+ */
 export function TituloDaAtividade({
   children,
   centro,
   escuro,
+  figura,
 }: {
   children: string;
   centro?: boolean;
   escuro?: boolean;
+  figura?: number;
 }) {
-  return (
+  const titulo = (
     <Text
       accessibilityRole="header"
       style={{
-        marginTop: espaco.xl,
+        ...(figura ? { flex: 1 } : { marginTop: espaco.xl }),
         textAlign: centro ? "center" : "left",
         ...fonte.display,
         ...escala.titulo1,
@@ -580,6 +608,20 @@ export function TituloDaAtividade({
     >
       {children}
     </Text>
+  );
+  if (!figura) return titulo;
+  return (
+    <View
+      style={{
+        marginTop: espaco.lg,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.md,
+      }}
+    >
+      {titulo}
+      <ArteDaLinha fonte={figura} tamanho={96} />
+    </View>
   );
 }
 

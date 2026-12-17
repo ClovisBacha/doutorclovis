@@ -18,6 +18,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Flame from "lucide-react-native/icons/flame";
 import Play from "lucide-react-native/icons/play";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import {
   Sobrelinha,
   sucesso,
@@ -76,11 +77,11 @@ export { CEUS, ceuDaHora } from "~/componentes/ceu-vivo";
  */
 
 export const ARTE: Record<ChaveDoCuidado, number> = {
-  aula: require("../../../../src/assets/grades/perguntas.webp"),
-  movement: require("../../../../src/assets/grades/exercicios.webp"),
-  meditation: require("../../../../src/assets/grades/meditacoes.webp"),
-  bonding: require("../../../../src/assets/bebe/carta.webp"),
-  gratitude: require("../../../../src/assets/grades/diario.webp"),
+  aula: FIGURA_DO_EXERCICIO.aula,
+  movement: FIGURA_DO_EXERCICIO.mexer,
+  meditation: FIGURA_DO_EXERCICIO.meditar,
+  bonding: FIGURA_DO_EXERCICIO.carta,
+  gratitude: FIGURA_DO_EXERCICIO.gratidao,
 };
 
 /**
@@ -724,16 +725,16 @@ const ProximoCuidado = memo(function ProximoCuidado({
         pointerEvents="none"
         style={{
           position: "absolute",
-          left: -4,
-          top: -38,
-          width: 132,
-          height: 138,
+          left: -6,
+          top: -30,
+          width: 124,
+          height: 134,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         <Brilho tamanho={170} />
-        <Image source={ARTE[c.chave]} style={{ width: 134, height: 134 }} contentFit="contain" />
+        <Image source={ARTE[c.chave]} style={{ width: 122, height: 122 }} contentFit="contain" />
       </View>
       <View
         style={{

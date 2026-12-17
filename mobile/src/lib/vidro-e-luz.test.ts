@@ -230,9 +230,15 @@ describe("o vidro e a luz", () => {
   });
 
   test("as telas de dentro falam a mesma língua: a pergunta sobre a luz, e o bebê no céu", () => {
-    /* A pergunta da aula era um branco chapado, com opções de contorno. */
+    /* 17/12/2026: a aula acontece no céu do app, e o que a Bolha diz vai no
+       vidro da conversa. A luz clara ficou só com a festa do fim. */
     const aula = de(join("app", "jornada", "aula.tsx"));
-    expect(aula).toMatch(/<FundoDeLuz \/>/);
+    expect(de(join("componentes", "aula", "casca.tsx"))).toMatch(/<CeuVivo fase=\{fase\}/);
+    expect(aula).toMatch(/<CascaDaAula/);
+    expect(aula).toMatch(/<LicaoEmCartoes/);
+    expect(aula.match(/<FundoDeLuz \/>/g)).toHaveLength(1);
+    expect(de(join("componentes", "aula", "licao.tsx"))).toMatch(/<PainelDaBolha bico=/);
+    expect(de(join("componentes", "aula", "pergunta.tsx"))).toMatch(/<PainelDaBolha/);
     expect(aula).toMatch(/\.\.\.sombraFlutuante/);
     /* O "semana a semana" mostrava o bebê num cartão cor-de-rosa. */
     const semanas = de(join("app", "bebe.tsx"));

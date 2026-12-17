@@ -16,10 +16,13 @@ import { cor, escala, espaco, fonte } from "~/tema";
 export function BolhaNaEspera({
   texto,
   pose = "feliz",
+  tinta = cor.textoCorpo,
 }: {
   /** O que ela diz, com reticência ("Estou abrindo a aula…"). */
   texto: string;
   pose?: PoseDaBolha;
+  /** A cor do texto e da rodinha, para quem espera sobre o céu. */
+  tinta?: string;
 }) {
   return (
     <View
@@ -41,12 +44,15 @@ export function BolhaNaEspera({
           textAlign: "center",
           ...fonte.media,
           ...escala.chamada,
-          color: cor.textoCorpo,
+          color: tinta,
         }}
       >
         {texto}
       </Text>
-      <ActivityIndicator color={cor.primaria} style={{ marginTop: espaco.xs }} />
+      <ActivityIndicator
+        color={tinta === cor.textoCorpo ? cor.primaria : tinta}
+        style={{ marginTop: espaco.xs }}
+      />
     </View>
   );
 }

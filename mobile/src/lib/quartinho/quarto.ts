@@ -44,6 +44,8 @@ export const COMODOS: readonly { id: Comodo; nome: string }[] = [
 ];
 
 export type Categoria =
+  /* AS LUMINÁRIAS DE TETO (17/12/2026): no lugar das luzes embutidas da pintura. */
+  | "teto"
   | "moveis"
   | "decoracao"
   | "brinquedos"
@@ -54,6 +56,30 @@ export type Categoria =
   | "banho";
 
 export type IdDoItem =
+  /* O QUARTO LOTE (17/12/2026, o dono: "eu queria iluminações até mais no teto
+     [...] luzes, a gente poderia acrescentar mais"): as luminárias de teto, mais
+     luzes, mais móveis e mais tapetes. */
+  | "teto-nuvem"
+  | "teto-lanternas"
+  | "teto-palha"
+  | "teto-lustre"
+  | "teto-bolhas"
+  | "teto-agua-viva"
+  | "teto-sino"
+  | "teto-xicaras"
+  | "casinha-de-luz"
+  | "girafa-de-luz"
+  | "velas-do-banho"
+  | "abajur-morango"
+  | "bau"
+  | "cabideiro"
+  | "mesa-do-cha"
+  | "tapete-lua"
+  | "armario-do-banho"
+  | "banquinho"
+  | "cristaleira"
+  | "carrinho-de-cha"
+  | "tapete-margarida"
   /* O TERCEIRO LOTE (15/12/2026): o resto da lojinha que esperava a arte, e
      oito prêmios de missão. */
   | "cesta-de-trico"
@@ -196,7 +222,16 @@ export type IdDaMissao =
   | "folhas"
   | "roda"
   | "jardim"
-  | "chegada";
+  | "chegada"
+  /* As de 17/12/2026: oito, com as luminárias de teto e os móveis novos. */
+  | "teto-do-quarto"
+  | "guardar"
+  | "cha"
+  | "noite-de-lua"
+  | "teto-do-banho"
+  | "meia-luz"
+  | "teto-da-cozinha"
+  | "lanche";
 
 /**
  * Onde o item fica, em FRAÇÕES da arte do cômodo dele (1536 × 2752): `x` é o
@@ -580,6 +615,7 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lugar: { x: 0.47, base: 0.685, largura: 0.5, camada: 2, achatar: 0.55 },
     luz: null,
     missao: "verde",
+    vaga: "tapete-cozinha",
   },
   /* A bancada, da esquerda para a direita, e o fogão. */
   {
@@ -989,12 +1025,13 @@ export const ITENS: readonly ItemDoQuarto[] = [
     id: "pendentes",
     nome: "Pendentes de vidro",
     comodo: C,
-    categoria: "luzes",
+    categoria: "teto",
     proporcao: 1,
     /* Dois globos pendurados do teto, na frente da janela. */
     lugar: { x: 0.5, base: 0.262, largura: 0.25, camada: 0 },
     luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffc27a", de: [0.5, 0.9], chao: true },
     desenhado: true,
+    vaga: "teto-cozinha",
   },
   /* ── O SEGUNDO LOTE (15/12/2026): doze itens, arte do Higgsfield pela mesma
      receita, agora em 1024 px (ela amplia). O gatinho e a raposinha são
@@ -1501,7 +1538,253 @@ export const ITENS: readonly ItemDoQuarto[] = [
     lojinha: "luz-pisca",
     acende: true,
   },
+  /* ── O QUARTO LOTE (17/12/2026) ── As luminárias de teto: pendem do teto, no
+     meio do cômodo. Postas, as luzes embutidas da pintura somem, e a do teto é
+     ela (`luminariaDoTeto`). Uma por cômodo: são modelos da mesma vaga. */
+  {
+    id: "teto-nuvem",
+    nome: "Nuvem de luz",
+    comodo: Q,
+    categoria: "teto",
+    proporcao: 1024 / 599,
+    lugar: { x: 0.5, base: 0.325, largura: 0.195, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffdf9e", de: [0.5, 0.52], chao: true },
+    vaga: "teto-quarto",
+    acende: true,
+  },
+  {
+    id: "teto-palha",
+    nome: "Pendente de palha",
+    comodo: Q,
+    categoria: "teto",
+    proporcao: 1024 / 735,
+    lugar: { x: 0.5, base: 0.322, largura: 0.2, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffd08a", de: [0.5, 0.82], chao: true },
+    vaga: "teto-quarto",
+    acende: true,
+  },
+  {
+    id: "teto-lanternas",
+    nome: "Lanternas de papel",
+    comodo: Q,
+    categoria: "teto",
+    proporcao: 1024 / 434,
+    lugar: { x: 0.5, base: 0.335, largura: 0.135, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffd9a8", de: [0.5, 0.75], chao: true },
+    missao: "teto-do-quarto",
+    vaga: "teto-quarto",
+    acende: true,
+  },
+  {
+    id: "teto-lustre",
+    nome: "Lustre de princesa",
+    comodo: Q,
+    categoria: "teto",
+    proporcao: 1024 / 997,
+    lugar: { x: 0.5, base: 0.322, largura: 0.27, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffd6b0", de: [0.5, 0.45], chao: true },
+    missao: "noite-de-lua",
+    vaga: "teto-quarto",
+    acende: true,
+  },
+  {
+    id: "teto-bolhas",
+    nome: "Lustre de bolhas",
+    comodo: B,
+    categoria: "teto",
+    proporcao: 1024 / 533,
+    lugar: { x: 0.5, base: 0.33, largura: 0.145, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#f4e2ff", de: [0.5, 0.6], chao: true },
+    vaga: "teto-banho",
+    acende: true,
+  },
+  {
+    id: "teto-agua-viva",
+    nome: "Água-viva de luz",
+    comodo: B,
+    categoria: "teto",
+    proporcao: 1024 / 563,
+    lugar: { x: 0.5, base: 0.325, largura: 0.16, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#d9fff0", de: [0.5, 0.48], chao: true },
+    missao: "meia-luz",
+    vaga: "teto-banho",
+    acende: true,
+  },
+  {
+    id: "teto-sino",
+    nome: "Pendente de sino",
+    comodo: C,
+    categoria: "teto",
+    proporcao: 1024 / 636,
+    lugar: { x: 0.5, base: 0.32, largura: 0.17, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffe0a3", de: [0.5, 0.88], chao: true },
+    vaga: "teto-cozinha",
+    acende: true,
+  },
+  {
+    id: "teto-xicaras",
+    nome: "Pendente de xícaras",
+    comodo: C,
+    categoria: "teto",
+    proporcao: 928 / 1024,
+    lugar: { x: 0.5, base: 0.318, largura: 0.25, camada: 9 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffdba0", de: [0.5, 0.85], chao: true },
+    missao: "teto-da-cozinha",
+    vaga: "teto-cozinha",
+    acende: true,
+  },
+  /* Mais luzes em cada cômodo. */
+  {
+    id: "casinha-de-luz",
+    nome: "Casinha de luz",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 1024 / 1021,
+    lugar: { x: 0.64, base: 0.612, largura: 0.088, camada: 5 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd27a", de: [0.5, 0.7], chao: true },
+    acende: true,
+  },
+  {
+    id: "girafa-de-luz",
+    nome: "Girafa de luz",
+    comodo: Q,
+    categoria: "luzes",
+    proporcao: 1024 / 346,
+    lugar: { x: 0.15, base: 0.59, largura: 0.085, camada: 4 },
+    luz: { potencia: REGUA_DA_LUZ.lampada, tom: "#ffd69a", de: [0.2, 0.42], chao: true },
+    missao: "cha",
+    vaga: "luminaria",
+    acende: true,
+  },
+  {
+    id: "velas-do-banho",
+    nome: "Velinhas de LED do banho",
+    comodo: B,
+    categoria: "luzes",
+    proporcao: 1009 / 1024,
+    lugar: { x: 0.375, base: 0.672, largura: 0.105, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#ffcf95", de: [0.5, 0.3] },
+    acende: true,
+  },
+  {
+    id: "abajur-morango",
+    nome: "Abajur de morango",
+    comodo: C,
+    categoria: "luzes",
+    proporcao: 1024 / 730,
+    lugar: { x: 0.557, base: 0.51, largura: 0.06, camada: 3 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd0a0", de: [0.5, 0.3] },
+    acende: true,
+  },
+  /* Mais móveis e mais tapetes. */
+  {
+    id: "bau",
+    nome: "Baú de brinquedos",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 1024 / 1015,
+    lugar: { x: 0.68, base: 0.67, largura: 0.15, camada: 6 },
+    luz: null,
+  },
+  {
+    id: "cabideiro",
+    nome: "Cabideiro de árvore",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 1024 / 501,
+    lugar: { x: 0.565, base: 0.565, largura: 0.092, camada: 3 },
+    luz: null,
+  },
+  {
+    id: "mesa-do-cha",
+    nome: "Mesinha do chá",
+    comodo: Q,
+    categoria: "moveis",
+    proporcao: 659 / 1024,
+    lugar: { x: 0.32, base: 0.672, largura: 0.23, camada: 6 },
+    luz: null,
+    missao: "guardar",
+  },
+  {
+    id: "tapete-lua",
+    nome: "Tapete da lua",
+    comodo: Q,
+    categoria: "tapetes",
+    proporcao: 402 / 1024,
+    lugar: { x: 0.53, base: 0.69, largura: 0.5, camada: 2 },
+    luz: null,
+    vaga: "tapete-quarto",
+  },
+  {
+    id: "armario-do-banho",
+    nome: "Armário de toalhas",
+    comodo: B,
+    categoria: "moveis",
+    proporcao: 1024 / 443,
+    lugar: { x: 0.152, base: 0.65, largura: 0.12, camada: 3 },
+    luz: null,
+    missao: "teto-do-banho",
+  },
+  {
+    id: "banquinho",
+    nome: "Banquinho de degrau",
+    comodo: B,
+    categoria: "moveis",
+    proporcao: 1024 / 893,
+    lugar: { x: 0.625, base: 0.672, largura: 0.12, camada: 6 },
+    luz: null,
+  },
+  {
+    id: "cristaleira",
+    nome: "Cristaleira",
+    comodo: C,
+    categoria: "moveis",
+    proporcao: 1024 / 606,
+    lugar: { x: 0.18, base: 0.655, largura: 0.17, camada: 4 },
+    luz: null,
+    missao: "lanche",
+  },
+  {
+    id: "carrinho-de-cha",
+    nome: "Carrinho de chá",
+    comodo: C,
+    categoria: "moveis",
+    proporcao: 1024 / 812,
+    lugar: { x: 0.34, base: 0.672, largura: 0.15, camada: 6 },
+    luz: null,
+  },
+  {
+    id: "tapete-margarida",
+    nome: "Tapete de margarida",
+    comodo: C,
+    categoria: "tapetes",
+    proporcao: 458 / 1024,
+    lugar: { x: 0.47, base: 0.69, largura: 0.46, camada: 2 },
+    luz: null,
+    vaga: "tapete-cozinha",
+  },
 ];
+
+/** Pende do teto: só anda de lado, e cresce para baixo (o teto é o lugar dele). */
+export const ehDoTeto = (item: ItemDoQuarto): boolean => item.categoria === "teto";
+
+/**
+ * A LUMINÁRIA DE TETO posta num cômodo (17/12/2026, o dono: "hoje tem as luzes
+ * no teto, que são luzes fixas [...] se a gente poderia mudar"), ou `null`: as
+ * luzes embutidas da pintura. Com ela posta, as embutidas somem (o teto liso de
+ * `scripts/preparar-teto.mjs`), e a luz do teto é a dela.
+ */
+export const luminariaDoTeto = (
+  postos: readonly IdDoItem[] | undefined,
+  comodo: Comodo,
+): IdDoItem | null =>
+  postos?.find((id) => ITEM_POR_ID[id].comodo === comodo && ehDoTeto(ITEM_POR_ID[id])) ?? null;
+
+/** Volta às luzes embutidas: tira a luminária de teto do cômodo. */
+export const tirarDoTeto = (q: Quartinho, comodo: Comodo): Quartinho => {
+  const id = luminariaDoTeto(q.postos, comodo);
+  return id ? { ...q, postos: q.postos.filter((p) => p !== id) } : q;
+};
 
 /** Os itens da lojinha que o quartinho vende (os ids do catálogo do site). */
 export const ITENS_A_VENDA_NO_QUARTO: ReadonlySet<string> = new Set(
@@ -1523,6 +1806,7 @@ export const CATEGORIAS: Readonly<
     { id: "tapetes", nome: "Tapetes", icone: "tapete" },
     { id: "plantas", nome: "Plantas", icone: "planta" },
     { id: "luzes", nome: "Luzes", icone: "varal" },
+    { id: "teto", nome: "Teto", icone: "teto-nuvem" },
   ],
   cozinha: [
     /* Os utensílios abrem a bandeja: os móveis daqui são prêmios de missão. */
@@ -1532,13 +1816,16 @@ export const CATEGORIAS: Readonly<
     { id: "plantas", nome: "Plantas", icone: "hortela" },
     { id: "tapetes", nome: "Tapetes", icone: "tapete-xadrez" },
     { id: "luzes", nome: "Luzes", icone: "pisca-pisca" },
+    { id: "teto", nome: "Teto", icone: "teto-sino" },
   ],
   banho: [
     { id: "banho", nome: "Banho", icone: "banheira-classica" },
+    { id: "moveis", nome: "Móveis", icone: "banquinho" },
     { id: "decoracao", nome: "Decoração", icone: "espelho" },
     { id: "brinquedos", nome: "Brinquedos", icone: "patinho" },
     { id: "tapetes", nome: "Tapetes", icone: "tapete-nuvem" },
     { id: "luzes", nome: "Luzes", icone: "arandela" },
+    { id: "teto", nome: "Teto", icone: "teto-bolhas" },
   ],
 };
 
@@ -1661,6 +1948,50 @@ export const MISSOES: readonly Missao[] = [
       ["tapete-arco-iris", "tapete"],
       ["prateleira", "estante"],
     ],
+  },
+  /* As oito de 17/12/2026: as luminárias de teto e os móveis novos. */
+  {
+    id: "teto-do-quarto",
+    texto: "Escolha uma luz para o teto do quarto",
+    precisa: [["teto-nuvem", "teto-palha", "teto-lustre"]],
+  },
+  {
+    id: "teto-do-banho",
+    texto: "Escolha uma luz para o teto do banho",
+    precisa: [["teto-bolhas", "teto-agua-viva"]],
+  },
+  {
+    id: "teto-da-cozinha",
+    texto: "Escolha uma luz para o teto da cozinha",
+    precisa: [["teto-sino", "pendentes"]],
+  },
+  {
+    id: "guardar",
+    texto: "Arrume um lugar para os brinquedos",
+    precisa: [
+      ["bau", "cesto"],
+      ["ursinho", "elefante", "ovelhinha"],
+    ],
+  },
+  {
+    id: "meia-luz",
+    texto: "Acenda as velinhas do banho",
+    precisa: [["velas-do-banho"], ["banheira-classica", "banheirinha"]],
+  },
+  {
+    id: "lanche",
+    texto: "Prepare a hora do lanche",
+    precisa: [["carrinho-de-cha"], ["tapete-margarida", "tapete-xadrez"]],
+  },
+  {
+    id: "cha",
+    texto: "Sirva um chá de mentirinha",
+    precisa: [["mesa-do-cha"], ["ursinho", "elefante", "ovelhinha"]],
+  },
+  {
+    id: "noite-de-lua",
+    texto: "Faça uma noite de lua no quarto",
+    precisa: [["tapete-lua"], ["casinha-de-luz", "girafa-de-luz"]],
   },
 ];
 
@@ -1948,7 +2279,8 @@ export function vendeAlgumDia(
 /** O ar do quarto se vende como o item: o da lojinha, pela mesma regra da vitrine. */
 export function situacaoDoAr(a: IdDoAr, vitrine: VitrineDoQuarto): Situacao {
   const lojinha = AR_DO_QUARTO[a].lojinha;
-  if (vitrine.posse?.has(lojinha)) return { tipo: "livre" };
+  /* Os de 17/12/2026 são presentes da Bolha: a lojinha não os tem. */
+  if (!lojinha || vitrine.posse?.has(lojinha)) return { tipo: "livre" };
   return vendaNoQuarto(lojinha, vitrine.porFase, vitrine.semana);
 }
 
@@ -2167,7 +2499,7 @@ export const presenteDaMissao = (m: Missao): ItemDoQuarto | undefined =>
  * chão, a sombra de contato embaixo; na parede, a sombra projetada atrás; o
  * tapete é o próprio chão, e o que fica sobre um móvel não projeta no chão.
  */
-export type Apoio = "chao" | "parede" | "tapete" | "movel";
+export type Apoio = "chao" | "parede" | "tapete" | "movel" | "teto";
 export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   berco: "chao",
   poltrona: "chao",
@@ -2233,7 +2565,7 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   projetor: "movel",
   "pisca-pisca": "parede",
   "fita-led": "movel",
-  pendentes: "movel",
+  pendentes: "teto",
   /* O segundo lote (15/12/2026). */
   "guarda-roupa": "chao",
   estante: "chao",
@@ -2280,6 +2612,28 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   "flores-da-janela": "parede",
   galochas: "chao",
   "cordao-de-luzes": "parede",
+  /* O quarto lote (17/12/2026). */
+  "teto-nuvem": "teto",
+  "teto-lanternas": "teto",
+  "teto-palha": "teto",
+  "teto-lustre": "teto",
+  "teto-bolhas": "teto",
+  "teto-agua-viva": "teto",
+  "teto-sino": "teto",
+  "teto-xicaras": "teto",
+  "casinha-de-luz": "chao",
+  "girafa-de-luz": "chao",
+  "velas-do-banho": "chao",
+  bau: "chao",
+  cabideiro: "chao",
+  "mesa-do-cha": "chao",
+  "armario-do-banho": "chao",
+  banquinho: "chao",
+  cristaleira: "chao",
+  "carrinho-de-cha": "chao",
+  "abajur-morango": "movel",
+  "tapete-lua": "tapete",
+  "tapete-margarida": "tapete",
 };
 
 /**
@@ -2329,7 +2683,7 @@ export function decorarAoAcaso(
  * - quem está mais à frente no chão é desenhado na frente, até ela escolher a
  *   ordem.
  * Ficam no lugar só as luzes que são do cômodo: a fita embaixo do tampo
- * (parada) e os pendentes do teto (só de lado).
+ * (parada) e o que pende do teto (só de lado; aumentando, cresce para baixo).
  */
 type Geometria = {
   /** Onde o chão encontra a parede do fundo. */
@@ -2391,7 +2745,7 @@ export function escalaNaProfundidade(comodo: Comodo, de: number, para: number): 
 export const podeMover = (item: ItemDoQuarto): boolean => item.id !== "fita-led";
 /** O que pende do teto e o projetor (a luz dele é o céu inteiro) não giram nem viram. */
 export const podeGirar = (item: ItemDoQuarto): boolean =>
-  podeMover(item) && item.id !== "pendentes" && item.id !== "projetor";
+  podeMover(item) && !ehDoTeto(item) && item.id !== "projetor";
 
 /**
  * Onde cada luz desenhada por código aparece (frações da pintura, no lugar de
@@ -2514,7 +2868,7 @@ function limparAjuste(item: ItemDoQuarto, a: Ajuste): Ajuste | null {
 export function larguraEm(item: ItemDoQuarto, base: number, escala = 1): number {
   const g = GEOMETRIA[item.comodo];
   const s =
-    APOIO[item.id] === "parede" || item.desenhado
+    APOIO[item.id] === "parede" || APOIO[item.id] === "teto" || item.desenhado
       ? 1
       : escalaNaProfundidade(
           item.comodo,
@@ -2523,6 +2877,12 @@ export function larguraEm(item: ItemDoQuarto, base: number, escala = 1): number 
         );
   return item.lugar.largura * s * escala;
 }
+
+/** O pé do que pende do teto: o alto dele não sai do teto, e ele cresce para baixo. */
+const baseDoTeto = (item: ItemDoQuarto, escala = 1): number =>
+  item.desenhado
+    ? item.lugar.base
+    : item.lugar.base + alturaDe(item, item.lugar.largura * escala) - alturaDe(item);
 
 /**
  * O lugar que cabe, mais perto de onde ela soltou (ou `null`, se o item não se
@@ -2548,9 +2908,9 @@ export function limitarLugar(
     FRENTE_LIVRE,
     APOIO[item.id] === "tapete" ? Math.max(FRENTE_DO_CHAO, frente) : frente,
   );
-  let b = item.lugar.base;
-  /* Os pendentes pendem do teto: só de lado. */
-  if (item.id !== "pendentes") {
+  let b = baseDoTeto(item, ajuste?.escala);
+  /* O que pende do teto só anda de lado. */
+  if (!ehDoTeto(item)) {
     const [, alto, , pe] = caixa(base);
     b = entre(base, ALTO_LIVRE + (base - alto), ate - (pe - base));
   }
@@ -2604,7 +2964,7 @@ export function lugarNoQuarto(
     l = { ...l, largura: l.largura * (a.escala ?? 1) };
   } else {
     if (!p && !a) return l;
-    const base = p?.base ?? l.base;
+    const base = ehDoTeto(item) ? baseDoTeto(item, a?.escala) : (p?.base ?? l.base);
     l = { ...l, x: p?.x ?? l.x, base, largura: larguraEm(item, base, a?.escala) };
   }
   if (a?.giro) l = { ...l, giro: limitarGiro((l.giro ?? 0) + a.giro) };
@@ -2720,6 +3080,8 @@ function chaveDeDesenho(
   if (host && postos.includes(host)) return chaveDeDesenho(host, postos, lugares, ajustes) + 0.0001;
   const item = ITEM_POR_ID[id];
   if (APOIO[id] === "parede") return item.lugar.camada / 100;
+  /* Pende na frente da parede e atrás do que está no chão. */
+  if (APOIO[id] === "teto") return 0.5 + item.lugar.camada / 100;
   if (APOIO[id] === "tapete") return 1 + item.lugar.camada / 100;
   return 2 + lugarNoQuarto(item, lugares, ajustes).base;
 }

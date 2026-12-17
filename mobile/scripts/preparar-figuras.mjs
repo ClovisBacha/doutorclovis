@@ -77,6 +77,7 @@ try {
           for (let k = 0; k < m.length; k++) m[k] = im.data[k * 4 + 3] >= 128 ? 1 : 0;
           /* Pingos soltos (menos de 40 px juntos) são sujeira do gerador. */
           const visto = new Uint8Array(L * A);
+          const ilhas = [];
           for (let k = 0; k < m.length; k++) {
             if (!m[k] || visto[k]) continue;
             const ilha = [k];
@@ -91,7 +92,17 @@ try {
                 }
             }
             if (ilha.length < 40) for (const p of ilha) m[p] = 0;
+            ilhas.push(ilha);
           }
+          /* A lasca do vizinho: encostada na borda da célula e pequena perto da
+             figura. Sem isto, a árvore vinha com um risco do lado. */
+          const maior = Math.max(...ilhas.map((i) => i.length));
+          for (const ilha of ilhas)
+            if (
+              ilha.length < maior * 0.05 &&
+              ilha.some((p) => p % L < 3 || p % L > L - 4 || p < L * 3 || p >= L * (A - 3))
+            )
+              for (const p of ilha) m[p] = 0;
           let [x0, y0, x1, y1] = [L, A, 0, 0];
           for (let y = 0; y < A; y++)
             for (let x = 0; x < L; x++)

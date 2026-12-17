@@ -16,9 +16,12 @@ import { ALVO_MINIMO, cor, escala, espaco, fonte } from "~/tema";
 export function AvisoMedico({
   curto = false,
   fontes = false,
+  tinta = cor.textoApagado,
 }: {
   curto?: boolean;
   fontes?: boolean;
+  /** A cor da linha curta, para quem a escreve direto sobre o céu (a aula). */
+  tinta?: string;
 }) {
   if (curto) {
     const linha = (
@@ -26,7 +29,7 @@ export function AvisoMedico({
         style={{
           ...fonte.normal,
           ...escala.nota,
-          color: cor.textoApagado,
+          color: tinta,
           textAlign: "center",
           paddingHorizontal: espaco.sm,
         }}
@@ -50,7 +53,7 @@ export function AvisoMedico({
             style={{
               ...fonte.forte,
               ...escala.nota,
-              color: cor.textoApagado,
+              color: tinta,
               textDecorationLine: "underline",
             }}
           >

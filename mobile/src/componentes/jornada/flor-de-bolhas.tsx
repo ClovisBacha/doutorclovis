@@ -27,8 +27,12 @@ import { florDoRespiro } from "~/tema";
 const ABERTA = ESCALA_RESPIRO.inspire;
 const FECHADA = ESCALA_RESPIRO.solte;
 
-/** Uma pétala: a bolha de sabão, desenhada uma vez (o movimento é da vista). */
-const Petala = memo(function Petala({
+/**
+ * A BOLHA DE SABÃO desenhada uma vez (o movimento é da vista): cada pétala da
+ * flor e, na aula, a do "Você sabia?". O `id` não se repete na mesma tela (é o
+ * nome do degradê no SVG).
+ */
+export const BolhaDeSabao = memo(function BolhaDeSabao({
   id,
   lado,
   tom,
@@ -193,7 +197,7 @@ export const FlorDeBolhas = memo(function FlorDeBolhas({
               vistas.petalas[i],
             ]}
           >
-            <Petala id={i} lado={petala} tom={p.tom} brilho={p.brilho} />
+            <BolhaDeSabao id={i} lado={petala} tom={p.tom} brilho={p.brilho} />
           </Animated.View>
         ))}
       </Animated.View>

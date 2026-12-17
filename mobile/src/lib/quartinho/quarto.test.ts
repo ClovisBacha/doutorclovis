@@ -20,6 +20,7 @@ import {
   comodoDaMissao,
   cumprirSePronta,
   decorarAoAcaso,
+  ehDoTeto,
   ehNoiteNoQuarto,
   emOrdemDeDesenho,
   ESCALA,
@@ -41,6 +42,7 @@ import {
   lerQuartinho,
   lugarNoQuarto,
   LUZ_DO_TETO,
+  luminariaDoTeto,
   luzQueChega,
   missaoDoDia,
   pecasDaMissao,
@@ -56,6 +58,7 @@ import {
   REGUA_DA_LUZ,
   situacaoDoAr,
   situacaoDoItem,
+  tirarDoTeto,
   type Ajuste,
   type IdDoItem,
   type Lugar,
@@ -65,6 +68,7 @@ import {
   vendeAlgumDia,
   voltarAoOriginal,
 } from "./quarto";
+import { lerEstadoDasCoisas, luzesAcesas } from "./coisas";
 import { linhasDaTabela, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 
 const RAIZ = join(import.meta.dir, "..", "..", "..");
@@ -1070,12 +1074,111 @@ describe("a Bolha mora na casa", () => {
     const tela = semComentarios(
       readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
-    expect(tela).toMatch(/aVista=\{!decorando && !escolhido\}/);
-    expect(tela).toMatch(/\{noChao \|\| dormindo \? null : \(\s*<FalaDaBolha/);
+    expect(tela).toMatch(
+      /aVista=\{c\.id === comodo && !decorando && !escolhido && voz\.presente\}/,
+    );
+    expect(tela).toMatch(
+      /\{noChao \|\| dormindo \|\| !fala \? null : \(\s*<SurgeESome visivel=\{voz\.presente\}>\s*<FalaDaBolha/,
+    );
     /* Dormindo, ela não fala nem sugere: quem a acorda é o toque. */
     expect(tela).toMatch(/fala=\{c\.id === comodo && !dormindo \? fala : null\}/);
-    expect(tela).toMatch(/if \(dormindo && sugestao\) return setFala\(FALA_DA_SUGESTAO\)/);
+    expect(tela).toMatch(
+      /if \(dormindo && sugestao\) return setFala\(FALA_DA_SUGESTAO, TEMPO_DO_CONVITE\)/,
+    );
     /* Os olhos fechados são arte, e nunca a Bolha acordada escurecida. */
     expect(tela).toMatch(/dormindo \? arte\.dormindo : arte\.acordada/);
+  });
+});
+
+describe("a Bolha chega, fala e sai (17/12/2026)", () => {
+  const ler = (...p: string[]) => semComentarios(readFileSync(join(RAIZ, "src", ...p), "utf8"));
+  const voz = ler("componentes", "quartinho", "voz-da-bolha.ts");
+  const tela = ler("app", "(abas)", "quartinho.tsx");
+
+  test("sai sozinha depois de falar, e só volta sozinha algumas vezes, com a casa à vista", () => {
+    expect(voz).toMatch(/if \(!presente \|\| !aVista \|\| fica\) return;/);
+    expect(voz).toMatch(/\(\) => setPresente\(false\),\s*dormindo \? TEMPO_DO_SONO/);
+    expect(voz).toMatch(
+      /if \(presente \|\| !jaFalou \|\| !aVista \|\| quieta \|\| dormindo\) return;/,
+    );
+    expect(voz).toMatch(/if \(voltas\.current >= VOLTAS_SOZINHA\) return;/);
+  });
+
+  test("cada chegada e cada toque nela pedem uma frase nova; nenhum cômodo tem fala fixa", () => {
+    expect(tela).toMatch(/voz\.nova\(ATRASO_DA_BOLHA\)/);
+    expect(tela).toMatch(/const aoTocarNela = useCallback\(\(\) => \{[\s\S]{0,320}voz\.nova\(\);/);
+    expect(tela).not.toMatch(/Bem-vinda à cozinha|De volta ao quarto/);
+    for (const jeito of ["por", "tirar", "mover"]) expect(tela).toContain(`"${jeito}"`);
+  });
+
+  test("as frases ditas ficam no aparelho, só os ids, e saem com a conta", () => {
+    expect(voz).toContain("`dc-quartinho-falas:${uid}`");
+    expect(voz).toMatch(/gravarJson\(chaveDasFalas\(uid\), r\.ditas\)/);
+    expect(voz).not.toMatch(/supabase|gravarChave/);
+  });
+
+  test("fora de cena, dá para chamá-la", () => {
+    expect(tela).toContain('accessibilityLabel="Chamar a Bolha"');
+  });
+});
+
+describe("as luminárias de teto (17/12/2026)", () => {
+  const I = (id: IdDoItem) => ITEM_POR_ID[id];
+
+  test("cada cômodo tem pelo menos três, uma de cada vez, e a primeira é de graça", () => {
+    for (const c of COMODOS) {
+      const teto = itensDoComodo(c.id).filter(ehDoTeto);
+      expect(teto.length).toBeGreaterThanOrEqual(c.id === "banho" ? 2 : 3);
+      expect(new Set(teto.map((i) => i.vaga))).toEqual(new Set([`teto-${c.id}`]));
+      expect(teto.some((i) => !i.missao && !i.lojinha)).toBe(true);
+      for (const i of teto) {
+        expect(APOIO[i.id]).toBe("teto");
+        expect(i.luz?.potencia).toBe(REGUA_DA_LUZ.lampada);
+        expect(CATEGORIAS[c.id].some((k) => k.id === "teto")).toBe(true);
+      }
+    }
+  });
+
+  test("pôr uma tira a outra; voltar às embutidas tira a que está", () => {
+    let q = alternar(quarto(["berco"]), "teto-nuvem");
+    expect(luminariaDoTeto(q.postos, "quarto")).toBe("teto-nuvem");
+    q = alternar(q, "teto-palha");
+    expect(q.postos).not.toContain("teto-nuvem");
+    expect(luminariaDoTeto(q.postos, "quarto")).toBe("teto-palha");
+    expect(luminariaDoTeto(q.postos, "cozinha")).toBeNull();
+    expect(tirarDoTeto(q, "quarto").postos).toEqual(["berco"]);
+    expect(luminariaDoTeto(undefined, "quarto")).toBeNull();
+  });
+
+  test("pende do teto: só anda de lado, cresce para baixo e não gira", () => {
+    const item = I("teto-nuvem");
+    const alto = (q: Quartinho) => {
+      const l = lugarNoQuarto(item, q.lugares, q.ajustes);
+      return caixaNaPintura({ ...item, lugar: l })[1];
+    };
+    const antes = quarto(["teto-nuvem"]);
+    const movida = moverItem(antes, "teto-nuvem", 0.3, 0.7);
+    expect(movida.lugares?.["teto-nuvem"]?.x).toBeCloseTo(0.3);
+    expect(alto(movida)).toBeCloseTo(alto(antes));
+    const maior = ajustarItem(antes, "teto-nuvem", { escala: 1.5, giro: 40 });
+    expect(maior.ajustes?.["teto-nuvem"]?.giro).toBeUndefined();
+    expect(alto(maior)).toBeCloseTo(alto(antes));
+    expect(lugarNoQuarto(item, maior.lugares, maior.ajustes).base).toBeGreaterThan(item.lugar.base);
+  });
+
+  test("com ela posta, as embutidas somem da pintura, e a luz do teto é a dela", () => {
+    expect(luzesAcesas([], "quarto")).toBe(0);
+    expect(luzesAcesas(["quarto:luz-esquerda"], "quarto")).toBe(1);
+    expect(luzesAcesas([], "quarto", "teto-nuvem")).toBe(2);
+    expect(luzesAcesas(lerEstadoDasCoisas(["apagada:teto-nuvem"]), "quarto", "teto-nuvem")).toBe(0);
+    for (const c of ["quarto", "cozinha", "banho-a-a", "banho-b-a", "banho-a-b", "banho-b-b"])
+      for (const h of ["dia", "noite"])
+        expect(existsSync(join(RAIZ, "assets", "quartinho", `teto-liso-${c}-${h}.webp`))).toBe(
+          true,
+        );
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
+    expect(tela).toMatch(/\{luminaria \? \(\s*<Image\s*source=\{tetoLisoDe/);
   });
 });

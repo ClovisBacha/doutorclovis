@@ -574,12 +574,18 @@ export function voltarParaJornada() {
 export function BarraDoTopo({
   titulo,
   progresso,
+  meio,
+  tinta = cor.texto,
   fechar = false,
   aoSair,
 }: {
   titulo?: string;
   /** 0 → 1: a barra de progresso da atividade. */
   progresso?: number;
+  /** O que vai no lugar do título e da barra (os passos da aula). */
+  meio?: ReactNode;
+  /** A cor do título, para quem o escreve sobre o céu. */
+  tinta?: string;
   /** X (sair da atividade) em vez de seta. */
   fechar?: boolean;
   aoSair?: () => void;
@@ -594,13 +600,15 @@ export function BarraDoTopo({
       }}
     >
       <BotaoDeVidro fechar={fechar} aoTocar={aoSair ?? voltarParaJornada} />
-      {progresso != null ? (
+      {meio ? (
+        <View style={{ flex: 1 }}>{meio}</View>
+      ) : progresso != null ? (
         <BarraDeProgresso fracao={Math.min(1, Math.max(0, progresso))} />
       ) : (
         <Text
           numberOfLines={1}
           accessibilityRole="header"
-          style={{ flex: 1, ...fonte.forte, ...escala.manchete, color: cor.texto }}
+          style={{ flex: 1, ...fonte.forte, ...escala.manchete, color: tinta }}
         >
           {titulo}
         </Text>

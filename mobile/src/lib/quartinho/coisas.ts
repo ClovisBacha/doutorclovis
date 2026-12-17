@@ -352,8 +352,17 @@ export function alternarCoisa(estado: EstadoDasCoisas, chave: string): EstadoDas
   return ligada(estado, chave) ? estado.filter((k) => k !== chave) : [...estado, chave];
 }
 
-/** Quantas luzes do teto estão acesas no cômodo (a noite clareia com elas). */
-export function luzesAcesas(estado: EstadoDasCoisas, comodo: Comodo): number {
+/**
+ * Quantas luzes do teto estão acesas no cômodo (a noite clareia com elas): as
+ * embutidas da pintura ou, com uma LUMINÁRIA DE TETO posta (17/12/2026), ela
+ * sozinha, que vale pelas duas.
+ */
+export function luzesAcesas(
+  estado: EstadoDasCoisas,
+  comodo: Comodo,
+  luminaria: IdDoItem | null = null,
+): number {
+  if (luminaria) return luzDaBandejaAcesa(estado, luminaria) ? 2 : 0;
   return coisasDoComodo(comodo).filter((c) => c.tipo === "luz" && ligada(estado, chaveDaCoisa(c)))
     .length;
 }
@@ -379,19 +388,67 @@ const ACESA: Partial<Record<IdDoItem, readonly [string, string]>> = {
   "lua-de-parede": ["A lua acendeu!", "A lua apagou."],
   "vaga-lumes": ["Olha os vaga-lumes!", "Vaga-lumes dormindo."],
   "cordao-de-luzes": ["Bolinhas acesas!", "Bolinhas apagadas."],
+  "casinha-de-luz": ["Tem gente na casinha!", "A casinha foi descansar."],
+  "girafa-de-luz": ["A girafa acendeu!", "A girafa apagou."],
+  "velas-do-banho": ["Clima de spa!", "Velinhas apagadas."],
+  "abajur-morango": ["Moranguinho aceso!", "Moranguinho apagado."],
+  "teto-nuvem": ["A nuvem acendeu!", "Nuvem apagada."],
+  "teto-lanternas": ["Lanternas acesas!", "Lanternas apagadas."],
+  "teto-palha": ["Que luz quentinha!", "Pendente apagado."],
+  "teto-lustre": ["Que luxo de lustre!", "Lustre apagado."],
+  "teto-bolhas": ["Minhas irmãs acenderam!", "Minhas irmãs apagaram."],
+  "teto-agua-viva": ["A água-viva brilhou!", "A água-viva foi descansar."],
+  "teto-sino": ["Cozinha iluminada!", "Pendente apagado."],
+  "teto-xicaras": ["Xícaras de luz!", "Xícaras apagadas."],
 };
-export function falaDaLuzDaBandeja(id: IdDoItem, acesa: boolean): string {
-  const f = ACESA[id];
-  return f ? f[acesa ? 0 : 1] : acesa ? "Luz acesa!" : "Luz apagada.";
+/* Depois da frase da própria luz, uma destas: tocar de novo não repete. */
+const ACESA_DE_NOVO = [
+  ["Que brilho bonito!", "Pisquei junto.", "Ficou aconchegante.", "Acendeu bonito!"],
+  [
+    "Descansou a luzinha.",
+    "Boa noite, luzinha.",
+    "Apagou. Eu continuo acesa.",
+    "Ficou só a penumbra.",
+  ],
+] as const;
+export function falaDaLuzDaBandeja(id: IdDoItem, acesa: boolean, vez = 0): string {
+  const i = acesa ? 0 : 1;
+  const dela = ACESA[id];
+  const falas = [dela ? dela[i] : acesa ? "Luz acesa!" : "Luz apagada.", ...ACESA_DE_NOVO[i]];
+  return falas[vez % falas.length]!;
 }
 
+/* Ligada e desligada (17/12/2026, o dono: "quando você clica, ele fica falando a
+   mesma frase"): várias de cada, e a tela anda por elas. */
+const AO_TOCAR = {
+  luz: [
+    ["Luz acesa!", "Fez-se a luz!", "Agora eu brilho também.", "Que claridade gostosa."],
+    ["Luz apagada.", "Escurinho bom.", "Psiu, apagou.", "Fiquei no meu brilho."],
+  ],
+  cortina: [
+    ["Cortina fechada.", "Penumbra de cinema.", "Fechei os olhos da casa."],
+    ["Cortina aberta!", "Oi, janela!", "Deixei o céu entrar."],
+  ],
+  geladeira: [
+    [
+      "Olha quanta coisa gostosa!",
+      "Brr, que fresquinho!",
+      "Tem sorvete lá em cima.",
+      "Achei os morangos.",
+    ],
+    ["Geladeira fechada.", "A luzinha lá dentro apagou?", "Fechei. Até logo, morangos."],
+  ],
+  forno: [
+    ["Hmm, cheirinho de biscoito!", "Que quentinho bom.", "Tem biscoito de coração!"],
+    ["Forno fechado.", "Mais um pouquinho e fica pronto.", "Deixa dourar."],
+  ],
+} as const;
+
 /**
- * A fala da Bolha ao tocar (o que ela vê acontecer; nada de conduta). Curta:
- * a fala fica no alto da tela, numa linha.
+ * A fala da Bolha ao tocar (o que ela vê acontecer; nada de conduta). Curta, e
+ * uma diferente a cada `vez`.
  */
-export function falaDaCoisa(c: Coisa, agora: boolean): string {
-  if (c.tipo === "luz") return agora ? "Luz acesa!" : "Luz apagada.";
-  if (c.tipo === "cortina") return agora ? "Cortina fechada." : "Cortina aberta!";
-  if (c.miolo === "geladeira") return agora ? "Olha quanta coisa gostosa!" : "Geladeira fechada.";
-  return agora ? "Hmm, cheirinho de biscoito!" : "Forno fechado.";
+export function falaDaCoisa(c: Coisa, agora: boolean, vez = 0): string {
+  const falas = AO_TOCAR[c.tipo === "porta" ? c.miolo : c.tipo][agora ? 0 : 1];
+  return falas[vez % falas.length]!;
 }

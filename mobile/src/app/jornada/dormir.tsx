@@ -8,7 +8,6 @@ import Square from "lucide-react-native/icons/square";
 import Timer from "lucide-react-native/icons/timer";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { duracaoAproximada, pausaDepoisDo, type Historia } from "@/lib/historias-para-dormir";
 import {
@@ -21,8 +20,10 @@ import {
 } from "@/lib/som-continuo";
 import { familiasDeSom, type SomKey } from "@/lib/som-receitas";
 import { ROTULO_DO_SOM_NO_APP, HISTORIAS_NO_APP } from "~/lib/jornada/sons";
+import { FIGURA_DA_HISTORIA } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
+  AreaSegura,
   BolhaComBalao,
   BotaoRedondo,
   fecharAtividade,
@@ -70,12 +71,6 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
  *
  * Bancada: /jornada/dormir?bancada=1 [&som=chuva] [&pausado=1] [&historia=casa-do-mar|trem-da-noite] [&escuro=1]
  */
-
-/* A arte das duas histórias (a do cartão no site, `arte-dos-sons.tsx`). */
-const ARTE_DA_HISTORIA: Record<string, number> = {
-  "casa-do-mar": require("../../../../src/assets/sons/historia-mar.webp"),
-  "trem-da-noite": require("../../../../src/assets/sons/historia-trem.webp"),
-};
 
 /** Muitas cópias na fila: a de dormir pode tocar a noite inteira, e a fila só soluça ao se refazer. */
 const COPIAS_DA_NOITE = 120;
@@ -288,7 +283,7 @@ function Dormir() {
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
-                <Arte fonte={ARTE_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
+                <Arte fonte={FIGURA_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...fonte.forte, ...escala.legenda, color: corNoite.texto }}>
                     {h.titulo}
@@ -725,7 +720,7 @@ function HistoriaDaNoite({
     <View style={{ flex: 1, backgroundColor: corNoite.historia }} onTouchStart={acender}>
       <StatusBar style="light" hidden={escuro} animated />
       {Platform.OS !== "web" ? <MantemAcesa marca="dc-historia" /> : null}
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+      <AreaSegura>
         <TopoDaAtividade
           escuro
           aoFechar={() => {
@@ -754,7 +749,7 @@ function HistoriaDaNoite({
             paddingHorizontal: margem.foco,
           }}
         >
-          <Arte fonte={ARTE_DA_HISTORIA[historia.chave]} emoji={historia.emoji} tamanho={96} />
+          <Arte fonte={FIGURA_DA_HISTORIA[historia.chave]} emoji={historia.emoji} tamanho={96} />
           <Text
             accessibilityRole="header"
             style={{
@@ -800,7 +795,7 @@ function HistoriaDaNoite({
             {pausado ? "Pausado" : "A tela vai escurecer sozinha"}
           </Text>
         </View>
-      </SafeAreaView>
+      </AreaSegura>
       {/* O véu que escurece: uma vista da cor do fundo, sem filhos. */}
       <Animated.View
         pointerEvents="none"

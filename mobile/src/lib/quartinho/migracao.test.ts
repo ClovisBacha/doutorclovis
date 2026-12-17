@@ -20,7 +20,9 @@ describe("a migração da lojinha para o quartinho (24/11/2026)", () => {
 
   test("o ar do quarto é o 'No ar' da lojinha, um por um", () => {
     for (const [a, v] of Object.entries(AR_DO_QUARTO))
-      expect(DESTINO[v.lojinha]).toEqual({ tipo: "no-ar", ar: a });
+      if (v.lojinha) expect(DESTINO[v.lojinha]).toEqual({ tipo: "no-ar", ar: a });
+    /* Os seis de 17/12/2026 são presentes: nenhum item da lojinha os vende. */
+    expect(Object.values(AR_DO_QUARTO).filter((v) => !v.lojinha)).toHaveLength(6);
     for (const i of ITENS_DO_CATALOGO.filter((id) => CANTINHO_BY_ID[id]!.type === "clima"))
       expect(DESTINO[i]!.tipo).toBe("no-ar");
   });

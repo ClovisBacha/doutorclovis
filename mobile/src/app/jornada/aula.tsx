@@ -1,12 +1,10 @@
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
-import BookOpen from "lucide-react-native/icons/book-open";
 import Check from "lucide-react-native/icons/check";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import Lightbulb from "lucide-react-native/icons/lightbulb";
-import ListChecks from "lucide-react-native/icons/list-checks";
-import X from "lucide-react-native/icons/x";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   AccessibilityInfo,
@@ -24,12 +22,23 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isMultiQuestion, type DailyQuiz } from "@/lib/daily-quizzes";
 import { carregarAulaDoDia } from "~/lib/jornada/aulas-do-app";
-import { Botao, Cartao, NaoConsegueLer, selecao, Sobrelinha, sucesso, T } from "~/componentes/base";
+import { CascaDaAula, PassosDaAula } from "~/componentes/aula/casca";
+import { LicaoEmCartoes } from "~/componentes/aula/licao";
+import {
+  BalaoDaPergunta,
+  CabecaDaPergunta,
+  Opcao,
+  VerdadeiroOuFalso,
+} from "~/componentes/aula/pergunta";
+import { Botao, Cartao, NaoConsegueLer, selecao, sucesso, T } from "~/componentes/base";
+import { PainelDaBolha } from "~/componentes/bolha/conversa";
+import type { Ceu } from "~/componentes/ceu-vivo";
+import { FIGURA_DO_SABIA } from "~/componentes/figuras-dos-exercicios";
 import { rota } from "~/componentes/jornada/bancada";
 import { CONTATO_EMAIL } from "~/config";
 import { abrir } from "~/lib/links";
 import { useLoja } from "~/lib/jornada/loja";
-import { BotaoDaAtividade } from "~/componentes/jornada/atividade";
+import { BotaoDaAtividade, BotaoRedondo } from "~/componentes/jornada/atividade";
 import { FundoDeLuz } from "~/componentes/luz";
 import {
   ArteDaBolha,
@@ -40,14 +49,8 @@ import {
 import { corJornada } from "~/componentes/jornada/cores";
 import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
 import { pagarAulaGuardando } from "~/componentes/jornada/economia";
-import { useBalanco, useQuique } from "~/componentes/jornada/efeitos";
-import {
-  BarraDoTopo,
-  Bolha,
-  BolhaFalando,
-  FundoDaFolha,
-  voltarParaJornada,
-} from "~/componentes/jornada/pecas";
+import { Faiscas } from "~/componentes/jornada/efeitos";
+import { BarraDoTopo, Bolha, FundoDaFolha, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { AberturaDaAula } from "~/componentes/jornada/abertura-da-aula";
 import { BolhaNaEspera } from "~/componentes/bolha/na-espera";
 import { useAtividade, useJornada } from "~/componentes/jornada/usarJornada";
@@ -55,7 +58,6 @@ import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import {
   AULA_DE_ANTES,
   AULA_JA_FEITA,
-  falaDaLicao,
   falaDoFimDaAula,
   tituloDoVeredito,
 } from "~/lib/bolha/falas-do-jogo";
@@ -75,9 +77,16 @@ import {
   verificar,
   type EstadoDaAula,
 } from "~/lib/jornada/aula";
+import {
+  assuntoDaAula,
+  cartoesDaLicao,
+  ehVerdadeiroOuFalso,
+  passosDaAula,
+  seguidas,
+} from "~/lib/jornada/licao-em-cartoes";
 import { tocarConquista } from "~/lib/audio/som-de-conquista";
 import { feito, flagsDoDia, sementesDaAula } from "~/lib/jornada/momentos";
-import { clarear, comAlfa } from "~/lib/cor";
+import { comAlfa } from "~/lib/cor";
 import {
   ALVO_MINIMO,
   canto,
@@ -119,8 +128,17 @@ import { AvisoMedico } from "~/componentes/aviso-medico";
  * título do veredito e o balão do fim. A lição, as perguntas e os porquês
  * são o conteúdo da aula e não mudam.
  *
+ * 17/12/2026 (o dono: "mais claras [...] mais interativo [...] mais imersivo,
+ * um pouco mais tecnológico"): a aula acontece no céu do app (`CascaDaAula`),
+ * com a Bolha de professora. A lição é contada cartão a cartão, o "Você sabia?"
+ * vem numa bolha que ela estoura (`componentes/aula/licao.tsx`), e cada tipo de
+ * pergunta diz o que fazer, com o verdadeiro ou falso num cartão que se arrasta
+ * (`componentes/aula/pergunta.tsx`). O texto das aulas não mudou, nem o que
+ * elas pagam.
+ *
  * Bancada: /jornada/aula?bancada=1 (com a abertura)
  *   [&etapa=licao|pergunta|verificada|fim|feita]
+ *   [&cartao=2 (-1 é o último)] [&estourada=1] [&n=1 (qual pergunta)]
  *   [&acertou=1 (o veredito certo)] [&acertos=0 (o fim com 0)] [&espera=1 (o fim somando)]
  *   [&fechou=1 (a aula fechou o dia: o troféu, as cinco estrelas e o bônus)]
  *   [&abertura=parada (a abertura fica na tela, para a foto)]
@@ -189,6 +207,9 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
   const [bancadaAplicada, setBancadaAplicada] = useState(false);
   /* "Revisar as respostas": a aula de hoje já feita, de novo, com o gabarito. */
   const [revisando, setRevisando] = useState(false);
+  /* A lição, cartão a cartão, e a bolha do "Você sabia?" no fim dela. */
+  const [cartao, setCartao] = useState(0);
+  const [estourada, setEstourada] = useState(false);
   const rolagem = useRef<ScrollView>(null);
   const [alturaDoPe, setAlturaDoPe] = useState(0);
   const [alturaDaFolha, setAlturaDaFolha] = useState(0);
@@ -248,7 +269,18 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
     setBancadaAplicada(true);
     const etapa = parametroDaBancada("etapa");
     const qs = quiz.questions;
-    if (etapa === "pergunta") setE(comecarPerguntas(INICIO_DA_AULA));
+    if (etapa === "licao") {
+      const c = Number(parametroDaBancada("cartao") ?? 0);
+      const n = D == null ? 1 : cartoesDaLicao(quiz, D).length;
+      setCartao(Number.isInteger(c) ? Math.min(n - 1, Math.max(0, c < 0 ? n + c : c)) : 0);
+      setEstourada(parametroDaBancada("estourada") === "1");
+    }
+    if (etapa === "pergunta") {
+      const n = Number(parametroDaBancada("n") ?? 0);
+      const x = comecarPerguntas(INICIO_DA_AULA);
+      const indice = Number.isInteger(n) ? Math.min(qs.length - 1, Math.max(0, n)) : 0;
+      setE({ ...x, indice, acertos: indice });
+    }
     if (etapa === "verificada" && qs.length > 1) {
       let x = verificar(
         escolher(
@@ -286,7 +318,7 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
         });
       }
     }
-  }, [quiz, bancadaAplicada]);
+  }, [quiz, bancadaAplicada, D]);
 
   /* O fim da primeira passada: marca e paga uma vez só (as erradas que
      voltam depois não contam, e sair no meio delas não perde a aula). */
@@ -350,14 +382,20 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
 
   const aoMedirPe = (h: number) => setAlturaDoPe((a) => (Math.abs(a - h) < 1 ? a : h));
   const aoMedirFolha = (h: number) => setAlturaDaFolha((a) => (Math.abs(a - h) < 1 ? a : h));
-  const topoSimples = (
-    <BarraDoTopo fechar titulo={leitura != null ? "Aula que passou" : "Aula de hoje"} />
+  const topoSimples = (ceu: Ceu) => (
+    <BarraDoTopo
+      fechar
+      tinta={ceu.tinta}
+      titulo={leitura != null ? "Aula que passou" : "Aula de hoje"}
+    />
   );
 
   if (!at.pronto) {
     return (
       <CascaDaAula refDaRolagem={rolagem} topo={topoSimples}>
-        <BolhaNaEspera pose="estudiosa" texto="Estou abrindo a aula…" />
+        {(ceu) => (
+          <BolhaNaEspera pose="estudiosa" texto="Estou abrindo a aula…" tinta={ceu.tinta} />
+        )}
       </CascaDaAula>
     );
   }
@@ -368,13 +406,15 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
       <CascaDaAula
         refDaRolagem={rolagem}
         topo={topoSimples}
-        pe={<BotaoDaAtividade rotulo="Voltar" aoTocar={voltarParaJornada} cor={corJornada.roxo} />}
+        pe={<BotaoDaAtividade rotulo="Voltar" aoTocar={voltarParaJornada} cor={cor.primaria} />}
         aoMedirPe={aoMedirPe}
       >
-        <T>
-          A aula do dia acompanha as semanas da gestação. Os outros cuidados do dia continuam
-          abertos.
-        </T>
+        <Cartao>
+          <T>
+            A aula do dia acompanha as semanas da gestação. Os outros cuidados do dia continuam
+            abertos.
+          </T>
+        </Cartao>
       </CascaDaAula>
     );
   }
@@ -389,7 +429,7 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
           qs && qs.length ? (
             <BotaoDaAtividade
               rotulo={leitura != null ? "Ver as perguntas respondidas" : "Revisar as respostas"}
-              cor={corJornada.roxo}
+              cor={cor.primaria}
               aoTocar={() => {
                 setRevisando(true);
                 setE(revisao(qs[0], 0));
@@ -399,11 +439,20 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
         }
         aoMedirPe={aoMedirPe}
       >
-        <BolhaFalando humor="estudiosa" fala={leitura != null ? AULA_DE_ANTES : AULA_JA_FEITA} />
-        {quiz && quiz !== "carregando" ? (
-          <Licao quiz={quiz} rotulo={leitura != null ? "A lição daquele dia" : undefined} />
-        ) : null}
-        {quiz && quiz !== "carregando" ? <AcheiUmErro D={D} /> : null}
+        {(ceu) => (
+          <>
+            <CabecaDaPergunta
+              contagem={assuntoDaAula(D).nome}
+              instrucao={leitura != null ? AULA_DE_ANTES : AULA_JA_FEITA}
+              ceu={ceu}
+              escolheu={false}
+              saiu={false}
+            >
+              {quiz && quiz !== "carregando" ? <Licao quiz={quiz} /> : null}
+            </CabecaDaPergunta>
+            {quiz && quiz !== "carregando" ? <FimDaLicao D={D} ceu={ceu} /> : null}
+          </>
+        )}
       </CascaDaAula>
     );
   }
@@ -411,7 +460,9 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
   if (quiz === "carregando") {
     return (
       <CascaDaAula refDaRolagem={rolagem} topo={topoSimples}>
-        <BolhaNaEspera pose="estudiosa" texto="Separando a aula de hoje…" />
+        {(ceu) => (
+          <BolhaNaEspera pose="estudiosa" texto="Separando a aula de hoje…" tinta={ceu.tinta} />
+        )}
       </CascaDaAula>
     );
   }
@@ -447,6 +498,7 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
           titulo={titulo}
           falaDaBolha={falaDoFimDaAula({ acertos: e.acertos, total, D })}
           momento="aula"
+          cor={cor.primaria}
           acertos={{ feitos: e.acertos, total }}
           arte={
             <Bolha
@@ -476,9 +528,11 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
     e.voltando == null
       ? e.indice + 1 >= total && !e.erradas.length
       : e.voltando + 1 >= e.erradas.length;
-  /* A barra anda de verdade: a lição é o primeiro passo, e cada pergunta
-     verificada é mais um. Nunca aparece vazia. */
-  const passo = licao ? 1 : e.voltando != null ? total + 1 : e.indice + 1 + (e.verificada ? 1 : 0);
+  const vf = ehVerdadeiroOuFalso(q);
+  const emSeguida = seguidas(e);
+  const cartoes = cartoesDaLicao(quiz, D);
+  const noFimDaLicao = cartao >= cartoes.length - 1;
+  const temBolha = cartoes[cartoes.length - 1]!.tipo === "sabia";
 
   /* O veredito é a Bolha reagindo (na revisão, só o gabarito). */
   const tituloDaFolha = revisando
@@ -490,10 +544,20 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
   /* O pé: UM botão, que só troca de rótulo (e acende quando pode). */
   const botao = licao
     ? {
-        rotulo: "Vamos às perguntas",
-        aoTocar: () => setE(comecarPerguntas(e)),
+        rotulo: !noFimDaLicao
+          ? cartao === 0
+            ? "Começar"
+            : "Continuar"
+          : temBolha && !estourada
+            ? "Estourar a bolha"
+            : "Vamos às perguntas",
         desabilitado: false,
         vibrar: true,
+        aoTocar: () => {
+          if (!noFimDaLicao) setCartao(cartao + 1);
+          else if (temBolha && !estourada) setEstourada(true);
+          else setE(comecarPerguntas(e));
+        },
       }
     : !e.verificada
       ? {
@@ -533,15 +597,51 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
   return (
     <CascaDaAula
       refDaRolagem={rolagem}
-      topo={<BarraDoTopo fechar progresso={passo / (total + 1)} />}
+      solta={licao}
+      topo={(ceu) => (
+        <BarraDoTopo
+          fechar
+          meio={
+            <PassosDaAula
+              ceu={ceu}
+              passos={
+                licao
+                  ? cartoes.map((_, i) => (i <= cartao ? "agora" : "falta"))
+                  : revisando
+                    ? quiz.questions.map((_, i) => (i <= e.indice ? "certo" : "falta"))
+                    : passosDaAula(e, total)
+              }
+              rotulo={
+                licao
+                  ? `Lição, parte ${cartao + 1} de ${cartoes.length}`
+                  : e.voltando == null
+                    ? `Pergunta ${e.indice + 1} de ${total}`
+                    : `Mais uma vez, ${e.voltando + 1} de ${e.erradas.length}`
+              }
+            />
+          }
+        />
+      )}
       aoMedirPe={aoMedirPe}
-      pe={<BotaoDaAtividade cor={corJornada.roxo} {...botao} />}
+      pe={
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
+          {licao && cartao > 0 ? (
+            <BotaoRedondo rotulo="Voltar um cartão" aoTocar={() => setCartao(cartao - 1)}>
+              <ChevronLeft size={24} color={cor.texto} strokeWidth={2.4} />
+            </BotaoRedondo>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <BotaoDaAtividade cor={cor.primaria} {...botao} />
+          </View>
+        </View>
+      }
       camada={
         licao ? null : (
           <FolhaDoVeredito
             visivel={e.verificada}
             acertou={!!e.acertou}
             titulo={tituloDaFolha}
+            sequencia={!revisando && e.acertou && emSeguida > 1 ? emSeguida : null}
             porque={q.why}
             explicacaoAberta={revisando}
             alturaDoPe={alturaDoPe}
@@ -551,140 +651,80 @@ function AulaDoDia({ cortina, lerD }: { cortina: boolean; lerD: number | null })
         )
       }
     >
-      {licao ? (
-        /* Quando a cortina da abertura se desfaz, a lição entra subindo (e não
-           aparece parada por baixo dela). */
-        <Entrada key={cortina ? "atras" : "licao"} deslocamento={16} estilo={{ gap: espaco.md }}>
-          <BolhaFalando humor="estudiosa" fala={falaDaLicao({ D, total, semana: at.semana })} />
-          <Licao quiz={quiz} />
-          <AvisoMedico curto fontes />
-          <AcheiUmErro D={D} />
-        </Entrada>
-      ) : (
-        <Entrada
-          key={`p${e.indice}-${e.voltando ?? ""}`}
-          deslocamento={14}
-          estilo={{ gap: espaco.md }}
-        >
-          <Sobrelinha tinta={corJornada.roxo}>
-            {e.voltando == null
-              ? `Pergunta ${e.indice + 1} de ${total}`
-              : `Mais uma vez · ${e.voltando + 1} de ${e.erradas.length}`}
-          </Sobrelinha>
-          <View style={{ gap: espaco.sm }}>
-            <Text
-              accessibilityRole="header"
-              style={{ ...fonte.display, ...escala.titulo2, letterSpacing: -0.2, color: cor.texto }}
+      {(ceu) =>
+        licao ? (
+          /* Quando a cortina da abertura se desfaz, a lição entra subindo (e não
+             aparece parada por baixo dela). */
+          <Entrada key={cortina ? "atras" : "licao"} deslocamento={16} estilo={{ flex: 1 }}>
+            <LicaoEmCartoes
+              cartoes={cartoes}
+              D={D}
+              semana={at.semana}
+              total={total}
+              indice={cartao}
+              aoMudar={setCartao}
+              estourada={estourada}
+              aoEstourar={() => setEstourada(true)}
+              ceu={ceu}
+              rodape={<FimDaLicao D={D} ceu={ceu} />}
+            />
+          </Entrada>
+        ) : (
+          <View key={`p${e.indice}-${e.voltando ?? ""}`} style={{ gap: espaco.md }}>
+            <CabecaDaPergunta
+              contagem={
+                e.voltando == null
+                  ? `Pergunta ${e.indice + 1} de ${total}`
+                  : `Mais uma vez · ${e.voltando + 1} de ${e.erradas.length}`
+              }
+              instrucao={
+                multi
+                  ? e.escolha.length && !e.verificada
+                    ? `Marque todas as certas · ${e.escolha.length} ${e.escolha.length === 1 ? "marcada" : "marcadas"}`
+                    : "Marque todas as certas"
+                  : vf
+                    ? "Verdadeiro ou falso?"
+                    : "Escolha uma"
+              }
+              ceu={ceu}
+              escolheu={e.escolha.length > 0}
+              saiu={e.verificada}
             >
-              {q.q}
-            </Text>
-            {multi ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <ListChecks size={16} color={cor.textoApagado} strokeWidth={2.2} />
-                <Text style={{ ...fonte.media, ...escala.legenda, color: cor.textoApagado }}>
-                  Marque todas as certas
-                </Text>
+              <Entrada deslocamento={14}>
+                {vf ? (
+                  <VerdadeiroOuFalso e={e} q={q} aoEscolher={(i) => setE(escolher(e, q, i))} />
+                ) : (
+                  <BalaoDaPergunta texto={q.q} />
+                )}
+              </Entrada>
+            </CabecaDaPergunta>
+            {vf ? null : (
+              <View style={{ gap: espaco.sm }}>
+                {q.o.map((texto, i) => (
+                  <Opcao
+                    key={i}
+                    letra={String.fromCharCode(65 + i)}
+                    texto={texto}
+                    multi={multi}
+                    estado={estadoDaOpcao(e, q, i)}
+                    travada={e.verificada}
+                    atraso={120 + i * 60}
+                    aoTocar={() => setE(escolher(e, q, i))}
+                  />
+                ))}
               </View>
-            ) : null}
+            )}
+            {/* Com a folha do veredito em cima, o fim das opções ainda sobe
+                acima dela (e da Bolha que espia pela borda). */}
+            <View style={{ height: e.verificada ? alturaDaFolha + espaco.sm : 0 }} />
           </View>
-          <View style={{ gap: espaco.sm, marginTop: espaco.xs }}>
-            {q.o.map((texto, i) => (
-              <Opcao
-                key={i}
-                letra={String.fromCharCode(65 + i)}
-                texto={texto}
-                multi={multi}
-                estado={estadoDaOpcao(e, q, i)}
-                travada={e.verificada}
-                aoTocar={() => setE(escolher(e, q, i))}
-              />
-            ))}
-          </View>
-          {/* Com a folha do veredito em cima, o fim das opções ainda sobe
-              acima dela. */}
-          <View
-            style={{
-              height: e.verificada
-                ? Math.max(0, alturaDaFolha - (espaco.xl + ESMAECER) + espaco.md)
-                : 0,
-            }}
-          />
-        </Entrada>
-      )}
+        )
+      }
     </CascaDaAula>
   );
 }
 
-/* ── As cascas ─────────────────────────────────────────────────────────── */
-
-/** O texto que some por baixo do pé, em vez de ser cortado nele. */
-const ESMAECER = 28;
-
-/**
- * A CASCA DA AULA: o topo fixo, o miolo que rola e o pé fixo. A luz do fundo
- * vai até o pé; o texto some por baixo dele num esmaecido de 28 pt. A
- * `camada` (a folha do veredito) fica entre o miolo e o pé: sobe por trás do
- * botão, que nunca sai do lugar.
- */
-function CascaDaAula({
-  topo,
-  children,
-  pe,
-  camada,
-  refDaRolagem,
-  aoMedirPe,
-}: {
-  topo: ReactNode;
-  children: ReactNode;
-  pe?: ReactNode;
-  camada?: ReactNode;
-  refDaRolagem?: RefObject<ScrollView | null>;
-  aoMedirPe?: (altura: number) => void;
-}) {
-  const area = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, backgroundColor: luz.base, overflow: "hidden" }}>
-      <View style={{ flex: 1 }}>
-        <FundoDeLuz />
-        <View style={{ paddingTop: area.top + espaco.sm, paddingHorizontal: espaco.lg }}>
-          {topo}
-        </View>
-        <ScrollView
-          ref={refDaRolagem}
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            padding: espaco.lg,
-            gap: espaco.md,
-            paddingBottom: pe ? espaco.xl + ESMAECER : area.bottom + espaco.xl,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-        {pe ? (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[comAlfa(luz.base, 0), luz.base]}
-            style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: ESMAECER }}
-          />
-        ) : null}
-      </View>
-      {camada}
-      {pe ? (
-        <View
-          onLayout={(ev) => aoMedirPe?.(ev.nativeEvent.layout.height)}
-          style={{
-            paddingHorizontal: espaco.lg,
-            paddingTop: espaco.xs,
-            paddingBottom: area.bottom + espaco.md,
-          }}
-        >
-          {pe}
-        </View>
-      ) : null}
-    </View>
-  );
-}
+/* ── A festa ───────────────────────────────────────────────────────────── */
 
 /**
  * A CASCA DA FESTA: a luz até as bordas e uma rolagem que só rola quando o
@@ -731,6 +771,7 @@ function FolhaDoVeredito({
   visivel,
   acertou,
   titulo,
+  sequencia,
   porque,
   explicacaoAberta,
   alturaDoPe,
@@ -740,6 +781,8 @@ function FolhaDoVeredito({
   visivel: boolean;
   acertou: boolean;
   titulo: string;
+  /** Quantas certas seguidas, de duas em diante; `null` não diz nada. */
+  sequencia: number | null;
   porque: string;
   /** A explicação já aberta (a revisão). */
   explicacaoAberta: boolean;
@@ -754,8 +797,13 @@ function FolhaDoVeredito({
   const v = useRef(new Animated.Value(0)).current;
   /* O que a folha mostra fica preso ao último veredito: ao descer, ela não
      troca para o porquê da pergunta seguinte. */
-  const ultimo = useRef<{ acertou: boolean; titulo: string; porque: string } | null>(null);
-  if (visivel) ultimo.current = { acertou, titulo, porque };
+  const ultimo = useRef<{
+    acertou: boolean;
+    titulo: string;
+    sequencia: number | null;
+    porque: string;
+  } | null>(null);
+  if (visivel) ultimo.current = { acertou, titulo, sequencia, porque };
   useEffect(() => {
     if (visivel) {
       /* Cada veredito novo chega fechado (ou aberto, na revisão). */
@@ -791,39 +839,76 @@ function FolhaDoVeredito({
         bottom: 0,
         paddingTop: TOPO_DA_FOLHA,
         paddingHorizontal: espaco.lg,
-        paddingBottom: alturaDoPe + espaco.xs,
+        paddingBottom: alturaDoPe + espaco.md,
         borderTopLeftRadius: CANTO_DA_FOLHA,
         borderTopRightRadius: CANTO_DA_FOLHA,
         ...curva,
-        overflow: "hidden",
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderColor: folha.borda,
         ...sombraFlutuante,
+        /* Recolhida, some de vez (a sombra dela aparecia no pé, à noite). */
+        opacity: v.interpolate({
+          inputRange: [0, 0.02],
+          outputRange: [0, 1],
+          extrapolate: "clamp",
+        }),
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [fora, 0] }) }],
       }}
     >
-      <FundoDaFolha />
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderTopLeftRadius: CANTO_DA_FOLHA,
+            borderTopRightRadius: CANTO_DA_FOLHA,
+            ...curva,
+            overflow: "hidden",
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: folha.borda,
+          },
+        ]}
+      >
+        <FundoDaFolha />
+      </View>
+      {/* A Bolha espia pela borda da folha: festeja o acerto e, no erro, só
+          fica por perto. */}
+      {c ? (
+        <View pointerEvents="none" style={{ position: "absolute", right: espaco.lg, top: -50 }}>
+          <Faiscas
+            disparo={visivel && c.acertou ? c.titulo + porque : null}
+            cor={folha.sementinha}
+            raio={66}
+            pecas={12}
+          />
+          <ArteDaBolha humor={c.acertou ? "comemorando" : "feliz"} tamanho={96} />
+        </View>
+      ) : null}
       {c ? (
         <View
           /* O quanto a folha cobre do miolo: o texto dela, acima do pé. */
-          onLayout={(ev) => aoMedir(TOPO_DA_FOLHA + ev.nativeEvent.layout.height + espaco.xs)}
+          onLayout={(ev) => aoMedir(TOPO_DA_FOLHA + ev.nativeEvent.layout.height + espaco.md)}
           style={{ gap: espaco.md }}
         >
           <View
             ref={refDoTexto}
             accessible
             accessibilityRole="header"
-            accessibilityLabel={c.titulo}
+            accessibilityLabel={
+              c.sequencia ? `${c.titulo} ${c.sequencia} certas seguidas.` : c.titulo
+            }
             accessibilityLiveRegion="polite"
-            style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}
+            style={{ paddingRight: 104, gap: 2 }}
           >
-            <ArteDaBolha humor={c.acertou ? "comemorando" : "feliz"} tamanho={56} />
-            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {c.acertou ? <Check size={24} color={tinta} strokeWidth={3} /> : null}
               <Text style={{ flex: 1, ...fonte.forte, ...escala.titulo2, color: tinta }}>
                 {c.titulo}
               </Text>
             </View>
+            {c.sequencia ? (
+              <Text style={{ ...fonte.titulo, ...escala.corpo, color: folha.texto }}>
+                {c.sequencia} certas seguidas
+              </Text>
+            ) : null}
           </View>
           {explicando ? (
             <Entrada deslocamento={6}>
@@ -897,60 +982,63 @@ const TOPO_DA_FOLHA = espaco.lg + 2;
 
 /* ── A lição ───────────────────────────────────────────────────────────── */
 
-function Licao({ quiz, rotulo = "A lição de hoje" }: { quiz: DailyQuiz; rotulo?: string }) {
+/** A lição inteira, de uma vez: para reler a de hoje ou a de um dia que passou. */
+function Licao({ quiz }: { quiz: DailyQuiz }) {
   const { titulo, corpo } = dividirLicao(quiz.teach);
+  const texto = { ...fonte.normal, ...escala.corpo, lineHeight: 26, color: folha.texto };
   return (
-    <>
-      <Cartao>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <BookOpen size={15} color={corJornada.roxo} strokeWidth={2.4} />
-          <Sobrelinha tinta={corJornada.roxo}>{rotulo}</Sobrelinha>
-        </View>
-        {/* A lição se lê como um artigo: o título na serifada e o corpo com ar. */}
+    <View style={{ gap: espaco.md }}>
+      <PainelDaBolha estilo={{ paddingHorizontal: 20, paddingVertical: 20 }}>
         {titulo ? (
           <Text
             accessibilityRole="header"
-            style={{ ...fonte.display, ...escala.titulo2, letterSpacing: -0.2, color: cor.texto }}
+            style={{
+              ...fonte.display,
+              ...escala.titulo2,
+              letterSpacing: -0.2,
+              color: folha.texto,
+            }}
           >
             {titulo}
           </Text>
         ) : null}
-        <Text style={{ ...fonte.normal, ...escala.corpo, lineHeight: 26, color: cor.textoCorpo }}>
-          {corpo}
-        </Text>
-      </Cartao>
+        <Text style={texto}>{corpo}</Text>
+      </PainelDaBolha>
       {quiz.funFact ? (
-        /* A curiosidade é material neutro, com o selo da lâmpada no roxo da
-           aula: o âmbar fica só para o "quase" do veredito. */
-        <Cartao>
+        <PainelDaBolha estilo={{ paddingHorizontal: 20, paddingVertical: 18 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
-            <View
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: corJornada.roxoFundo,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+            <Image
+              source={FIGURA_DO_SABIA}
+              style={{ width: 40, height: 40 }}
+              contentFit="contain"
+              accessible={false}
+            />
+            <Text
+              accessibilityRole="header"
+              style={{ flex: 1, ...fonte.forte, ...escala.manchete, color: folha.texto }}
             >
-              <Lightbulb size={16} color={corJornada.roxo} strokeWidth={2.4} />
-            </View>
-            <T tipo="rotulo">Você sabia?</T>
+              Você sabia?
+            </Text>
           </View>
-          <Text
-            style={{ ...fonte.normal, ...escala.chamada, lineHeight: 23, color: cor.textoCorpo }}
-          >
-            {quiz.funFact}
-          </Text>
-        </Cartao>
+          <Text style={texto}>{quiz.funFact}</Text>
+        </PainelDaBolha>
       ) : null}
-    </>
+    </View>
+  );
+}
+
+/** O que fecha a lição: o aviso, as fontes e o "achei um erro", na tinta do céu. */
+function FimDaLicao({ D, ceu }: { D: number; ceu: Ceu }) {
+  return (
+    <View>
+      <AvisoMedico curto fontes tinta={ceu.tinta} />
+      <AcheiUmErro D={D} tinta={ceu.tinta} />
+    </View>
   );
 }
 
 /** O link discreto para avisar de um erro na aula. */
-function AcheiUmErro({ D }: { D: number }) {
+function AcheiUmErro({ D, tinta }: { D: number; tinta: string }) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -962,9 +1050,7 @@ function AcheiUmErro({ D }: { D: number }) {
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}>
-        Achei um erro nesta aula
-      </Text>
+      <Text style={{ ...fonte.media, ...escala.nota, color: tinta }}>Achei um erro nesta aula</Text>
     </Pressable>
   );
 }
@@ -988,155 +1074,5 @@ function GestoDepois({ D }: { D: number }) {
       tipo="secundario"
       aoTocar={() => router.replace(rota(GESTOS[gesto].rota) as never)}
     />
-  );
-}
-
-/* ── A opção ───────────────────────────────────────────────────────────── */
-
-type EstadoDaOpcao = ReturnType<typeof estadoDaOpcao>;
-
-/** O aro da errada: o "quase" um tom mais claro (o X fica na cor cheia). */
-const ARO_DO_QUASE = clarear(cor.quase, 0.2);
-
-const VISUAL: Record<EstadoDaOpcao, { borda: string; fundo: string; selo: string; marca: string }> =
-  {
-    neutra: { borda: cor.branco, fundo: luz.cartao, selo: cor.apagado, marca: cor.textoApagado },
-    escolhida: {
-      borda: corJornada.roxo,
-      fundo: corJornada.roxoFundo,
-      selo: corJornada.roxo,
-      marca: cor.branco,
-    },
-    certa: {
-      borda: cor.sementinha,
-      fundo: cor.acertoFundo,
-      selo: cor.sementinha,
-      marca: cor.branco,
-    },
-    /* A certa que ela não marcou: o aro cheio e o check, sem tracejado. */
-    faltou: {
-      borda: cor.sementinha,
-      fundo: luz.cartao,
-      selo: cor.acertoFundo,
-      marca: cor.sementinha,
-    },
-    errada: { borda: ARO_DO_QUASE, fundo: cor.quaseFundo, selo: cor.branco, marca: cor.quase },
-  };
-
-function Opcao({
-  letra,
-  texto,
-  multi,
-  estado,
-  travada,
-  aoTocar,
-}: {
-  letra: string;
-  texto: string;
-  multi: boolean;
-  estado: EstadoDaOpcao;
-  travada: boolean;
-  aoTocar: () => void;
-}) {
-  const visual = VISUAL[estado];
-  const mola = useMolaDeToque(0.975);
-  /* A opção reage ao veredito: a certa quica, a errada balança de leve — sem
-     vermelho gritando, só o "não" do corpo. */
-  const { estilo: estiloQuique, quicar } = useQuique();
-  const { estilo: estiloBalanco, balancar } = useBalanco();
-  const antes = useRef(estado);
-  useEffect(() => {
-    if (antes.current === estado) return;
-    antes.current = estado;
-    if (estado === "certa") quicar();
-    else if (estado === "errada") balancar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estado]);
-  const marcada = estado === "escolhida" || estado === "certa" || estado === "errada";
-  return (
-    <Animated.View style={[estiloQuique, estiloBalanco]}>
-      <Pressable
-        accessibilityRole={multi ? "checkbox" : "radio"}
-        accessibilityState={{ checked: marcada, disabled: travada }}
-        accessibilityLabel={`${texto}${estado === "certa" || estado === "faltou" ? ", resposta certa" : estado === "errada" ? ", resposta errada" : ""}`}
-        disabled={travada}
-        onPressIn={mola.aoPressionar}
-        onPressOut={mola.aoSoltar}
-        onPress={() => {
-          selecao();
-          aoTocar();
-        }}
-      >
-        {/* A opção é um cartão do app: material branco com o canto do iPhone e
-            a sombra em camadas. O aro tem SEMPRE 2 pt (branco na neutra):
-            escolher troca só a cor, nunca a medida — as de baixo não pulam. */}
-        <Animated.View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: espaco.md,
-            minHeight: ALVO_MINIMO + 18,
-            paddingVertical: espaco.md,
-            paddingHorizontal: 14,
-            borderRadius: canto.dentro,
-            ...curva,
-            borderWidth: 2,
-            borderColor: visual.borda,
-            backgroundColor: visual.fundo,
-            ...sombra,
-            transform: [{ scale: mola.escala }],
-          }}
-        >
-          <Selo multi={multi} estado={estado} letra={letra} visual={visual} />
-          <Text style={{ flex: 1, ...fonte.media, ...escala.corpo, color: cor.texto }}>
-            {texto}
-          </Text>
-        </Animated.View>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/**
- * O selo da opção. Escolha única: um círculo com a letra (o rádio). "Marque
- * todas": um quadrado de canto 9, vazio até ser marcado, e aí com o check
- * branco (a caixinha de marcar) — a forma já diz que dá para marcar várias.
- */
-function Selo({
-  multi,
-  estado,
-  letra,
-  visual,
-}: {
-  multi: boolean;
-  estado: EstadoDaOpcao;
-  letra: string;
-  visual: (typeof VISUAL)[EstadoDaOpcao];
-}) {
-  const caixaVazia = multi && estado === "neutra";
-  const marca =
-    estado === "certa" || estado === "faltou" || (multi && estado === "escolhida") ? (
-      <Check size={18} color={visual.marca} strokeWidth={3} />
-    ) : estado === "errada" ? (
-      <X size={18} color={visual.marca} strokeWidth={3} />
-    ) : multi ? null : (
-      <Text style={{ ...fonte.titulo, ...escala.legenda, color: visual.marca }}>{letra}</Text>
-    );
-  return (
-    <View
-      style={{
-        width: 34,
-        height: 34,
-        borderRadius: multi ? 9 : 17,
-        ...curva,
-        borderWidth: 2,
-        borderColor: caixaVazia ? cor.chevron : estado === "errada" ? ARO_DO_QUASE : visual.selo,
-        backgroundColor: caixaVazia ? cor.cartao : visual.selo,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {marca}
-    </View>
   );
 }

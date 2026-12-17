@@ -167,7 +167,8 @@ describe("a Bolha nas telas do jogo (catraca do fonte)", () => {
 
   test("a aula: a abertura, a lição, o veredito e o fim são falas da Bolha", () => {
     const aula = fonte("app", "jornada", "aula.tsx");
-    expect(aula).toMatch(/falaDaLicao\(/);
+    /* 17/12/2026: a lição é contada cartão a cartão, e a capa traz o recado dela. */
+    expect(fonte("componentes", "aula", "licao.tsx")).toMatch(/falaDaLicao\(/);
     expect(aula).toMatch(/tituloDoVeredito\(/);
     /* O porquê mora atrás de um botão, como no Duolingo (23/11/2026). */
     expect(aula).toContain('"Explicar o erro"');

@@ -17,6 +17,7 @@ import {
 } from "react";
 import { Animated, Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { BOLHA, BOLHA_DO_CEU, CARINHA } from "~/componentes/artes";
 import { figuraDoDesafio } from "~/componentes/figuras";
 import { Botao, TituloDaSecao, Tocavel, toque, useFimDaRolagem } from "~/componentes/base";
@@ -387,7 +388,7 @@ export function TelaDoQuartoTrimestre({
                 <Destaque
                   arte={
                     <Image
-                      source={require("../../../../src/assets/grades/timeline.webp")}
+                      source={FIGURA_DO_EXERCICIO.linhaDoTempo}
                       style={{ width: 104, height: 104 }}
                       contentFit="contain"
                     />
@@ -1025,7 +1026,7 @@ function LinhaDaTarefa({
       ficha={cor.chutesFundo}
       arte={
         <Image
-          source={require("../../../../src/assets/grades/timeline.webp")}
+          source={FIGURA_DO_EXERCICIO.linhaDoTempo}
           style={{ width: 36, height: 36 }}
           contentFit="contain"
         />
@@ -1249,7 +1250,7 @@ function Guardado({
           ficha={cor.rosaMarca}
           arte={
             <Image
-              source={require("../../../../src/assets/bebe/album.webp")}
+              source={FIGURA_DO_EXERCICIO.album}
               style={{ width: 36, height: 36 }}
               contentFit="contain"
             />

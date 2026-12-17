@@ -26,7 +26,21 @@
 import { CANTINHO_ITEMS } from "@/lib/cantinho";
 import type { Apoio, Categoria, IdDoItem, REGUA_DA_LUZ } from "./quarto";
 
-export type IdDoAr = "petalas" | "bolhas" | "peninhas" | "folhas" | "neve" | "poeira";
+export type IdDoAr =
+  | "petalas"
+  | "bolhas"
+  | "peninhas"
+  | "folhas"
+  | "neve"
+  | "poeira"
+  /* Os seis de 17/12/2026 (o dono: "no ar, tem 3, eu acho que a gente poderia
+     acrescentar mais"): presentes da Bolha, sem item na lojinha. */
+  | "coracoes"
+  | "borboletas"
+  | "vaga-lumes"
+  | "notas"
+  | "dente-de-leao"
+  | "confete";
 
 export type Proposta = {
   /** O nome dele no quarto (o da lojinha pode mudar: "Cogumelinho" vira abajur). */
@@ -203,8 +217,14 @@ export const DESTINO: Readonly<Record<string, Destino>> = {
 /** Os itens do catálogo, com o destino de cada um (a catraca usa). */
 export const ITENS_DO_CATALOGO = CANTINHO_ITEMS.map((i) => i.id);
 
-/** O ar do quarto que vem de um item da lojinha. */
-export const AR_DO_QUARTO: Readonly<Record<IdDoAr, { lojinha: string; nome: string }>> = {
+/** O ar do quarto: o que vem de um item da lojinha (`lojinha`) e os presentes. */
+export const AR_DO_QUARTO: Readonly<Record<IdDoAr, { lojinha?: string; nome: string }>> = {
+  coracoes: { nome: "Corações" },
+  borboletas: { nome: "Borboletas" },
+  "vaga-lumes": { nome: "Vaga-lumes" },
+  notas: { nome: "Notas de música" },
+  "dente-de-leao": { nome: "Dente-de-leão" },
+  confete: { nome: "Confete" },
   petalas: { lojinha: "clima-petalas", nome: "Pétalas" },
   bolhas: { lojinha: "clima-bolhas", nome: "Bolhinhas" },
   peninhas: { lojinha: "clima-peninhas", nome: "Peninhas" },

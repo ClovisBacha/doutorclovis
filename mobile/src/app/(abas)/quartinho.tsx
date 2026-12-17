@@ -51,7 +51,6 @@ import { useJornada } from "~/componentes/jornada/usarJornada";
 import {
   ArteDaBolha,
   lacoQueDescansa,
-  rajada,
   useMovimentoReduzido,
   type HumorDaArte,
 } from "~/componentes/movimento";
@@ -65,7 +64,9 @@ import { BotaoDoPerfil } from "~/componentes/botao-do-perfil";
 import { corCaminho } from "~/componentes/caminho/cores";
 import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { CartaoDoQuartinho, LARGURA_DO_CARTAO } from "~/componentes/quartinho/cartao-do-quartinho";
+import { ArDoQuarto, ARTE_DO_AR, BOLHINHAS } from "~/componentes/quartinho/ar";
 import { MaozinhaQueArrasta } from "~/componentes/quartinho/dica-de-arrastar";
+import { useVozDaBolha } from "~/componentes/quartinho/voz-da-bolha";
 import { LuzesDasCoisas, PortasECortinas, ToquesDasCoisas } from "~/componentes/quartinho/coisas";
 import {
   FundoDaArrumacao,
@@ -84,7 +85,7 @@ import { LuzDesenhada } from "~/componentes/quartinho/luzes";
 import { TEM_VIDRO_DO_SISTEMA, Vidro } from "~/componentes/vidro";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { clarear } from "~/lib/cor";
-import { ymdLocal } from "~/lib/gestacao";
+import { primeiroNome, ymdLocal } from "~/lib/gestacao";
 import { tituloDoQuartinho } from "~/lib/jornada/cartoes";
 import { gravarChave } from "~/lib/jornada/loja";
 import { semanaDaLoja, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
@@ -113,8 +114,11 @@ import {
   foiMexido,
   gestoNoItem,
   itemNoPonto,
+  ehDoTeto,
   ladoDaBolha,
   type LadoDaBolha,
+  luminariaDoTeto,
+  tirarDoTeto,
   limitarEscala,
   lugarNoQuarto,
   mudarOrdem,
@@ -158,6 +162,7 @@ import {
   type VitrineDoQuarto,
 } from "~/lib/quartinho/quarto";
 import { AR_DO_QUARTO, type IdDoAr } from "~/lib/quartinho/migracao";
+import { TEMPO_DO_CONVITE, type MomentoDaCasa } from "~/lib/quartinho/falas-da-casa";
 import { deslocamentoDasPaginas, menorVolta, paginaDepoisDoGesto } from "~/lib/quartinho/gesto";
 import {
   alternarCoisa,
@@ -240,10 +245,24 @@ import { comAlfa } from "~/lib/cor";
  *          [&comodo=banho&acabamentos=chao,parede,janela (os que estão no "b")]
  *          [&decorar=1 (a bandeja aberta; `&aba=` também a abre)]
  *          [&cartao=1 (o cartão de compartilhar aberto)]
+ *          [&fica=1 (a Bolha não sai depois de falar, para a foto)]
  */
 
 /** A arte ACESA de quem acende (`item.acende`): a mesma imagem editada, alinhada. */
 const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
+  /* O quarto lote (17/12/2026). */
+  "casinha-de-luz": require("../../../assets/quartinho/casinha-de-luz-aceso.webp"),
+  "girafa-de-luz": require("../../../assets/quartinho/girafa-de-luz-aceso.webp"),
+  "velas-do-banho": require("../../../assets/quartinho/velas-do-banho-aceso.webp"),
+  "abajur-morango": require("../../../assets/quartinho/abajur-morango-aceso.webp"),
+  "teto-nuvem": require("../../../assets/quartinho/teto-nuvem-aceso.webp"),
+  "teto-lanternas": require("../../../assets/quartinho/teto-lanternas-aceso.webp"),
+  "teto-palha": require("../../../assets/quartinho/teto-palha-aceso.webp"),
+  "teto-lustre": require("../../../assets/quartinho/teto-lustre-aceso.webp"),
+  "teto-bolhas": require("../../../assets/quartinho/teto-bolhas-aceso.webp"),
+  "teto-agua-viva": require("../../../assets/quartinho/teto-agua-viva-aceso.webp"),
+  "teto-sino": require("../../../assets/quartinho/teto-sino-aceso.webp"),
+  "teto-xicaras": require("../../../assets/quartinho/teto-xicaras-aceso.webp"),
   arandela: require("../../../assets/quartinho/arandela-aceso.webp"),
   "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo-aceso.webp"),
   lampiao: require("../../../assets/quartinho/lampiao-aceso.webp"),
@@ -255,6 +274,28 @@ const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
 };
 
 const ARTE: Record<IdDoItem, number> = {
+  /* O quarto lote (17/12/2026): as luminárias de teto, mais luzes, móveis e tapetes. */
+  "teto-nuvem": require("../../../assets/quartinho/teto-nuvem.webp"),
+  "teto-lanternas": require("../../../assets/quartinho/teto-lanternas.webp"),
+  "teto-palha": require("../../../assets/quartinho/teto-palha.webp"),
+  "teto-lustre": require("../../../assets/quartinho/teto-lustre.webp"),
+  "teto-bolhas": require("../../../assets/quartinho/teto-bolhas.webp"),
+  "teto-agua-viva": require("../../../assets/quartinho/teto-agua-viva.webp"),
+  "teto-sino": require("../../../assets/quartinho/teto-sino.webp"),
+  "teto-xicaras": require("../../../assets/quartinho/teto-xicaras.webp"),
+  "casinha-de-luz": require("../../../assets/quartinho/casinha-de-luz.webp"),
+  "girafa-de-luz": require("../../../assets/quartinho/girafa-de-luz.webp"),
+  "velas-do-banho": require("../../../assets/quartinho/velas-do-banho.webp"),
+  "abajur-morango": require("../../../assets/quartinho/abajur-morango.webp"),
+  bau: require("../../../assets/quartinho/bau.webp"),
+  cabideiro: require("../../../assets/quartinho/cabideiro.webp"),
+  "mesa-do-cha": require("../../../assets/quartinho/mesa-do-cha.webp"),
+  "tapete-lua": require("../../../assets/quartinho/tapete-lua.webp"),
+  "armario-do-banho": require("../../../assets/quartinho/armario-do-banho.webp"),
+  banquinho: require("../../../assets/quartinho/banquinho.webp"),
+  cristaleira: require("../../../assets/quartinho/cristaleira.webp"),
+  "carrinho-de-cha": require("../../../assets/quartinho/carrinho-de-cha.webp"),
+  "tapete-margarida": require("../../../assets/quartinho/tapete-margarida.webp"),
   /* O terceiro lote (15/12/2026). */
   "cesta-de-trico": require("../../../assets/quartinho/cesta-de-trico.webp"),
   matrioskas: require("../../../assets/quartinho/matrioskas.webp"),
@@ -369,18 +410,6 @@ const ARTE: Record<IdDoItem, number> = {
   bule: require("../../../assets/quartinho/bule.webp"),
   "planta-grande": require("../../../assets/quartinho/planta-grande.webp"),
 };
-/**
- * O AR DO QUARTO (24/11/2026, da lojinha da trilha, "No ar"): desenhado por
- * código, sem arte de quarto. Na bandeja, o ícone que ela conhece da lojinha.
- */
-const ARTE_DO_AR: Record<IdDoAr, number> = {
-  petalas: require("../../../../src/assets/cantinho/clima-petalas.webp"),
-  bolhas: require("../../../../src/assets/cantinho/clima-bolhas.webp"),
-  peninhas: require("../../../../src/assets/cantinho/clima-peninhas.webp"),
-  folhas: require("../../../../src/assets/cantinho/clima-folhas.webp"),
-  neve: require("../../../../src/assets/cantinho/clima-neve.webp"),
-  poeira: require("../../../../src/assets/cantinho/clima-poeira.webp"),
-};
 const ARES = Object.keys(AR_DO_QUARTO) as IdDoAr[];
 /** A bandeja: as categorias dos itens e o ar. */
 type Aba = Categoria | "ar" | "comodo";
@@ -448,6 +477,45 @@ function pinturaDe(c: Comodo, noite: boolean, q: Quartinho | null): number {
   if (c !== "banho") return PINTURA[c][hora];
   return PINTURA_DO_BANHO[`${acabamentoDe(q, "parede")}-${acabamentoDe(q, "janela")}`]![hora];
 }
+/**
+ * O TETO LISO (17/12/2026): os remendos que apagam as luzes embutidas de cada
+ * pintura, para a luminária de teto que ela escolheu. Cobrem só o alto da
+ * pintura, e saem de `scripts/preparar-teto.mjs`.
+ */
+const TETO_LISO: Record<string, { dia: number; noite: number }> = {
+  quarto: {
+    dia: require("../../../assets/quartinho/teto-liso-quarto-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-quarto-noite.webp"),
+  },
+  cozinha: {
+    dia: require("../../../assets/quartinho/teto-liso-cozinha-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-cozinha-noite.webp"),
+  },
+  "banho-a-a": {
+    dia: require("../../../assets/quartinho/teto-liso-banho-a-a-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-banho-a-a-noite.webp"),
+  },
+  "banho-b-a": {
+    dia: require("../../../assets/quartinho/teto-liso-banho-b-a-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-banho-b-a-noite.webp"),
+  },
+  "banho-a-b": {
+    dia: require("../../../assets/quartinho/teto-liso-banho-a-b-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-banho-a-b-noite.webp"),
+  },
+  "banho-b-b": {
+    dia: require("../../../assets/quartinho/teto-liso-banho-b-b-dia.webp"),
+    noite: require("../../../assets/quartinho/teto-liso-banho-b-b-noite.webp"),
+  },
+};
+/** Até onde o remendo desce, em frações da pintura. */
+const ALTURA_DO_TETO_LISO = 991 / 2752;
+const tetoLisoDe = (c: Comodo, noite: boolean, q: Quartinho | null): number =>
+  TETO_LISO[c === "banho" ? `banho-${acabamentoDe(q, "parede")}-${acabamentoDe(q, "janela")}` : c]![
+    noite ? "noite" : "dia"
+  ];
+/** A miniatura das luzes embutidas, na aba "Teto". */
+const ARTE_DAS_EMBUTIDAS = require("../../../assets/quartinho/teto-embutidas.webp");
 /** O brilho das estrelinhas da parede do quarto (tiradas da pintura da noite), para piscarem. */
 const ESTRELAS_DA_NOITE = require("../../../assets/quartinho/estrelas-noite.webp");
 /** As pinturas têm 1536 × 2752. */
@@ -497,9 +565,6 @@ const OURO = "#f5c451";
 /** A sombra de cada item à noite: a forma dele, em azul-noite, por cima. */
 const SOMBRA_DA_NOITE = "#1c1466";
 
-const FALAS_AO_POR = ["Ficou lindo!", "Que fofura!", "Combinou demais!", "Amei esse cantinho!"];
-const FALAS_AO_MOVER = ["Ficou ótimo aí!", "Bem melhor!", "Gostei desse lugar!", "Que arrumação!"];
-
 const hojeDaTela = () => ymdLocal();
 const comodoDaBancada = (): Comodo => {
   const c = parametroDaBancada("comodo");
@@ -518,13 +583,14 @@ const PE_DA_TELA: Record<Comodo, { dia: string; noite: string }> = {
 const ALTURA_DO_PE = 120;
 /** A fala que vem com o próximo item (a arte dele do lado): um toque o põe. */
 const FALA_DA_SUGESTAO = "Que tal este?";
-/** O que ela diz quando a mãe toca nela, no chão do cômodo. */
-const FALAS_AO_TOCAR_NELA = [
-  "Oi! Que bom ter você em casa.",
-  "Eu adoro este cantinho.",
-  "Está ficando a nossa cara!",
-  "Fica um pouquinho aqui comigo?",
-];
+/** Num cômodo sem nada, ela diz por onde começar. */
+const FALA_DO_VAZIO: Record<Comodo, string> = {
+  quarto: "Toque em Decorar e escolha o primeiro item!",
+  banho: "O banho do bebê! Comece pela banheira.",
+  cozinha: "A cozinha! Escolha o que pôr na bancada.",
+};
+/** O quanto ela espera para chegar, depois que o cômodo entrou na tela. */
+const ATRASO_DA_BOLHA = 450;
 
 /** A cortina deste cômodo está fechada? */
 const cortinaFechada = (estado: EstadoDasCoisas, comodo: Comodo) =>
@@ -632,15 +698,6 @@ function Quartinho() {
     return id.startsWith("ar:") && ar in AR_DO_QUARTO ? { tipo: "ar", id: ar as IdDoAr } : null;
   });
   const [comprando, setComprando] = useState(false);
-  const [fala, setFala] = useState(
-    comodoDaBancada() === "cozinha"
-      ? "Bem-vinda à cozinha!"
-      : comodoDaBancada() === "banho"
-        ? "Hora do banho!"
-        : noite
-          ? "Que quartinho gostoso!"
-          : "Seu quarto, do seu jeito!",
-  );
   const [pose, setPose] = useState<HumorDaArte>(noite ? "dormindo" : "feliz");
   /* À noite ela dorme CALADA (16/12/2026: ela sugeria um item de olhos
      fechados). Tocar nela ou mexer na casa a acorda, e ela fica acordada até a
@@ -663,7 +720,6 @@ function Quartinho() {
   });
   const [alturaDoPainel, setAlturaDoPainel] = useState(140);
   const dicaDeMover = useRef(false);
-  const falas = useRef(0);
   /* DECORANDO (16/12/2026): a bandeja aberta. A tela nasce com ela fechada, e
      o quarto aparece quase inteiro (na bancada, `&decorar=1` ou `&aba=`). */
   const [decorando, setDecorando] = useState(
@@ -715,6 +771,36 @@ function Quartinho() {
       vivo = false;
     };
   }, [uid]);
+  /* A VOZ DELA (17/12/2026): chega, fala, sai depois de uns 5 segundos e volta
+     com outra frase (`useVozDaBolha`). O que ela diz sai do momento: o nome, a
+     hora, a semana, o cômodo e o que a mãe pôs nele. */
+  const momento = useMemo<MomentoDaCasa>(() => {
+    const postos = (quarto?.postos ?? []).filter((id) => ITEM_POR_ID[id].comodo === comodo);
+    const ehLuz = (id: IdDoItem) => ITEM_POR_ID[id].acende || ITEM_POR_ID[id].desenhado;
+    return {
+      comodo,
+      hora: horaDaTela(),
+      nome: primeiroNome(perfil?.display_name),
+      bebe: perfil?.baby_name?.trim() || null,
+      semana: dia.modo === "gestacao" ? dia.semana : null,
+      postos,
+      comLuz:
+        luzesAcesas(coisas, comodo, luminariaDoTeto(postos, comodo)) > 0 ||
+        postos.some((id) => ehLuz(id) && luzDaBandejaAcesa(coisas, id)),
+      comAr: !!quarto?.ar,
+    };
+  }, [comodo, quarto, coisas, perfil?.display_name, perfil?.baby_name, dia]);
+  const voz = useVozDaBolha({
+    uid,
+    momento,
+    aVista,
+    quieta: decorando || !!escolhido || !!aComprar || missaoAberta || cartaoAberto,
+    dormindo,
+    fica: parametroDaBancada("fica") === "1",
+  });
+  const { fala, dizer: setFala } = voz;
+  const toquesNaLuz = useRef<Partial<Record<IdDoItem, number>>>({});
+  const toquesNaCoisa = useRef<Record<string, number>>({});
   const aoTocarNaCoisa = useCallback(
     (c: Coisa) => {
       toque();
@@ -724,10 +810,11 @@ function Quartinho() {
         if (uid && !ehBancada()) void gravarJson(chaveDasCoisas(uid), depois);
         return depois;
       });
-      setFala(falaDaCoisa(c, !ligada(coisas, chave)));
+      const vez = (toquesNaCoisa.current[c.id] = (toquesNaCoisa.current[c.id] ?? -1) + 1);
+      setFala(falaDaCoisa(c, !ligada(coisas, chave), vez >> 1));
       setPose("feliz");
     },
-    [uid, coisas],
+    [uid, coisas, setFala],
   );
   /* Tocar numa luz da bandeja posta no cômodo acende ou apaga (e mostra a aba). */
   const aoTocarNaLuz = useCallback(
@@ -739,11 +826,13 @@ function Quartinho() {
         if (uid && !ehBancada()) void gravarJson(chaveDasCoisas(uid), depois);
         return depois;
       });
-      setFala(falaDaLuzDaBandeja(id, !luzDaBandejaAcesa(coisas, id)));
+      /* Ligar e desligar andam juntos: cada par de toques, outra frase. */
+      const vez = (toquesNaLuz.current[id] = (toquesNaLuz.current[id] ?? -1) + 1);
+      setFala(falaDaLuzDaBandeja(id, !luzDaBandejaAcesa(coisas, id), vez >> 1));
       setPose("feliz");
-      setCategoria("luzes");
+      setCategoria(ITEM_POR_ID[id].categoria);
     },
-    [uid, coisas],
+    [uid, coisas, setFala],
   );
 
   /* O quarto guardado chega com a loja; a bancada entra pelo mesmo estado. */
@@ -752,8 +841,6 @@ function Quartinho() {
     const q = lerQuartinho(loja.blob[CHAVE_DO_QUARTINHO]);
     const dela = ehBancada() ? quartoDaBancada(q) : q;
     setQuarto(dela);
-    /* Quarto vazio e bandeja fechada: a Bolha diz por onde começar. */
-    if (!dela.postos.length) setFala("Toque em Decorar e escolha o primeiro item!");
   }, [loja.pronto, loja.blob, quarto]);
 
   /* A posse e o saldo são os da lojinha (o servidor; na bancada, os de exemplo). */
@@ -785,17 +872,42 @@ function Quartinho() {
   const paraAMissao = lendo ? null : vitrine;
 
   /* O PRÓXIMO ITEM (16/12/2026): num cômodo ainda vazio, a Bolha sugere um que
-     já é dela, com a arte do lado; um toque na fala o põe. Só ao chegar. */
+     já é dela, com a arte do lado; um toque na fala o põe. Uma vez, ao chegar. */
   const sugestao = useMemo(
     () => (quarto && !lendo ? itemSugerido(quarto, comodo, hoje, vitrine) : null),
     [quarto, lendo, comodo, hoje, vitrine],
   );
   const jaSugeriu = useRef(false);
+  /* ELA CHEGA (17/12/2026): ao abrir a Casa e a cada cômodo. Espera a posse e as
+     frases já ditas, mas não mais que um instante: sem rede, ela vem assim mesmo. */
+  const [esperou, setEsperou] = useState(false);
   useEffect(() => {
-    if (jaSugeriu.current || lendo || !quarto) return;
-    jaSugeriu.current = true;
-    if (sugestao) setFala(FALA_DA_SUGESTAO);
-  }, [lendo, quarto, sugestao]);
+    const t = setTimeout(() => setEsperou(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  const chegouEm = useRef<Comodo | null>(null);
+  const podeChegar = aVista && !!quarto && voz.lidas && (!lendo || esperou);
+  useEffect(() => {
+    if (!podeChegar || chegouEm.current === comodo) return;
+    chegouEm.current = comodo;
+    if (dormindo) return voz.aparecer(ATRASO_DA_BOLHA);
+    if (sugestao && !jaSugeriu.current && !decorando) {
+      jaSugeriu.current = true;
+      return setFala(FALA_DA_SUGESTAO, TEMPO_DO_CONVITE, ATRASO_DA_BOLHA);
+    }
+    if (!momento.postos.length && !decorando)
+      return setFala(FALA_DO_VAZIO[comodo], TEMPO_DO_CONVITE, ATRASO_DA_BOLHA);
+    voz.nova(ATRASO_DA_BOLHA);
+  }, [podeChegar, comodo, dormindo, sugestao, decorando, momento, voz, setFala]);
+  /* Saiu da aba: ela vai junto, e chega de novo na volta. */
+  const { sair: aBolhaSai } = voz;
+  useEffect(() => {
+    if (!aVista) return;
+    return () => {
+      chegouEm.current = null;
+      aBolhaSai();
+    };
+  }, [aVista, aBolhaSai]);
 
   /* A MÃOZINHA (16/12/2026): a primeira vez que há o que mover no cômodo, ela
      mostra o gesto em cima do item. Uma vez por conta, no aparelho (na bancada,
@@ -844,11 +956,12 @@ function Quartinho() {
           p
             ? `Missão cumprida! Você ganhou: ${p.nome.toLowerCase()}.`
             : "Missão cumprida! O quarto está ficando a sua cara.",
+          TEMPO_DO_CONVITE,
         );
       }
       return m;
     },
-    [hoje, guardar, paraAMissao],
+    [hoje, guardar, paraAMissao, setFala],
   );
 
   const aoTocarNoItem = useCallback(
@@ -894,17 +1007,14 @@ function Quartinho() {
       if (!tinha) setNovo(item.id);
       if (!m) {
         setPose(tinha ? "feliz" : "apaixonado");
-        setFala(
-          tinha
-            ? "Tirei. Quer pôr outra coisa?"
-            : /* A primeira vez que ela põe algo podendo mover: o jeito de mover. */
-              !dicaDeMover.current && podeMover(item)
-              ? ((dicaDeMover.current = true), "Toque nele para mudar o lugar e o tamanho!")
-              : FALAS_AO_POR[falas.current++ % FALAS_AO_POR.length]!,
-        );
+        /* A primeira vez que ela põe algo podendo mover: o jeito de mover. */
+        if (!tinha && !dicaDeMover.current && podeMover(item) && !ehDoTeto(item)) {
+          dicaDeMover.current = true;
+          setFala("Toque nele para mudar o lugar e o tamanho!");
+        } else voz.mexeu(tinha ? "tirar" : "por");
       }
     },
-    [quarto, mudar, cantinho],
+    [quarto, mudar, cantinho, setFala, voz],
   );
 
   /** O ar do quarto: liga um (e desliga o outro), ou compra, como o item. */
@@ -935,8 +1045,16 @@ function Quartinho() {
       setPose(q.ar ? "apaixonado" : "feliz");
       setFala(q.ar ? `${nome} no ar. Que delícia!` : "Desliguei o ar do quarto.");
     },
-    [quarto, cantinho, guardar],
+    [quarto, cantinho, guardar, setFala],
   );
+  /** De volta às luzes embutidas da pintura: tira a luminária de teto. */
+  const voltarAsEmbutidas = useCallback(() => {
+    if (!quarto || !luminariaDoTeto(quarto.postos, comodo)) return;
+    selecao();
+    mudar(tirarDoTeto(quarto, comodo), quarto);
+    setPose("feliz");
+    setFala("As luzinhas do teto voltaram.");
+  }, [quarto, comodo, mudar, setFala]);
   /* O CHÃO, A PAREDE E A JANELA DO BANHO (27/11/2026): de graça, um toque troca. */
   const aoEscolherAcabamento = useCallback(
     (a: Acabamento, opcao: OpcaoDeAcabamento) => {
@@ -948,7 +1066,7 @@ function Quartinho() {
       setPose("comemorando");
       setFala(`Trocamos ${O_ACABAMENTO[a]}. Ficou lindo!`);
     },
-    [quarto, guardar],
+    [quarto, guardar, setFala],
   );
 
   /**
@@ -1014,7 +1132,7 @@ function Quartinho() {
       setPose("comemorando");
       setFala(`É seu! Já pus no quarto.${bonus}`);
     }
-  }, [aComprar, comprando, quarto, vitrine, mudar, guardar]);
+  }, [aComprar, comprando, quarto, vitrine, mudar, guardar, setFala]);
 
   const desfazer = useCallback(() => {
     if (!quarto || !antes.length) return;
@@ -1028,7 +1146,7 @@ function Quartinho() {
     setNovo(null);
     setPose("feliz");
     setFala("Voltei como estava.");
-  }, [quarto, antes, hoje, guardar]);
+  }, [quarto, antes, hoje, guardar, setFala]);
 
   const aoAcaso = useCallback(() => {
     if (!quarto) return;
@@ -1042,12 +1160,12 @@ function Quartinho() {
       setPose("apaixonado");
       setFala("Arrumei do meu jeito. Gostou?");
     }
-  }, [quarto, vitrine, mudar, comodo]);
+  }, [quarto, vitrine, mudar, comodo, setFala]);
 
   /**
    * OS CÔMODOS (25/11/2026): arrastar para o lado leva à cozinha, e o
    * seletor de baixo leva também. Ao chegar, a bandeja mostra as abas do
-   * cômodo e a Bolha diz onde ela está.
+   * cômodo, e a Bolha sai de um e chega no outro com uma frase nova.
    */
   const chegarEm = useCallback(
     (c: Comodo) => {
@@ -1058,20 +1176,9 @@ function Quartinho() {
       setNovo(null);
       /* Andar pela casa não a acorda. */
       setPose((p) => (p === "dormindo" ? p : "feliz"));
-      const vazia = !quarto?.postos.some((id) => ITEM_POR_ID[id].comodo === c);
-      setFala(
-        c === "cozinha"
-          ? vazia
-            ? "A cozinha! Escolha o que pôr na bancada."
-            : "Bem-vinda à cozinha!"
-          : c === "banho"
-            ? vazia
-              ? "O banho do bebê! Comece pela banheira."
-              : "Hora do banho!"
-            : "De volta ao quarto.",
-      );
+      aBolhaSai();
     },
-    [comodo, quarto],
+    [comodo, aBolhaSai],
   );
   const irPara = useCallback(
     (c: Comodo) => {
@@ -1174,14 +1281,14 @@ function Quartinho() {
     [quarto, chaoDaBolha],
   );
   const noChao = !decorando && !escolhido && ladoDela[comodo] != null;
-  const tocouNela = useRef(0);
   const aoTocarNela = useCallback(() => {
     toque();
     setPose("feliz");
     /* Acordada com o cômodo ainda vazio, ela diz o que tinha para dizer. */
-    if (dormindo && sugestao) return setFala(FALA_DA_SUGESTAO);
-    setFala(FALAS_AO_TOCAR_NELA[tocouNela.current++ % FALAS_AO_TOCAR_NELA.length]!);
-  }, [dormindo, sugestao]);
+    if (dormindo && sugestao) return setFala(FALA_DA_SUGESTAO, TEMPO_DO_CONVITE);
+    /* Cada toque, uma frase que ela ainda não ouviu. */
+    voz.nova();
+  }, [dormindo, sugestao, setFala, voz]);
   /* Saiu da aba, à noite ela volta a dormir. */
   useEffect(() => (aVista && noite ? () => setPose("dormindo") : undefined), [aVista, noite]);
 
@@ -1193,6 +1300,9 @@ function Quartinho() {
       setDecorando(sim);
       setMissaoAberta(false);
       if (sim) setPose((p) => (p === "dormindo" ? "feliz" : p));
+      /* A bandeja sobe no lugar dela; fechada, ela volta e comenta. */
+      if (sim) aBolhaSai();
+      else voz.nova(ATRASO_DA_BOLHA);
       Animated.timing(sumir, {
         toValue: sim ? 0 : 1,
         duration: reduzido ? 0 : 280,
@@ -1200,7 +1310,7 @@ function Quartinho() {
         useNativeDriver: true,
       }).start();
     },
-    [sumir, reduzido],
+    [sumir, reduzido, aBolhaSai, voz],
   );
   const aparecer = useMemo(
     () => sumir.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }),
@@ -1241,10 +1351,10 @@ function Quartinho() {
         return false;
       arrumar(q, quarto);
       setPose("feliz");
-      setFala(FALAS_AO_MOVER[falas.current++ % FALAS_AO_MOVER.length]!);
+      voz.mexeu("mover");
       return true;
     },
-    [quarto, arrumar, frente],
+    [quarto, arrumar, frente, voz],
   );
 
   /* Estável: a Cena é `memo`, e uma seta nova a cada fala a redesenhava inteira. */
@@ -1258,8 +1368,9 @@ function Quartinho() {
       });
       setCategoria(ITEM_POR_ID[id].categoria);
       setMissaoAberta(false);
+      aBolhaSai();
     },
-    [dicaVista],
+    [dicaVista, aBolhaSai],
   );
   const terminarDeArrumar = useCallback(() => setEscolhido(null), []);
   const tirarDoQuarto = useCallback(
@@ -1267,9 +1378,9 @@ function Quartinho() {
       if (!quarto || !quarto.postos.includes(id)) return;
       setEscolhido(null);
       mudar(alternar(quarto, id), quarto);
-      setFala("Tirei. Quer pôr outra coisa?");
+      voz.mexeu("tirar");
     },
-    [quarto, mudar],
+    [quarto, mudar, voz],
   );
   const missao = useMemo<MissaoDoDia>(
     () => (quarto ? missaoDoDia(quarto, hoje, vitrine) : { estado: "nenhuma" }),
@@ -1391,6 +1502,7 @@ function Quartinho() {
                 <ToquesDasCoisas
                   comodo={c.id}
                   estado={coisas}
+                  luminaria={luminariaDoTeto(quarto?.postos, c.id)}
                   largura={pintura.largura}
                   altura={pintura.altura}
                   aoTocar={aoTocarNaCoisa}
@@ -1453,7 +1565,8 @@ function Quartinho() {
                 largura={L}
                 noite={noite}
                 dormindo={dormindo}
-                aVista={!decorando && !escolhido}
+                aVista={c.id === comodo && !decorando && !escolhido && voz.presente}
+                chamavel={c.id === comodo && !decorando && !escolhido && fala != null}
                 fala={c.id === comodo && !dormindo ? fala : null}
                 sugestao={fala === FALA_DA_SUGESTAO ? sugestao : null}
                 aoPor={(item) => aoTocarNoItem(item, { tipo: "livre" })}
@@ -1521,13 +1634,15 @@ function Quartinho() {
               style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}
             >
               <View pointerEvents="box-none" style={{ flex: 1, alignItems: "flex-start" }}>
-                {noChao || dormindo ? null : (
-                  <FalaDaBolha
-                    fala={fala}
-                    pose={pose}
-                    sugestao={fala === FALA_DA_SUGESTAO ? sugestao : null}
-                    aoPor={(item) => aoTocarNoItem(item, { tipo: "livre" })}
-                  />
+                {noChao || dormindo || !fala ? null : (
+                  <SurgeESome visivel={voz.presente}>
+                    <FalaDaBolha
+                      fala={fala}
+                      pose={pose}
+                      sugestao={fala === FALA_DA_SUGESTAO ? sugestao : null}
+                      aoPor={(item) => aoTocarNoItem(item, { tipo: "livre" })}
+                    />
+                  </SurgeESome>
                 )}
               </View>
               {/* Um botão só (16/12/2026; eram dois, e um dizia "presente" e o
@@ -1675,6 +1790,7 @@ function Quartinho() {
                 aoTocar={aoTocarNoItem}
                 aoTocarNoAr={aoTocarNoAr}
                 aoEscolherAcabamento={aoEscolherAcabamento}
+                aoVoltarAsEmbutidas={voltarAsEmbutidas}
               />
             ) : (
               <View style={{ height: 116 }} />
@@ -1831,6 +1947,7 @@ function ComodoPintado({
   children: ReactNode;
 }) {
   const pintura = pinturaDe(comodo, noite, quarto);
+  const luminaria = luminariaDoTeto(quarto?.postos, comodo);
   return (
     <>
       <Image
@@ -1854,6 +1971,22 @@ function ComodoPintado({
           accessible={false}
         />
       ) : null}
+      {/* A luminária de teto que ela escolheu: as embutidas da pintura somem. */}
+      {luminaria ? (
+        <Image
+          source={tetoLisoDe(comodo, noite, quarto)}
+          allowDownscaling={reduzida}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: largura,
+            height: altura * ALTURA_DO_TETO_LISO,
+          }}
+          contentFit="fill"
+          accessible={false}
+        />
+      ) : null}
       <PortasECortinas
         comodo={comodo}
         estado={coisas}
@@ -1866,6 +1999,7 @@ function ComodoPintado({
       <LuzesDasCoisas
         comodo={comodo}
         estado={coisas}
+        luminaria={luminaria}
         noite={noite}
         camada="pintura"
         largura={largura}
@@ -1875,6 +2009,7 @@ function ComodoPintado({
       <LuzesDasCoisas
         comodo={comodo}
         estado={coisas}
+        luminaria={luminaria}
         noite={noite}
         camada="ar"
         largura={largura}
@@ -2551,8 +2686,10 @@ const Cena = memo(function Cena({
   const acesaAgora = (i: ItemDoQuarto) =>
     !!i.luz && (!(i.acende || i.desenhado) || luzDaBandejaAcesa(coisas, i.id));
   const fontes = itens.filter((i) => acesaAgora(i) && i.id !== arrastado && !vaiJunto(i.id));
-  const teto = luzesAcesas(coisas, comodo);
-  const luzDe = (item: ItemDoQuarto) => (noite && acesa ? luzQueChega(item, fontes, teto) : null);
+  const teto = luzesAcesas(coisas, comodo, luminariaDoTeto(postos, comodo));
+  /* A luminária de teto já conta em `teto`: clareia o cômodo inteiro por igual. */
+  const lampadas = fontes.filter((i) => !ehDoTeto(i));
+  const luzDe = (item: ItemDoQuarto) => (noite && acesa ? luzQueChega(item, lampadas, teto) : null);
   /* As luzes que se desenham aqui (a desenhada se desenha sozinha). */
   const luzesPintadas = noite && acesa ? fontes.filter((i) => !i.desenhado) : [];
   const luz = LUZ[comodo];
@@ -2742,207 +2879,6 @@ const Cena = memo(function Cena({
   );
 });
 
-/* ── O ar do quarto ───────────────────────────────────────────────────── */
-
-type Forma = "petala" | "bolha" | "pena" | "ponto" | "brilho";
-/**
- * Como cada ar cai: a forma, as cores, o tamanho (pt), se SOBE (as
- * bolhinhas) e quanto tempo leva para atravessar o quarto.
- */
-const JEITO_DO_AR: Record<
-  IdDoAr,
-  {
-    forma: Forma;
-    cores: readonly string[];
-    tam: readonly [number, number];
-    sobe?: boolean;
-    ms: number;
-  }
-> = {
-  petalas: { forma: "petala", cores: ["#ffc1d9", "#ffd6e6", "#ffadc9"], tam: [9, 13], ms: 9000 },
-  bolhas: { forma: "bolha", cores: ["#ffffff"], tam: [12, 24], sobe: true, ms: 10000 },
-  peninhas: { forma: "pena", cores: ["#ffffff", "#fff4fb"], tam: [14, 20], ms: 12000 },
-  folhas: { forma: "petala", cores: ["#f4a259", "#e9845f", "#9cbf7f"], tam: [10, 14], ms: 9500 },
-  neve: { forma: "ponto", cores: ["#ffffff"], tam: [4, 7], ms: 11000 },
-  poeira: { forma: "brilho", cores: ["#ffe08a", "#fff1b8"], tam: [3, 5], ms: 13000 },
-};
-
-/* [x inicial (fração), atraso (ms), semente] de cada partícula: fixos, para o
-   quarto sair igual nas fotos e não sortear a cada desenho. */
-const PARTICULAS: readonly (readonly [number, number, number])[] = [
-  [0.08, 0, 0.2],
-  [0.22, 2600, 0.8],
-  [0.35, 900, 0.5],
-  [0.48, 4100, 0.1],
-  [0.6, 1700, 0.9],
-  [0.72, 5200, 0.4],
-  [0.86, 3300, 0.7],
-  [0.93, 6100, 0.3],
-  [0.15, 7000, 0.6],
-  [0.55, 7800, 0.05],
-];
-
-/**
- * O AR DO QUARTO (24/11/2026): o "No ar" da lojinha da trilha, agora caindo
- * (ou subindo) dentro do quarto. Dez partículas desenhadas por código, no fio
- * nativo. ⚠️ Em RAJADAS: duas travessias e um descanso — um ar que nunca
- * para redesenharia o vidro e as luzes a cada quadro (o travamento medido).
- */
-function ArDoQuarto({
-  ar,
-  largura: L,
-  altura: A,
-  noite,
-}: {
-  ar: IdDoAr;
-  largura: number;
-  altura: number;
-  noite: boolean;
-}) {
-  const reduzido = useMovimentoReduzido();
-  if (reduzido) return null;
-  const j = JEITO_DO_AR[ar];
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {PARTICULAS.map(([x, atraso, semente], i) => (
-        <Particula
-          key={`${ar}-${i}`}
-          forma={j.forma}
-          cor={j.cores[i % j.cores.length]!}
-          tamanho={j.tam[0] + (j.tam[1] - j.tam[0]) * semente}
-          x={x * L}
-          altura={A * 0.78}
-          sobe={!!j.sobe}
-          ms={j.ms * (0.85 + 0.3 * semente)}
-          atraso={atraso}
-          gira={j.forma === "petala" || j.forma === "pena"}
-          noite={noite}
-        />
-      ))}
-    </View>
-  );
-}
-
-function Particula({
-  forma,
-  cor: tom,
-  tamanho: t,
-  x,
-  altura,
-  sobe,
-  ms,
-  atraso,
-  gira,
-  noite,
-}: {
-  forma: Forma;
-  cor: string;
-  tamanho: number;
-  x: number;
-  altura: number;
-  sobe: boolean;
-  ms: number;
-  atraso: number;
-  gira: boolean;
-  noite: boolean;
-}) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const laco = rajada(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
-        Animated.delay(atraso),
-        Animated.timing(v, {
-          toValue: 1,
-          duration: ms,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ]),
-      2,
-      9000,
-    );
-    laco.start();
-    return () => laco.stop();
-  }, [v, atraso, ms]);
-  const balanco = t * 1.6;
-  const corpo: ViewStyle =
-    forma === "bolha"
-      ? {
-          width: t,
-          height: t,
-          borderRadius: t,
-          borderWidth: 1.2,
-          borderColor: "rgba(255,255,255,0.85)",
-          backgroundColor: "rgba(214,226,255,0.14)",
-        }
-      : forma === "pena"
-        ? { width: t * 0.34, height: t, borderRadius: t, backgroundColor: tom, opacity: 0.9 }
-        : forma === "petala"
-          ? { width: t, height: t * 0.62, borderRadius: t, backgroundColor: tom }
-          : { width: t, height: t, borderRadius: t, backgroundColor: tom };
-  return (
-    <Animated.View
-      style={{
-        position: "absolute",
-        left: x,
-        top: 0,
-        opacity: v.interpolate({
-          inputRange: [0, 0.06, 0.88, 1],
-          outputRange: [0, noite ? 0.75 : 0.95, noite ? 0.75 : 0.95, 0],
-        }),
-        transform: [
-          {
-            translateY: v.interpolate({
-              inputRange: [0, 1],
-              outputRange: sobe ? [altura, altura * 0.08] : [altura * 0.04, altura],
-            }),
-          },
-          {
-            translateX: v.interpolate({
-              inputRange: [0, 0.25, 0.5, 0.75, 1],
-              outputRange: [0, balanco, 0, -balanco, 0],
-            }),
-          },
-          ...(gira
-            ? [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "540deg"] }) }]
-            : []),
-        ],
-      }}
-    >
-      {forma === "brilho" ? (
-        <View
-          style={{
-            position: "absolute",
-            left: -t * 1.5,
-            top: -t * 1.5,
-            width: t * 4,
-            height: t * 4,
-            borderRadius: t * 4,
-            backgroundColor: tom,
-            opacity: 0.2,
-          }}
-        />
-      ) : null}
-      <View style={corpo}>
-        {forma === "bolha" ? (
-          <View
-            style={{
-              position: "absolute",
-              left: t * 0.2,
-              top: t * 0.16,
-              width: t * 0.26,
-              height: t * 0.18,
-              borderRadius: t,
-              backgroundColor: "rgba(255,255,255,0.9)",
-            }}
-          />
-        ) : null}
-      </View>
-    </Animated.View>
-  );
-}
-
 function caixaDoItem(item: ItemDoQuarto, L: number, A: number) {
   const [x0, y0, x1, y1] = caixaNaPintura(item);
   return { left: x0 * L, top: y0 * A, width: (x1 - x0) * L, height: (y1 - y0) * A };
@@ -3072,6 +3008,7 @@ function ItemNoQuarto({
   }, [novo, reduzido, v]);
   const caixa = caixaDoItem(item, largura, altura);
   const naParede = APOIO[item.id] === "parede";
+  const doTeto = ehDoTeto(item);
   /* À noite cada item escurece na SUA forma (a mesma arte, tingida, por
      cima), e menos quanto mais luz ele tem — a dele (a luminária quase nada)
      e a que chega das outras luzes acesas (o pufe ao lado do lampião). */
@@ -3150,7 +3087,7 @@ function ItemNoQuarto({
           style={[
             StyleSheet.absoluteFill,
             {
-              opacity: noite ? 0.42 : naParede ? 0.22 : 0.14,
+              opacity: noite ? 0.42 : naParede ? 0.22 : doTeto ? 0.1 : 0.14,
               transform: naParede
                 ? [{ translateX: 4 }, { translateY: 7 }]
                 : [{ translateX: 2 }, { translateY: 3 }],
@@ -3306,14 +3243,15 @@ function LuzDoItem({
             cy={cy + c.height * 0.3}
             raio={L * alcanceDaLuz(p)}
             tom={luz.tom}
-            forca={0.15 + 0.6 * p}
+            forca={(0.15 + 0.6 * p) * (ehDoTeto(item) ? 0.62 : 1)}
           />
         ) : null}
         {luz.chao ? (
           <Brilho
             cx={cx}
-            cy={c.top + c.height}
-            raio={L * 0.3 * p}
+            /* A do teto cai no meio do chão, larga; a do abajur, no pé dele. */
+            cy={ehDoTeto(item) ? altura * 0.7 : c.top + c.height}
+            raio={L * (ehDoTeto(item) ? 0.46 : 0.3) * p}
             achatar={0.36}
             tom={luz.tom}
             forca={0.5 * p}
@@ -3321,15 +3259,24 @@ function LuzDoItem({
         ) : null}
       </>
     );
+  /* A do teto já brilha na arte acesa, e de frente para quem olha: com o brilho
+     inteiro por cima, ela virava um clarão branco. */
+  const k = ehDoTeto(item) ? 0.45 : 1;
   return (
     <>
-      <Brilho cx={cx} cy={cy} raio={L * (0.06 + 0.18 * p)} tom={luz.tom} forca={0.15 + 0.55 * p} />
+      <Brilho
+        cx={cx}
+        cy={cy}
+        raio={L * (0.06 + 0.18 * p)}
+        tom={luz.tom}
+        forca={(0.15 + 0.55 * p) * k}
+      />
       <Brilho
         cx={cx}
         cy={cy}
         raio={L * (0.03 + 0.055 * p)}
         tom={clarear(luz.tom, 0.55)}
-        forca={0.3 + 0.7 * p}
+        forca={(0.3 + 0.7 * p) * k}
       />
     </>
   );
@@ -3615,6 +3562,10 @@ function pousoDaMao(id: IdDoItem, q: Quartinho, L: number, A: number) {
  * Tocar dá um pulinho e uma frase; com uma sugestão, o balão traz a arte do
  * item, e tocar nele o põe. Nada atrás dela: só a sombra no chão, como a dos
  * itens.
+ *
+ * ELA VAI E VEM (17/12/2026, o dono: "depois de uns 5 segundos ali sair"): chega
+ * de baixo, fala, e sobe flutuando até sumir, como bolha de sabão. No lugar dela
+ * ficam duas bolhinhas, que a chamam.
  */
 const BolhaDaCasa = memo(function BolhaDaCasa({
   comodo,
@@ -3626,6 +3577,7 @@ const BolhaDaCasa = memo(function BolhaDaCasa({
   noite,
   dormindo,
   aVista,
+  chamavel,
   fala,
   sugestao,
   aoPor,
@@ -3639,7 +3591,10 @@ const BolhaDaCasa = memo(function BolhaDaCasa({
   largura: number;
   noite: boolean;
   dormindo: boolean;
+  /** Ela está no cômodo agora (fala uns segundos, e sai). */
   aVista: boolean;
+  /** Fora de cena, duas bolhinhas no lugar dela a chamam de volta. */
+  chamavel: boolean;
   fala: string | null;
   sugestao: ItemDoQuarto | null;
   aoPor: (item: ItemDoQuarto) => void;
@@ -3650,21 +3605,32 @@ const BolhaDaCasa = memo(function BolhaDaCasa({
   const w = Math.round(alto / arte.altura);
   const fonteDaArte = dormindo ? arte.dormindo : arte.acordada;
   const caixa = { width: w, height: alto };
+  /* 0: por chegar · 1: aqui · 2: foi embora, por cima. */
   const entra = useRef(new Animated.Value(aVista ? 1 : 0)).current;
+  const veio = useRef(aVista);
   useEffect(() => {
-    if (reduzido) {
-      entra.setValue(aVista ? 1 : 0);
+    if (aVista) entra.setValue(reduzido ? 1 : 0);
+    else if (!veio.current || reduzido) {
+      entra.setValue(0);
       return;
     }
-    const a = Animated.timing(entra, {
-      toValue: aVista ? 1 : 0,
-      duration: aVista ? 260 : 140,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
+    veio.current = true;
+    if (reduzido) return;
+    const a = aVista
+      ? Animated.spring(entra, { toValue: 1, speed: 9, bounciness: 9, useNativeDriver: true })
+      : Animated.timing(entra, {
+          toValue: 2,
+          duration: 620,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        });
     a.start();
     return () => a.stop();
   }, [aVista, reduzido, entra]);
+  /* Saindo, o balão ainda é o da última frase. */
+  const ultima = useRef({ fala, sugestao });
+  if (aVista) ultima.current = { fala, sugestao };
+  const dita = ultima.current;
   const pulo = useRef(new Animated.Value(0)).current;
   const pular = () => {
     aoTocar();
@@ -3680,113 +3646,224 @@ const BolhaDaCasa = memo(function BolhaDaCasa({
   const daEsquerda = lado === "esquerda";
   const h = Math.round(w * 0.2);
   return (
+    <>
+      {chamavel ? (
+        <ChamarABolha
+          aVista={!aVista}
+          x={daEsquerda ? borda + w / 2 : largura - borda - w / 2}
+          y={pe - 26}
+          noite={noite}
+          aoTocar={aoTocar}
+        />
+      ) : null}
+      <Animated.View
+        pointerEvents={aVista ? "box-none" : "none"}
+        accessibilityElementsHidden={!aVista}
+        importantForAccessibility={aVista ? "auto" : "no-hide-descendants"}
+        style={{
+          position: "absolute",
+          left: borda,
+          right: borda,
+          top: pe - alto,
+          height: alto,
+          flexDirection: daEsquerda ? "row" : "row-reverse",
+          opacity: entra.interpolate({
+            inputRange: [0, 0.6, 1, 1.35, 2],
+            outputRange: [0, 1, 1, 0.9, 0],
+            extrapolate: "clamp",
+          }),
+          transform: [
+            { translateY: entra.interpolate({ inputRange: [0, 1, 2], outputRange: [20, 0, -54] }) },
+          ],
+        }}
+      >
+        <View pointerEvents="box-none" style={caixa}>
+          <Svg
+            pointerEvents="none"
+            width={w * 1.1}
+            height={h}
+            style={{ position: "absolute", left: -w * 0.05, bottom: -h * 0.36 }}
+          >
+            <Defs>
+              <RadialGradient id={`sombra-dela-${comodo}`} cx="50%" cy="50%" rx="50%" ry="50%">
+                <Stop offset="0" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.5} />
+                <Stop offset="0.6" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.22} />
+                <Stop offset="1" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Ellipse
+              cx={w * 0.55}
+              cy={h / 2}
+              rx={w * 0.55}
+              ry={h / 2}
+              fill={`url(#sombra-dela-${comodo})`}
+            />
+          </Svg>
+          <Animated.View
+            style={{
+              transform: [
+                {
+                  translateY: pulo.interpolate({
+                    inputRange: [0, 0.35, 1],
+                    outputRange: [0, -12, 0],
+                  }),
+                },
+              ],
+            }}
+          >
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel={dormindo ? "A Bolha, dormindo" : "A Bolha"}
+              accessibilityHint="Toque para ela falar com você"
+              onPress={pular}
+            >
+              <Image
+                source={fonteDaArte}
+                contentFit="contain"
+                transition={reduzido ? 0 : 160}
+                style={caixa}
+              />
+              {noite ? (
+                <Image
+                  source={fonteDaArte}
+                  accessible={false}
+                  contentFit="contain"
+                  tintColor={SOMBRA_DA_NOITE}
+                  style={[caixa, { position: "absolute", left: 0, top: 0, opacity: 0.2 }]}
+                />
+              ) : null}
+            </Pressable>
+          </Animated.View>
+        </View>
+        {dita.fala ? (
+          <View
+            pointerEvents="box-none"
+            style={{
+              flex: 1,
+              maxWidth: Math.min(250, largura - w - borda * 2),
+              alignItems: daEsquerda ? "flex-start" : "flex-end",
+              marginHorizontal: 4,
+              paddingTop: Math.round(alto * 0.12),
+            }}
+          >
+            <FalaDaBolha fala={dita.fala} pose={null} sugestao={dita.sugestao} aoPor={aoPor} />
+            {/* Da boca dela ao balão, duas bolhinhas. */}
+            {[11, 6].map((d, i) => (
+              <View
+                key={d}
+                pointerEvents="none"
+                style={{
+                  width: d,
+                  height: d,
+                  borderRadius: d,
+                  marginTop: i ? 1 : 2,
+                  [daEsquerda ? "marginLeft" : "marginRight"]: i ? 0 : 9,
+                  backgroundColor: "rgba(232,223,253,0.95)",
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
+      </Animated.View>
+    </>
+  );
+});
+
+/** As duas bolhinhas que ela deixa no chão: um toque, e ela volta com outra frase. */
+function ChamarABolha({
+  aVista,
+  x,
+  y,
+  noite,
+  aoTocar,
+}: {
+  aVista: boolean;
+  x: number;
+  y: number;
+  noite: boolean;
+  aoTocar: () => void;
+}) {
+  const reduzido = useMovimentoReduzido();
+  const v = useRef(new Animated.Value(aVista ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduzido) {
+      v.setValue(aVista ? 1 : 0);
+      return;
+    }
+    const a = aVista
+      ? Animated.sequence([
+          Animated.delay(420),
+          Animated.spring(v, { toValue: 1, speed: 10, bounciness: 12, useNativeDriver: true }),
+        ])
+      : Animated.timing(v, { toValue: 0, duration: 140, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [aVista, reduzido, v]);
+  return (
     <Animated.View
-      pointerEvents={aVista ? "box-none" : "none"}
+      pointerEvents={aVista ? "auto" : "none"}
       accessibilityElementsHidden={!aVista}
       importantForAccessibility={aVista ? "auto" : "no-hide-descendants"}
       style={{
         position: "absolute",
-        left: borda,
-        right: borda,
-        top: pe - alto,
-        height: alto,
-        flexDirection: daEsquerda ? "row" : "row-reverse",
-        opacity: entra,
-        transform: [
-          { translateY: entra.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-        ],
+        left: x - 26,
+        top: y - 26,
+        opacity: v,
+        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
       }}
     >
-      <View pointerEvents="box-none" style={caixa}>
-        <Svg
-          pointerEvents="none"
-          width={w * 1.1}
-          height={h}
-          style={{ position: "absolute", left: -w * 0.05, bottom: -h * 0.36 }}
-        >
-          <Defs>
-            <RadialGradient id={`sombra-dela-${comodo}`} cx="50%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.5} />
-              <Stop offset="0.6" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.22} />
-              <Stop offset="1" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Ellipse
-            cx={w * 0.55}
-            cy={h / 2}
-            rx={w * 0.55}
-            ry={h / 2}
-            fill={`url(#sombra-dela-${comodo})`}
-          />
-        </Svg>
-        <Animated.View
-          style={{
-            transform: [
-              {
-                translateY: pulo.interpolate({
-                  inputRange: [0, 0.35, 1],
-                  outputRange: [0, -12, 0],
-                }),
-              },
-            ],
-          }}
-        >
-          <Pressable
-            accessibilityRole="imagebutton"
-            accessibilityLabel={dormindo ? "A Bolha, dormindo" : "A Bolha"}
-            accessibilityHint="Toque para ela falar com você"
-            onPress={pular}
-          >
-            <Image
-              source={fonteDaArte}
-              contentFit="contain"
-              transition={reduzido ? 0 : 160}
-              style={caixa}
-            />
-            {noite ? (
-              <Image
-                source={fonteDaArte}
-                accessible={false}
-                contentFit="contain"
-                tintColor={SOMBRA_DA_NOITE}
-                style={[caixa, { position: "absolute", left: 0, top: 0, opacity: 0.2 }]}
-              />
-            ) : null}
-          </Pressable>
-        </Animated.View>
-      </View>
-      {fala ? (
-        <View
-          pointerEvents="box-none"
-          style={{
-            flex: 1,
-            maxWidth: Math.min(250, largura - w - borda * 2),
-            alignItems: daEsquerda ? "flex-start" : "flex-end",
-            marginHorizontal: 4,
-            paddingTop: Math.round(alto * 0.12),
-          }}
-        >
-          <FalaDaBolha fala={fala} pose={null} sugestao={sugestao} aoPor={aoPor} />
-          {/* Da boca dela ao balão, duas bolhinhas. */}
-          {[11, 6].map((d, i) => (
-            <View
-              key={d}
-              pointerEvents="none"
-              style={{
-                width: d,
-                height: d,
-                borderRadius: d,
-                marginTop: i ? 1 : 2,
-                [daEsquerda ? "marginLeft" : "marginRight"]: i ? 0 : 9,
-                backgroundColor: "rgba(232,223,253,0.95)",
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Chamar a Bolha"
+        onPress={aoTocar}
+        style={({ pressed }) => ({
+          width: 52,
+          height: 52,
+          alignItems: "center",
+          justifyContent: "center",
+          transform: [{ scale: pressed ? 0.88 : 1 }],
+        })}
+      >
+        <Image
+          source={BOLHINHAS}
+          accessible={false}
+          contentFit="contain"
+          style={{ width: 32, height: 32, opacity: noite ? 0.82 : 1 }}
+        />
+      </Pressable>
     </Animated.View>
   );
-});
+}
+
+/** Surge e some devagar, com o último conteúdo enquanto some (a fala no alto). */
+function SurgeESome({ visivel, children }: { visivel: boolean; children: ReactNode }) {
+  const reduzido = useMovimentoReduzido();
+  const v = useRef(new Animated.Value(visivel ? 1 : 0)).current;
+  useEffect(() => {
+    const a = Animated.timing(v, {
+      toValue: visivel ? 1 : 0,
+      duration: reduzido ? 0 : visivel ? 200 : 360,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [visivel, reduzido, v]);
+  return (
+    <Animated.View
+      pointerEvents={visivel ? "box-none" : "none"}
+      accessibilityElementsHidden={!visivel}
+      importantForAccessibility={visivel ? "auto" : "no-hide-descendants"}
+      style={{
+        maxWidth: "100%",
+        opacity: v,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 /**
  * A Bolha falando, do tamanho da frase. Sem `pose`, quem fala é a do chão, e o
@@ -4244,6 +4321,7 @@ function Bandeja({
   aoTocar,
   aoTocarNoAr,
   aoEscolherAcabamento,
+  aoVoltarAsEmbutidas,
 }: {
   comodo: Comodo;
   categoria: Aba;
@@ -4253,6 +4331,8 @@ function Bandeja({
   aoTocar: (item: ItemDoQuarto, s: Situacao) => void;
   aoTocarNoAr: (a: IdDoAr, s: Situacao) => void;
   aoEscolherAcabamento: (a: Acabamento, opcao: OpcaoDeAcabamento) => void;
+  /** Na aba "Teto": tira a luminária e devolve as luzes da pintura. */
+  aoVoltarAsEmbutidas: () => void;
 }) {
   /* A aba "Cômodo" do banho: a parede, o chão e a janela, dois de cada. */
   if (categoria === "comodo")
@@ -4294,20 +4374,21 @@ function Bandeja({
           paddingVertical: 10,
         }}
       >
-        {ARES.filter(
-          (a) =>
-            vitrine.posse?.has(AR_DO_QUARTO[a].lojinha) ||
-            vendeAlgumDia(AR_DO_QUARTO[a].lojinha, vitrine.porFase),
-        ).map((a) => {
+        {ARES.filter((a) => {
+          /* Presente da Bolha, ou o da lojinha que ela tem ou que se vende. */
+          const l = AR_DO_QUARTO[a].lojinha;
+          return !l || vitrine.posse?.has(l) || vendeAlgumDia(l, vitrine.porFase);
+        }).map((a) => {
           const s = situacaoDoAr(a, vitrine);
+          const daLojinha = !!AR_DO_QUARTO[a].lojinha;
           return (
             <CartaoDoItem
               key={a}
               nome={AR_DO_QUARTO[a].nome}
               arte={ARTE_DO_AR[a]}
-              daLojinha
+              daLojinha={daLojinha}
               noLugar="No ar"
-              situacao={lendo ? null : s}
+              situacao={lendo && daLojinha ? null : s}
               posto={quarto.ar === a}
               aoTocar={() => aoTocarNoAr(a, s)}
             />
@@ -4323,6 +4404,18 @@ function Bandeja({
       /* A folga em volta é para o brilho dourado do escolhido não ser cortado. */
       contentContainerStyle={{ gap: espaco.sm, paddingHorizontal: espaco.sm, paddingVertical: 10 }}
     >
+      {categoria === "teto" ? (
+        <CartaoDoItem
+          nome="Luzes embutidas"
+          arte={ARTE_DAS_EMBUTIDAS}
+          daLojinha={false}
+          noLugar={NO_LUGAR[comodo]}
+          escolha="Embutidas"
+          situacao={{ tipo: "livre" }}
+          posto={!luminariaDoTeto(quarto.postos, comodo)}
+          aoTocar={aoVoltarAsEmbutidas}
+        />
+      ) : null}
       {itens.map((item) => {
         const s = situacaoDoItem(item, quarto, vitrine);
         return (

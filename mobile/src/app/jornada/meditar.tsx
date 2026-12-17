@@ -36,6 +36,11 @@ import { sequenciaDeDatas } from "@/lib/sequencia";
 import type { SomKey } from "@/lib/som-receitas";
 import { ROTULO_DO_SOM_NO_APP } from "~/lib/jornada/sons";
 import { casalAberto } from "~/lib/jornada/casal";
+import {
+  CARINHA_DO_FECHAMENTO,
+  FIGURA_DO_EXERCICIO,
+  FIGURA_DO_TEMA,
+} from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import { BolhaViva } from "~/componentes/movimento";
 import { CEUS } from "~/componentes/ceu-vivo";
@@ -168,11 +173,11 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 const PALETA = corDaAtividade.meditar;
 const MATERIAL = materialDe(PALETA);
 
-/** A flor de lótus, nas artes 3D do app: no cartão do programa e no fim da sessão. */
-const ARTE_LOTUS = require("../../../../src/assets/grades/meditacoes.webp");
-/** As portas para as outras atividades: os fones com a lua, o coração na almofada. */
-const ARTE_SONS = require("../../../../src/assets/grades/sons.webp");
-const ARTE_APOIO = require("../../../../src/assets/grades/apoio.webp");
+/** A flor de lótus na almofada, no desenho da Casa: no cartão do programa e no fim da sessão. */
+const ARTE_LOTUS = FIGURA_DO_EXERCICIO.meditar;
+/** As portas para as outras atividades: os fones com a lua, as duas canecas. */
+const ARTE_SONS = FIGURA_DO_EXERCICIO.sons;
+const ARTE_DO_CASAL = FIGURA_DO_EXERCICIO.casal;
 /** A chama da sequência (6 × 6 quadros; aqui, o primeiro, parado). */
 const CHAMA = require("../../../../src/assets/chama-sequencia.webp");
 
@@ -483,7 +488,7 @@ function Meditar() {
                 ativa={false}
                 aoTocar={() => responder(c)}
               >
-                <Text style={{ fontSize: 20 }}>{c.emoji}</Text>
+                <ArteDaLinha fonte={CARINHA_DO_FECHAMENTO[c.label]!} tamanho={34} />
               </Escolha>
             ))}
           </View>
@@ -591,7 +596,7 @@ function Meditar() {
                       legenda={t.tema}
                       ativa={ativa}
                       aoTocar={() => setTemaIdx(i)}
-                      antes={<Text style={{ fontSize: 24 }}>{t.emoji}</Text>}
+                      antes={<ArteDaLinha fonte={FIGURA_DO_TEMA[t.tema]!} tamanho={44} />}
                       depois={i === sugerida ? <SeloDoDia ativa={ativa} /> : null}
                     />
                   );
@@ -643,7 +648,7 @@ function Meditar() {
           <View style={{ marginTop: espaco.xl, gap: espaco.md }}>
             {casalAberto({ cuidado: at.cuidado, posParto: at.pos, semana: at.semana }) ? (
               <LinhaDaAtividade
-                arte={<ArteDaLinha fonte={ARTE_APOIO} />}
+                arte={<ArteDaLinha fonte={ARTE_DO_CASAL} tamanho={44} />}
                 titulo="Para vocês dois"
                 legenda="10 min com quem vai estar com você no parto"
                 aoTocar={() => {
@@ -653,7 +658,7 @@ function Meditar() {
               />
             ) : null}
             <LinhaDaAtividade
-              arte={<ArteDaLinha fonte={ARTE_SONS} />}
+              arte={<ArteDaLinha fonte={ARTE_SONS} tamanho={44} />}
               titulo="Só sons, para dormir"
               legenda="Chuva, mar ou vento, com a tela escura"
               aoTocar={() => {

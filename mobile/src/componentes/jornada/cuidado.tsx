@@ -9,6 +9,7 @@ import Phone from "lucide-react-native/icons/phone";
 import Wind from "lucide-react-native/icons/wind";
 import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { AvisoMedico } from "~/componentes/aviso-medico";
 import { useAgenda } from "~/componentes/agenda/usar-agenda";
 import { Cartao, Tela, TituloDaSecao, toque } from "~/componentes/base";
@@ -174,7 +175,7 @@ export function TelaDoCuidado({
 }
 
 /**
- * O ACOLHIMENTO: a arte parada (o coração na almofada) e os dois números de
+ * O ACOLHIMENTO: a arte parada (as mãos que seguram o coração) e os dois números de
  * ajuda, tocáveis. Sem mascote e sem `Flutuar`: no luto nada pula na tela.
  */
 function Acolhimento() {
@@ -182,7 +183,7 @@ function Acolhimento() {
     <Cartao estilo={{ gap: espaco.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <Image
-          source={require("../../../../src/assets/grades/apoio.webp")}
+          source={FIGURA_DO_EXERCICIO.apoio}
           style={{ width: 56, height: 56 }}
           contentFit="contain"
           accessible={false}

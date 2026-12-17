@@ -96,19 +96,39 @@ describe("as coisas do quartinho", () => {
         .sort();
     expect(porComodo("quarto")).toEqual([
       "abajur-cogumelo",
+      "casinha-de-luz",
       "cogumelos",
+      "girafa-de-luz",
       "lampiao",
       "lua-de-parede",
       "neon-lua",
       "projetor",
+      "teto-lanternas",
+      "teto-lustre",
+      "teto-nuvem",
+      "teto-palha",
       "vaga-lumes",
       "varal",
       "velinhas",
     ]);
-    expect(porComodo("banho")).toEqual(["arandela", "cordao-de-luzes"]);
-    expect(porComodo("cozinha")).toEqual(["fita-led", "pendentes", "pisca-pisca"]);
+    expect(porComodo("banho")).toEqual([
+      "arandela",
+      "cordao-de-luzes",
+      "teto-agua-viva",
+      "teto-bolhas",
+      "velas-do-banho",
+    ]);
+    expect(porComodo("cozinha")).toEqual([
+      "abajur-morango",
+      "fita-led",
+      "pendentes",
+      "pisca-pisca",
+      "teto-sino",
+      "teto-xicaras",
+    ]);
     for (const i of LUZES_DA_BANDEJA) {
-      expect(i.categoria).toBe("luzes");
+      /* As luminárias de teto têm a aba delas (17/12/2026). */
+      expect(i.categoria === "luzes" || i.categoria === "teto").toBe(true);
       /* A desenhada é presente da Bolha: a lojinha mora no servidor do site,
          que não muda, e não a tem. A pintada que acende pode ser da lojinha
          (o lampião e as velinhas, 04/12/2026), e aí é um item que existe lá. */

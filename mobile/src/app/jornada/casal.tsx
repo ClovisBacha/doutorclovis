@@ -11,6 +11,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from "r
 import Svg, { Circle, Path } from "react-native-svg";
 import { ROTULO_DO_ALVO, SESSAO_DO_CASAL, type BlocoDoCasal } from "@/lib/sessao-do-casal";
 import { VOZ_REGRAVADA } from "~/lib/audio/regravadas";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
   BolhaComBalao,
@@ -75,8 +76,8 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 /** Os blocos com as falas regravadas no lugar das do site (`docs/regravacao`). */
 const BLOCOS_DO_CASAL = blocosDoCasalNoApp();
 
-/** O coração na almofada, nas artes 3D do app: no lugar do 🤲 de 48 pt. */
-const ARTE_DO_CASAL = require("../../../../src/assets/grades/apoio.webp");
+/** As duas canecas juntas, no desenho da Casa. */
+const ARTE_DO_CASAL = FIGURA_DO_EXERCICIO.casal;
 
 /** Os três gestos que eles treinam. */
 const GESTOS: readonly { icone: typeof Wind; texto: string }[] = [
@@ -187,7 +188,9 @@ function Casal() {
         }}
       >
         <BolhaComBalao lado escuro humor="apaixonado" fala={FALA_DO_CASAL.abertura} />
-        <TituloDaAtividade escuro>{SESSAO_DO_CASAL.titulo}</TituloDaAtividade>
+        <TituloDaAtividade escuro figura={ARTE_DO_CASAL}>
+          {SESSAO_DO_CASAL.titulo}
+        </TituloDaAtividade>
         <Text
           style={{
             marginTop: espaco.sm,
@@ -383,7 +386,7 @@ function MantemAcesa() {
   return null;
 }
 
-/** O coração na almofada, com a luz lilás da noite atrás. */
+/** As duas canecas, com a luz lilás da noite atrás. */
 function ArteDoCasal() {
   return (
     <View style={{ width: 112, height: 112, alignItems: "center", justifyContent: "center" }}>

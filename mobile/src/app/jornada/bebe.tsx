@@ -26,8 +26,14 @@ import { periodoDaHora } from "@/lib/frases-do-mascote";
 import { ehGratidao, PREFIXO_GRATIDAO, textoDaGratidao, type Gratidao } from "@/lib/gratidao";
 import { paraLike } from "@/lib/like-seguro";
 import { haQuantoTempo } from "@/lib/quando-foi";
+import {
+  CORACOES_DA_CARTA,
+  FIGURA_DO_EXERCICIO,
+  figuraDaCarta,
+} from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
+  ArteDaLinha,
   BolhaComBalao,
   BotaoDaAtividade,
   BotaoRedondo,
@@ -94,7 +100,7 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 const PALETA = corDaAtividade.carta;
 
 /** O envelope com coração, nas artes 3D do app: a carta é um objeto, e não um texto solto. */
-const ARTE_DA_CARTA = require("../../../../src/assets/bebe/carta.webp");
+const ARTE_DA_CARTA = FIGURA_DO_EXERCICIO.carta;
 
 /* As gratidões de exemplo da bancada: o bastante para a carta delas existir. */
 const GRATIDOES_DA_BANCADA: Gratidao[] = [
@@ -465,7 +471,7 @@ function Bebe() {
               return (
                 <LinhaDaAtividade
                   key={c.id}
-                  arte={<Text style={{ fontSize: 24 }}>{c.emoji}</Text>}
+                  arte={<ArteDaLinha fonte={figuraDaCarta(c.emoji)} tamanho={44} />}
                   titulo={c.title}
                   legenda={quando ? `Lida ${haQuantoTempo(quando, new Date())}` : "Ainda não lida"}
                   aoTocar={() => abrirDoAlbum(c)}
@@ -534,7 +540,7 @@ function Bebe() {
                 color: cor.texto,
               }}
             >
-              {carta.title} {carta.emoji}
+              {carta.title}
             </Text>
             <Text
               style={{
@@ -744,7 +750,7 @@ function LinhaQueTroca({ texto, chave }: { texto: string; chave: string }) {
 }
 
 /**
- * Os corações subindo (`dcHeartRise` do site): cinco, de 💗 💛 🤍, em colunas
+ * Os corações subindo (`dcHeartRise` do site): cinco, os do ar da Casa, em colunas
  * que mudam com o dia, cada um no seu tempo. Eles sobem algumas vezes e
  * descansam; param com a folha de sons aberta e com o app fora da tela. Com
  * "Reduzir movimento", nenhum.
@@ -763,7 +769,7 @@ function CoracoesSubindo({ dia, parados }: { dia: number; parados: boolean }) {
         esquerda: 8 + ((i * 17 + dia * 7) % 84),
         atraso: ((i * 1.3) % 5) * 1000,
         duracao: (6 + (i % 3) * 2) * 1000,
-        emoji: i % 3 === 0 ? "💗" : i % 3 === 1 ? "💛" : "🤍",
+        figura: CORACOES_DA_CARTA[i % CORACOES_DA_CARTA.length]!,
         tamanho: i % 2 === 0 ? 24 : 18,
       })),
     [dia],
@@ -782,7 +788,7 @@ function Coracao({
   esquerda,
   atraso,
   duracao,
-  emoji,
+  figura,
   tamanho,
   subida,
   parado,
@@ -790,7 +796,7 @@ function Coracao({
   esquerda: number;
   atraso: number;
   duracao: number;
-  emoji: string;
+  figura: number;
   tamanho: number;
   subida: number;
   parado: boolean;
@@ -816,20 +822,21 @@ function Coracao({
     };
   }, [v, atraso, duracao, parado]);
   return (
-    <Animated.Text
+    <Animated.Image
+      source={figura}
+      resizeMode="contain"
       style={{
         position: "absolute",
         left: `${esquerda}%`,
         bottom: "6%",
-        fontSize: tamanho,
+        width: tamanho,
+        height: tamanho,
         opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.85, 0] }),
         transform: [
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [30, -subida] }) },
           { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.2] }) },
         ],
       }}
-    >
-      {emoji}
-    </Animated.Text>
+    />
   );
 }

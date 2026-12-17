@@ -228,6 +228,12 @@ export function perguntaDoDiaNoApp(o: Parameters<typeof perguntaDoDia>[0]): Perg
   return comATroca(perguntaDoDia(o));
 }
 
+/**
+ * A fichinha sem o emoji do fim (17/12/2026): "Um cochilo 😴" vira "Um cochilo",
+ * no botão e no diário. O app não desenha emoji do sistema.
+ */
+export const semEmoji = (ficha: string): string => ficha.replace(/ [^A-Za-zÀ-ÿ0-9]+$/, "");
+
 /** Humores do "Como você está hoje?" que mudam o tom da pergunta (o check-in não
  *  escreve no diário, e é ele que ela responde todo dia). */
 export const CHECKINS_DE_DIA_DIFICIL: ReadonlySet<string> = new Set(["Enjoada", "Triste"]);

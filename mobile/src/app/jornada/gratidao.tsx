@@ -20,6 +20,7 @@ import {
   type Gratidao,
 } from "@/lib/gratidao";
 import { paraLike } from "@/lib/like-seguro";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { Cartao, T, toque } from "~/componentes/base";
 import {
   BolhaComBalao,
@@ -38,7 +39,7 @@ import { juntarLembranca } from "~/lib/bolha/guardar-memoria";
 import { ymdLocal } from "~/lib/gestacao";
 import { CHAVE_CHECKIN, lerCheckin, marcouHumorHoje } from "~/lib/jornada/caminho";
 import { desdeDestaGestacao } from "~/lib/jornada/cartas";
-import { CHECKINS_DE_DIA_DIFICIL, perguntaDoDiaNoApp } from "~/lib/jornada/gratidao";
+import { CHECKINS_DE_DIA_DIFICIL, perguntaDoDiaNoApp, semEmoji } from "~/lib/jornada/gratidao";
 import { useLoja } from "~/lib/jornada/loja";
 import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
@@ -66,8 +67,8 @@ import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, luz, margem, som
  */
 
 const PALETA = corDaAtividade.gratidao;
-/** O diário, nas artes 3D do app: o objeto da festa (a Bolha fala no balão). */
-const ARTE_DO_DIARIO = require("../../../../src/assets/grades/diario.webp");
+/** O diário e o potinho, no desenho da Casa: o objeto da festa (a Bolha fala no balão). */
+const ARTE_DO_DIARIO = FIGURA_DO_EXERCICIO.gratidao;
 /** A carta é do Momento com o bebê: o aviso dela vem na cor de quem recebe a visita. */
 const CARTA = corDaAtividade.carta;
 
@@ -529,7 +530,7 @@ export default function GratidaoTela() {
         >
           <BolhaComBalao lado humor="feliz" fala={fala} />
           {/* A pergunta do dia é o título — a bolha não a repete. */}
-          <TituloDaAtividade>{pergunta.texto}</TituloDaAtividade>
+          <TituloDaAtividade figura={ARTE_DO_DIARIO}>{pergunta.texto}</TituloDaAtividade>
           <Text
             style={{
               marginTop: espaco.sm,
@@ -551,7 +552,7 @@ export default function GratidaoTela() {
               gap: espaco.sm,
             }}
           >
-            {pergunta.fichas.map((f) => (
+            {pergunta.fichas.map(semEmoji).map((f) => (
               <PilulaComRelevo
                 key={f}
                 paleta={PALETA}

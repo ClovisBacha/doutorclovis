@@ -537,3 +537,15 @@ pôr as frações em `COISAS`, e compor numa foto do simulador com
 `&coisas=<cômodo>:<id>` na bancada. Ideias que ficaram para depois: a coifa que
 acende, a torneira que pinga, o abajur do quarto que já é item (a luz dele vem
 da `REGUA_DA_LUZ`).
+
+## O teto que se troca, o ar e o quarto lote (17/12/2026)
+
+- **Luminária de teto** é um item da aba "Teto" (id `teto-*`): a apagada e a
+  acesa (editada da apagada), presa no alto, uma por cômodo. Com ela posta, a
+  pintura recebe `teto-liso-<pintura>.webp`, que apaga as luzes embutidas. Pintura
+  nova pede `node mobile/scripts/preparar-teto.mjs`, com os pontos medidos.
+- **Ar novo**: uma miniatura só, com as figuras soltas lado a lado;
+  `node mobile/scripts/preparar-ar.mjs` as separa em `assets/quartinho/ar/soltas/`.
+  O movimento é em rajadas, com descanso (`componentes/quartinho/ar.tsx`).
+- **Frase nova da Bolha** vai no FIM do poço do cômodo
+  (`lib/quartinho/falas-da-casa.ts`), porque o id é a posição.

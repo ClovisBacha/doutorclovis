@@ -2,6 +2,7 @@ import { Image, type ImageSource } from "expo-image";
 import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import {
   Botao,
   Carregando,
@@ -179,7 +180,7 @@ function Capa({ ganhas, chegaram, pos }: { ganhas: number; chegaram: number; pos
     <Cartao estilo={{ gap: espaco.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.lg }}>
         <Image
-          source={require("../../../../src/assets/bebe/album.webp")}
+          source={FIGURA_DO_EXERCICIO.album}
           style={{ width: 76, height: 76 }}
           contentFit="contain"
           accessibilityIgnoresInvertColors

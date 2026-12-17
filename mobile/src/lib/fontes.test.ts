@@ -31,7 +31,7 @@ describe("as fontes do conteúdo", () => {
   });
 
   test("abrem do pé da aula, da tela do bebê, da aba do bebê e do Perfil", () => {
-    expect(codigo("app", "jornada", "aula.tsx")).toMatch(/<AvisoMedico curto fontes \/>/);
+    expect(codigo("app", "jornada", "aula.tsx")).toMatch(/<AvisoMedico curto fontes /);
     expect(codigo("app", "bebe.tsx")).toMatch(/<AvisoMedico curto fontes \/>/);
     expect(codigo("app", "(abas)", "jornada.tsx")).toMatch(/<AvisoMedico curto fontes \/>/);
     expect(codigo("app", "perfil", "index.tsx")).toMatch(/router\.push\("\/fontes"\)/);

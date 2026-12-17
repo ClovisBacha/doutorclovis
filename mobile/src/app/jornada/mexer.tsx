@@ -23,6 +23,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { Movimento } from "@/lib/exercicios";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
   BolhaComBalao,
@@ -117,8 +118,8 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 const PALETA = corDaAtividade.mexer;
 const MATERIAL = materialDe(PALETA);
 
-/** O tapete de yoga, nas artes 3D do app — no lugar do 💪 no fim da sessão. */
-const ARTE_DO_FIM = require("../../../../src/assets/grades/exercicios.webp");
+/** O tapete, a bola e os pesinhos, no desenho da Casa: a festa do fim da sessão. */
+const ARTE_DO_FIM = FIGURA_DO_EXERCICIO.mexer;
 
 /** A energia de hoje — e só ela, nunca uma queixa. */
 type Energia = EnergiaDoMexer;
@@ -352,7 +353,7 @@ function Abertura({
         }}
       >
         <BolhaComBalao lado humor="exercicio" fala={fala} />
-        <TituloDaAtividade>{titulo}</TituloDaAtividade>
+        <TituloDaAtividade figura={ARTE_DO_FIM}>{titulo}</TituloDaAtividade>
 
         <Secao topo={espaco.xl}>Como está a sua energia?</Secao>
         <View style={{ flexDirection: "row", gap: espaco.sm }}>

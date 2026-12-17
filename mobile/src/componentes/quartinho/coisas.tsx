@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Fragment, memo, useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import Svg, {
   ClipPath,
   Defs,
@@ -25,7 +25,7 @@ import {
   type Coisa,
   type EstadoDasCoisas,
 } from "~/lib/quartinho/coisas";
-import type { Comodo } from "~/lib/quartinho/quarto";
+import type { Comodo, IdDoItem } from "~/lib/quartinho/quarto";
 
 /**
  * AS COISAS QUE SE TOCAM NO QUARTINHO (25/11/2026) — a luz do teto, a
@@ -106,7 +106,13 @@ export const PortasECortinas = memo(function PortasECortinas({
   altura: number;
 }) {
   return (
-    <>
+    /* ⚠️ UMA CAMADA SÓ DELAS (17/12/2026, o dono: "quando eu abro a porta da
+       geladeira, os itens que estão em volta ficam meio piscando"): a porta gira
+       em 3D, e o iOS ordena pela profundidade as camadas IRMÃS. Solta entre os
+       itens, ela passava na frente do cadeirão no meio do giro e o cortava
+       depois de aberta. Dentro desta vista (`collapsable={false}`: sem isso o
+       React Native a dissolve), o giro é achatado antes de chegar aos itens. */
+    <View collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill}>
       {coisasDoComodo(comodo).map((c) =>
         c.tipo === "porta" ? (
           <Porta
@@ -130,7 +136,7 @@ export const PortasECortinas = memo(function PortasECortinas({
           />
         ) : null,
       )}
-    </>
+    </View>
   );
 });
 
@@ -242,15 +248,15 @@ function MioloDaGeladeira({ congelador, noite }: { congelador: boolean; noite: b
         ]}
       />
       {congelador ? (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2 }}>
-          <Linha emojis={["🧊", "🍦"]} />
-          <Linha emojis={["🧊"]} />
+        <View style={{ flex: 1, justifyContent: "space-evenly", paddingVertical: 4 }}>
+          <Prateleira comidas={["sorvete"]} lado={26} />
+          <Prateleira comidas={["gelo"]} lado={24} ultima />
         </View>
       ) : (
         <View style={{ flex: 1, justifyContent: "space-evenly", paddingVertical: 2 }}>
-          <Prateleira emojis={["🥛", "🧀"]} />
-          <Prateleira emojis={["🍓", "🥕"]} />
-          <Prateleira emojis={["🍎", "🍐"]} ultima />
+          <Prateleira comidas={["leite", "queijo"]} />
+          <Prateleira comidas={["iogurte", "morangos"]} />
+          <Prateleira comidas={["cenouras", "frutas"]} ultima />
         </View>
       )}
       {noite ? (
@@ -263,18 +269,41 @@ function MioloDaGeladeira({ congelador, noite }: { congelador: boolean; noite: b
   );
 }
 
-function Linha({ emojis }: { emojis: string[] }) {
-  return (
-    <Text allowFontScaling={false} style={{ fontSize: 12, lineHeight: 15, textAlign: "center" }}>
-      {emojis.join(" ")}
-    </Text>
-  );
-}
+/** O que há na geladeira e no forno (17/12/2026: eram emojis do sistema). */
+const COMIDA = {
+  leite: require("../../../assets/quartinho/comida/leite.webp"),
+  queijo: require("../../../assets/quartinho/comida/queijo.webp"),
+  morangos: require("../../../assets/quartinho/comida/morangos.webp"),
+  cenouras: require("../../../assets/quartinho/comida/cenouras.webp"),
+  frutas: require("../../../assets/quartinho/comida/frutas.webp"),
+  iogurte: require("../../../assets/quartinho/comida/iogurte.webp"),
+  sorvete: require("../../../assets/quartinho/comida/sorvete.webp"),
+  gelo: require("../../../assets/quartinho/comida/gelo.webp"),
+  biscoitos: require("../../../assets/quartinho/comida/biscoitos.webp"),
+} as const;
 
-function Prateleira({ emojis, ultima = false }: { emojis: string[]; ultima?: boolean }) {
+function Prateleira({
+  comidas,
+  lado = 22,
+  ultima = false,
+}: {
+  comidas: (keyof typeof COMIDA)[];
+  lado?: number;
+  ultima?: boolean;
+}) {
   return (
-    <View style={{ alignItems: "center" }}>
-      <Linha emojis={emojis} />
+    /* Encostadas à esquerda: aberta, a porta cobre a metade da direita. */
+    <View style={{ alignItems: "flex-start" }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 1, paddingLeft: 3 }}>
+        {comidas.map((c) => (
+          <Image
+            key={c}
+            source={COMIDA[c]}
+            contentFit="contain"
+            style={{ width: lado, height: lado }}
+          />
+        ))}
+      </View>
       {ultima ? null : (
         <View
           style={{
@@ -301,9 +330,11 @@ function MioloDoForno({ noite }: { noite: boolean }) {
       />
       {/* A bandeja no meio: embaixo, a porta aberta a cobria. */}
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 4 }}>
-        <Text allowFontScaling={false} style={{ fontSize: 11, lineHeight: 13 }}>
-          🍪🍪
-        </Text>
+        <Image
+          source={COMIDA.biscoitos}
+          contentFit="contain"
+          style={{ width: "88%", height: 26 }}
+        />
         {/* A grade. */}
         <View
           style={{
@@ -466,19 +497,22 @@ function Cortina({
 export const ToquesDasCoisas = memo(function ToquesDasCoisas({
   comodo,
   estado,
+  luminaria,
   largura: L,
   altura: A,
   aoTocar,
 }: {
   comodo: Comodo;
   estado: EstadoDasCoisas;
+  /** A luminária de teto posta: as embutidas sumiram, e não há o que tocar nelas. */
+  luminaria: IdDoItem | null;
   largura: number;
   altura: number;
   aoTocar: (c: Coisa) => void;
 }) {
   return (
     <>
-      {coisasDoComodo(comodo).map((c) => {
+      {coisasNaTela(comodo, luminaria).map((c) => {
         const ligado = ligada(estado, chaveDaCoisa(c));
         const rotulo =
           c.tipo === "luz"
@@ -513,9 +547,14 @@ export const ToquesDasCoisas = memo(function ToquesDasCoisas({
 
 /* ── As luzes ─────────────────────────────────────────────────────────── */
 
+/** As coisas do cômodo, sem as luzes embutidas quando há uma luminária de teto. */
+const coisasNaTela = (comodo: Comodo, luminaria: IdDoItem | null) =>
+  coisasDoComodo(comodo).filter((c) => !luminaria || c.tipo !== "luz");
+
 export const LuzesDasCoisas = memo(function LuzesDasCoisas({
   comodo,
   estado,
+  luminaria,
   noite,
   camada,
   largura: L,
@@ -523,6 +562,8 @@ export const LuzesDasCoisas = memo(function LuzesDasCoisas({
 }: {
   comodo: Comodo;
   estado: EstadoDasCoisas;
+  /** A luminária de teto posta no cômodo (17/12/2026), ou as embutidas. */
+  luminaria: IdDoItem | null;
   noite: boolean;
   /**
    * `pintura` (07/12/2026): a luz que cai na parede e no chão — o clarão do
@@ -536,24 +577,37 @@ export const LuzesDasCoisas = memo(function LuzesDasCoisas({
   altura: number;
 }) {
   if (camada === "pintura")
-    return <LuzDoTetoNaPintura comodo={comodo} estado={estado} noite={noite} L={L} A={A} />;
-  return <LuzesNoAr comodo={comodo} estado={estado} noite={noite} L={L} A={A} />;
+    return (
+      <LuzDoTetoNaPintura
+        comodo={comodo}
+        estado={estado}
+        luminaria={luminaria}
+        noite={noite}
+        L={L}
+        A={A}
+      />
+    );
+  return (
+    <LuzesNoAr comodo={comodo} estado={estado} luminaria={luminaria} noite={noite} L={L} A={A} />
+  );
 });
 
 function LuzDoTetoNaPintura({
   comodo,
   estado,
+  luminaria,
   noite,
   L,
   A,
 }: {
   comodo: Comodo;
   estado: EstadoDasCoisas;
+  luminaria: IdDoItem | null;
   noite: boolean;
   L: number;
   A: number;
 }) {
-  const acesas = luzesAcesas(estado, comodo);
+  const acesas = luzesAcesas(estado, comodo, luminaria);
   /* De noite, cada luz acesa clareia o cômodo inteiro um pouco (o quarto
      escuro "acende"); de dia a luz do sol já está lá. */
   const clareia = useTransicao(noite && acesas > 0, 420);
@@ -571,7 +625,7 @@ function LuzDoTetoNaPintura({
           />
         </Animated.View>
       ) : null}
-      {coisasDoComodo(comodo).map((c) =>
+      {coisasNaTela(comodo, luminaria).map((c) =>
         c.tipo === "luz" ? (
           <PocaDoTeto
             key={c.id}
@@ -624,12 +678,14 @@ function PocaDoTeto({
 function LuzesNoAr({
   comodo,
   estado,
+  luminaria,
   noite,
   L,
   A,
 }: {
   comodo: Comodo;
   estado: EstadoDasCoisas;
+  luminaria: IdDoItem | null;
   noite: boolean;
   L: number;
   A: number;
@@ -655,7 +711,7 @@ function LuzesNoAr({
           },
         ]}
       />
-      {coisasDoComodo(comodo).map((c) =>
+      {coisasNaTela(comodo, luminaria).map((c) =>
         c.tipo === "luz" ? (
           <LuzDoTeto
             key={c.id}

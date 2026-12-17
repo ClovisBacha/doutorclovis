@@ -257,6 +257,24 @@ ERA a paleta do Claude; não volte a ela.
 - **A aula abre no roxo da aula** (`abertura-da-aula.tsx`, 25/11/2026, o
   dono: "abre uma tela verde muito feia [...] a do aprendizado, ela é roxa"):
   o violeta do jogo, e não mais a cor da semana (a 24 é verde-água).
+- ⚠️ **A AULA SE LÊ EM CARTÕES, NO CÉU DO APP (pedido do dono, 17/12/2026)**:
+  "mais claras [...] mais interativo [...] mais imersivo, um pouco mais
+  tecnológico". A lição são cartões que se passam (`lib/jornada/
+licao-em-cartoes.ts`: capa, texto, "Você sabia?"), com a primeira frase em
+  negrito e o objeto do assunto do dia (`assuntoDaAula`, pelo `D % 7`); o "Você
+  sabia?" é uma bolha de sabão que se estoura; "verdadeiro ou falso" é um cartão
+  que se arrasta para o lado. As peças: `componentes/aula/` (`casca`, `licao`,
+  `pergunta`). Nenhuma palavra da lição se perde ao cortar em cartões
+  (`licao-em-cartoes.test.ts`, nos 294 dias). ⚠️ Só o DEDO muda a página pela
+  rolagem; a que o botão pediu é conferida 600 ms depois (um toque no caminho
+  para a rolagem do iPhone). Tudo o que se arrasta tem também o botão.
+- ⚠️ **AS FIGURAS DOS EXERCÍCIOS SÃO DO DESENHO DA CASA (17/12/2026)**: "deixar
+  eles mais com a própria cara dos itens da nossa decoração da casa". O mapa é
+  um só, `componentes/figuras-dos-exercicios.ts`; nenhuma tela volta às artes de
+  `src/assets/grades`, `sons` ou `bebe` (`figuras-dos-exercicios.test.ts`).
+- ⚠️ **A área segura de uma atividade é `AreaSegura`** (`atividade.tsx`), pela
+  medida do aparelho: o `SafeAreaView` nativo se media no meio da animação e
+  ficava em zero nas telas de noite (o X em cima do relógio, 17/12/2026).
 - **A splash do iPhone é o céu da noite da trilha com a Bolha de capelo**
   (25/11/2026, o dono: "esse fundo azul ficou muito feio"): `abertura-ios.png`
   em tela cheia (`ios` do `expo-splash-screen` no `app.json`), feita por
@@ -340,6 +358,12 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   por cima a lente desligada na cor do teto (o dono, 26/11: "parecem estar
   acesas já antes de ligar"). No quarto, cada toque acende o par do lado (o
   ponto do fundo e o da frente, que fica sob o alto da tela).
+  ⚠️ **A LUZ DO TETO SE TROCA (17/12/2026)**: a aba "Teto" de cada cômodo tem
+  luminárias (`teto-*`, uma por vez), e com uma posta as embutidas da pintura
+  somem sob `teto-liso-*.webp` (`scripts/preparar-teto.mjs`: rode de novo se uma
+  pintura mudar) e deixam de se tocar. ⚠️ A porta da geladeira e a do forno
+  giram numa camada só delas: sem isso, o giro em 3D fazia os itens em volta
+  piscarem (o dono, 17/12).
 - ⚠️ **O BANHO DO BEBÊ E OS MODELOS (27/11/2026, arte do Higgsfield)**: o
   dono aprovou o piloto ("a qualidade está aprovada") e pediu "pelo menos uns
   2 itens de cada elemento" e o banho em que "a pessoa vai poder mudar o
@@ -445,6 +469,13 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
     cômodo, com a roupa dele, dormindo à noite até ser tocada. Cede o lado ao
     item que a mãe pôs ali e some se os dois lados estão tomados
     (`ladoDaBolha`); decorando, sai da frente, e a fala volta para o alto.
+    ⚠️ **Ela fala e SAI (pedido do dono, 17/12/2026)**: "depois de uns 5 segundos
+    ali sair [...] sempre quando ele voltasse com uma frase nova [...] pelo menos
+    umas 30 frases em cada um". `useVozDaBolha` (`voz-da-bolha.ts`) e o poço
+    (`lib/quartinho/falas-da-casa.ts`: 36 de sempre por cômodo, mais as da hora,
+    da semana e dos itens; frase nova no FIM). Ficam duas bolhinhas no lugar dela,
+    que a chamam; cada toque, uma frase que a mãe ainda não ouviu (só os ids, no
+    aparelho: `dc-quartinho-falas:<uid>`). Sozinha, volta no máximo quatro vezes.
   - O céu do app é do app (`assets/ceu/`, por `scripts/mudar-a-lua.mjs`: a lua
     saiu de trás do número), e a Bolha do céu não tem mais sombra no chão.
   - ⚠️ **Quarta rodada (16/12/2026, o dono: "chegar no nível 10 em todos esses
