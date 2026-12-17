@@ -3,13 +3,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import Award from "lucide-react-native/icons/award";
 import BookOpen from "lucide-react-native/icons/book-open";
-import CalendarHeart from "lucide-react-native/icons/calendar-heart";
 import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Flame from "lucide-react-native/icons/flame";
-import House from "lucide-react-native/icons/house";
-import Moon from "lucide-react-native/icons/moon";
-import Sparkles from "lucide-react-native/icons/sparkles";
 import {
   Fragment,
   useCallback,
@@ -21,25 +17,21 @@ import {
 } from "react";
 import { Animated, Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BOLHA } from "~/componentes/artes";
-import { Botao, TituloDaSecao, toque, useFimDaRolagem } from "~/componentes/base";
+import { BOLHA, BOLHA_DO_CEU, CARINHA } from "~/componentes/artes";
+import { figuraDoDesafio } from "~/componentes/figuras";
+import { Botao, TituloDaSecao, Tocavel, toque, useFimDaRolagem } from "~/componentes/base";
+import { useAcabouDeFazer, type Caderninho } from "~/componentes/bolha/caderninho";
 import { ConversaComABolha, PainelDaBolha } from "~/componentes/bolha/conversa";
-import {
-  CEUS,
-  ceuDaHora,
-  CeuVivo,
-  sombraDoTexto,
-  useCeuDasAbas,
-  type Ceu,
-} from "~/componentes/ceu-vivo";
+import { PalcoDaBolha, usePalcoDaBolha } from "~/componentes/bolha/palco";
+import { CEUS, ceuDaHora, CeuVivo, useCeuDasAbas, type Ceu } from "~/componentes/ceu-vivo";
 import { Brilho } from "~/componentes/jornada/atividade";
 import { rota } from "~/componentes/jornada/bancada";
-import { Selo } from "~/componentes/jornada/ceu-do-bebe";
-import { AjudaAgora } from "~/componentes/jornada/cuidado";
+import { AltoDoBebe, desvioDaBolha } from "~/componentes/jornada/ceu-do-bebe";
+import { Apoio } from "~/componentes/jornada/cuidado";
 import type { LeituraDasConquistas } from "~/componentes/jornada/economia";
 import { AnelDoDia, ARTE, FICHA, useMomentoDoDia } from "~/componentes/jornada/hoje";
 import { Confete, Folha } from "~/componentes/jornada/pecas";
-import { ArteDaBolha, useParalaxe } from "~/componentes/movimento";
+import { useParalaxe } from "~/componentes/movimento";
 import { Painel, RAIO_DENTRO_DO_PAINEL } from "~/componentes/painel";
 import { Vidro } from "~/componentes/vidro";
 import {
@@ -47,6 +39,7 @@ import {
   type ContextoDaBolha,
   type Destino,
   type DestinoNoPos,
+  type PoseDaBolha,
 } from "~/lib/bolha/conversa";
 import { clarear, comAlfa } from "~/lib/cor";
 import { montarGrade, paraResgatar, placar } from "~/lib/jornada/conquistas";
@@ -54,9 +47,7 @@ import type { FlagsDoDia } from "~/lib/jornada/momentos";
 import {
   arrumarODiaDoPos,
   diasDeVoces,
-  faseDoPos,
   figurinhaDoPos,
-  HUMORES_DO_POS,
   humorPedeApoio,
   nestaSemanaDoPos,
   TAREFAS_DO_POS,
@@ -71,6 +62,7 @@ import {
   espaco,
   folha,
   fonte,
+  folgaDoNumero,
   fonteDoNumero,
   luz,
   ouro,
@@ -130,9 +122,6 @@ const TEXTO_DA_ATIVIDADE: Record<
 
 type Icone = ComponentType<{ size?: number; color?: string; strokeWidth?: number; fill?: string }>;
 
-/** A fase com um ícone de traço (o emoji da tabela do site repetia a mamadeira). */
-const ICONE_DA_FASE: Record<number, Icone> = { 1: House, 2: Moon, 3: Sparkles };
-
 const FIO = StyleSheet.hairlineWidth;
 
 /** O material dos blocos dentro de um painel: branco com a luz, o fio e a sombra. */
@@ -154,8 +143,6 @@ export function TelaDoQuartoTrimestre({
   idadeDias,
   semana,
   formou,
-  saudacao,
-  data,
   hora,
   nomeDoBebe,
   flags,
@@ -175,6 +162,8 @@ export function TelaDoQuartoTrimestre({
   aoVerTrilha,
   aoVerAlbum,
   direita,
+  caderninho,
+  daBolha,
 }: {
   D: number;
   /** A jornada já foi lida do aparelho (`loja.pronto`). */
@@ -184,8 +173,6 @@ export function TelaDoQuartoTrimestre({
   semana: number;
   /** Passou das 12 semanas: a jornada do 4º trimestre terminou. */
   formou: boolean;
-  saudacao: string;
-  data: string;
   hora: number;
   nomeDoBebe: string | null;
   /** As flags do dia de hoje (`dc-path-pos-day-<D>`). */
@@ -223,6 +210,10 @@ export function TelaDoQuartoTrimestre({
   aoVerAlbum: () => void;
   /** O canto direito do topo: a foto dela, que abre o Perfil. */
   direita?: ReactNode;
+  /** O que a Bolha lembra dela (16/12/2026): sem ele, conversa sem lembrar. */
+  caderninho?: Caderninho;
+  /** O que a aba lê da jornada para a conversa (ontem, o nascimento). */
+  daBolha?: Pick<ContextoDaBolha, "ontemFeitos" | "fechouOntem" | "nascimento">;
 }) {
   const topo = useSafeAreaInsets().top;
   /* Dentro das abas, o céu é o delas (um só, atrás de todas); fora, o seu. */
@@ -255,6 +246,8 @@ export function TelaDoQuartoTrimestre({
     chama,
     desafio: formou ? null : (desafio?.label ?? null),
     formou,
+    sabe: caderninho?.sabe,
+    daBolha,
   });
   const aoAbrirDaBolha = useCallback(
     (d: Destino) => {
@@ -267,6 +260,8 @@ export function TelaDoQuartoTrimestre({
     },
     [aoFazerDesafio, aoVerTrilha, aoAbrir],
   );
+  /* A Bolha do céu é quem fala, como na gestação (16/12/2026). */
+  const { pose, palco, tocar } = usePalcoDaBolha();
   /* "Como você está hoje", na lista, rola até a Bolha (que pergunta). */
   const yDaBolha = useRef(0);
 
@@ -299,42 +294,50 @@ export function TelaDoQuartoTrimestre({
         showsVerticalScrollIndicator={false}
         onScroll={aoRolar}
         scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <View onLayout={(e) => setAlturaDoCeu(Math.round(e.nativeEvent.layout.height))}>
           <CeuDoColo
             topo={topo}
             ceu={ceu}
-            data={data}
-            saudacao={saudacao}
+            chama={chama}
+            aoVerTrilha={aoVerTrilha}
             direita={direita}
             nomeDoBebe={nomeDoBebe}
             semana={semana}
             idadeDias={idadeDias}
             formou={formou}
             rolagem={rolagem}
+            pose={pose}
+            aoTocarNela={tocar}
           />
         </View>
 
         {/* Os blocos, soltos sobre o céu. */}
         <View style={{ paddingHorizontal: 12, gap: 14 }}>
-          {avisos}
-
-          {/* A Bolha guia: a primeira coisa depois do céu, como na gestação. */}
+          {/* A Bolha guia: a primeira coisa depois do céu, como na gestação, e o
+              painel é o balão dela. */}
           <View
             onLayout={(e) => {
               yDaBolha.current = e.nativeEvent.layout.y;
             }}
           >
-            <PainelDaBolha>
-              <ConversaComABolha
-                key={bolha.chave}
-                contexto={bolha.contexto}
-                aoAbrir={aoAbrirDaBolha}
-                aoMarcarHumor={aoMarcarHumor}
-              />
-              {humorPedeApoio(humorDeHoje) ? <Apoio /> : null}
-            </PainelDaBolha>
+            <PalcoDaBolha.Provider value={palco}>
+              <PainelDaBolha bico={desvioDaBolha(semana)}>
+                <ConversaComABolha
+                  key={bolha.chave}
+                  contexto={bolha.contexto}
+                  aoAbrir={aoAbrirDaBolha}
+                  aoMarcarHumor={aoMarcarHumor}
+                  lembrar={caderninho?.lembrar}
+                  pronto={caderninho?.pronto}
+                />
+                {humorPedeApoio(humorDeHoje) ? <Apoio /> : null}
+              </PainelDaBolha>
+            </PalcoDaBolha.Provider>
           </View>
+          {avisos}
 
           {formou ? (
             <Formatura quem={quem} />
@@ -367,9 +370,12 @@ export function TelaDoQuartoTrimestre({
               {dia.destaque === "desafio" && desafio ? (
                 <Destaque
                   arte={
-                    <Text allowFontScaling={false} style={{ fontSize: 64, lineHeight: 78 }}>
-                      {desafio.emoji}
-                    </Text>
+                    <Image
+                      source={figuraDoDesafio(desafio.emoji)}
+                      style={{ width: 92, height: 92 }}
+                      contentFit="contain"
+                      accessible={false}
+                    />
                   }
                   sobrelinha="O desafio de hoje"
                   titulo={desafio.label}
@@ -517,6 +523,8 @@ function useBolhaDoPos({
   chama,
   desafio,
   formou,
+  sabe,
+  daBolha,
 }: {
   D: number;
   /** A jornada já foi lida do aparelho: antes disso, o que "aparece feito" não acabou de ser feito. */
@@ -530,26 +538,13 @@ function useBolhaDoPos({
   chama: number;
   desafio: string | null;
   formou: boolean;
+  sabe?: Caderninho["sabe"];
+  daBolha?: Pick<ContextoDaBolha, "ontemFeitos" | "fechouOntem" | "nascimento">;
 }): { chave: string; contexto: ContextoDaBolha } {
   const feitos = ORDEM_DOS_PASSOS.filter((p) =>
     p === "desafio" || p === "leitura" ? !!flags[p] : !!flags[`w_${p}`],
   );
-  const assinatura = `${D}:${feitos.join(",")}`;
-  /* O que mudou desde o último desenho (o padrão do React para "guardar o que
-     veio antes": o estado se ajusta no próprio desenho, sem efeito). */
-  const [marca, setMarca] = useState<{
-    assinatura: string;
-    pronto: boolean;
-    recem: DestinoNoPos[];
-  }>({ assinatura, pronto, recem: [] });
-  if (marca.assinatura !== assinatura || marca.pronto !== pronto) {
-    const [diaAntes, antes = ""] = marca.assinatura.split(":");
-    const ja = diaAntes === String(D) ? antes.split(",") : [];
-    /* O dia que chega do aparelho na abertura não é "acabou de fazer". */
-    const recem = marca.pronto && pronto ? feitos.filter((p) => !ja.includes(p)) : [];
-    setMarca({ assinatura, pronto, recem });
-  }
-  const recem = marca.assinatura === assinatura && marca.pronto === pronto ? marca.recem : [];
+  const { chave: assinatura, recem } = useAcabouDeFazer(D, pronto, feitos);
   const contexto = useMemo<ContextoDaBolha>(
     () => ({
       hora,
@@ -570,6 +565,8 @@ function useBolhaDoPos({
         formou,
         recem,
       },
+      ...daBolha,
+      ...sabe,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -585,6 +582,8 @@ function useBolhaDoPos({
       desafio,
       formou,
       recem,
+      daBolha,
+      sabe,
     ],
   );
   return { chave: assinatura, contexto };
@@ -594,49 +593,52 @@ function useBolhaDoPos({
    O céu: a Bolha e o número da semana de vida
    ══════════════════════════════════════════════════════════════════════════ */
 
-/** O lado da Bolha no céu. */
-const BEBE = 200;
+/** O lado da Bolha no céu (o mesmo da gestação). */
+const BEBE = 212;
 /** O número fica no alto e a Bolha embaixo, por cima dele: a parte de cima do
  *  número aparece acima dela, como o da gestação. */
-const ALTURA_DAS_CAMADAS = BEBE + 92;
+const ALTURA_DAS_CAMADAS = BEBE + 60;
 
 /**
- * O HERÓI: o bom-dia, o número da semana de vida e a Bolha na frente dele, em
- * camadas que a rolagem separa — o número anda a 0,4 da rolagem e a Bolha a
- * 0,2 (os dois ficam para trás do texto, que anda inteiro). Embaixo, o nome, a
- * semana em texto (o número é enfeite: o leitor de tela não o lê) e as duas
- * etiquetas: os dias de vocês e a fase.
+ * O HERÓI, no mesmo desenho da gestação (16/12/2026): no alto, o nome, a semana
+ * de vida e os dias de vocês, com a chama; o número da semana gigante (enfeite:
+ * o leitor de tela não o lê) e a Bolha na frente dele, em camadas que a rolagem
+ * separa (o número anda a 0,4 da rolagem e a Bolha a 0,2). Embaixo dela começa
+ * o balão da conversa.
  *
  * 19/11/2026: o recém-nascido ilustrado saiu (o dono: "tirar as imagens dos
  * bebês [...] o número 24 ali estava muito bacana"). Na frente do número, a
- * Bolha apaixonada (os coraçõezinhos: vocês dois), sem brilho atrás.
+ * Bolha, que aqui é a apaixonada (os coraçõezinhos: vocês dois) quando a fala
+ * não pede outra pose, sem brilho atrás.
  */
 function CeuDoColo({
   topo,
   ceu,
-  data,
-  saudacao,
+  chama,
+  aoVerTrilha,
   direita,
   nomeDoBebe,
   semana,
   idadeDias,
   formou,
   rolagem,
+  pose,
+  aoTocarNela,
 }: {
   topo: number;
   ceu: Ceu;
-  data: string;
-  saudacao: string;
+  chama: number;
+  aoVerTrilha: () => void;
   direita?: ReactNode;
   nomeDoBebe: string | null;
   semana: number;
   idadeDias: number;
   formou: boolean;
   rolagem: Animated.Value;
+  pose: PoseDaBolha;
+  aoTocarNela: () => void;
 }) {
-  const sombraDoCeu = sombraDoTexto(ceu);
-  const fase = faseDoPos(semana);
-  const IconeDaFase = ICONE_DA_FASE[fase.n] ?? Sparkles;
+  const desvio = desvioDaBolha(semana);
   const camada = (fator: number) =>
     rolagem.interpolate({
       inputRange: [0, 800],
@@ -644,49 +646,19 @@ function CeuDoColo({
       extrapolate: "clamp",
     });
   return (
-    <View style={{ paddingBottom: espaco.lg }}>
-      <View
-        style={{
-          paddingTop: topo + espaco.md,
-          paddingHorizontal: 20,
-          flexDirection: "row",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: espaco.sm,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              ...fonte.forte,
-              ...escala.nota,
-              letterSpacing: 1,
-              textTransform: "uppercase",
-              color: ceu.sec,
-              ...sombraDoCeu,
-            }}
-          >
-            {data}
-          </Text>
-          <Text
-            accessibilityRole="header"
-            style={{
-              marginTop: 2,
-              ...fonte.display,
-              ...escala.titulo1,
-              letterSpacing: -0.2,
-              color: ceu.tinta,
-              ...sombraDoCeu,
-            }}
-          >
-            {saudacao}
-          </Text>
-        </View>
-        {direita}
-      </View>
+    <View>
+      <AltoDoBebe
+        topo={topo}
+        ceu={ceu}
+        titulo={nomeDoBebe ?? "Seu bebê"}
+        sub={`${formou ? "12 semanas completas" : `Semana ${semana} de vida`} · ${diasDeVoces(idadeDias).toLowerCase()}`}
+        chama={chama}
+        aoVerTrilha={aoVerTrilha}
+        direita={direita}
+      />
 
-      <View style={{ height: ALTURA_DAS_CAMADAS, marginTop: espaco.xs }}>
-        {/* 1 · O número da semana de vida, atrás do bebê. */}
+      <View style={{ height: ALTURA_DAS_CAMADAS }}>
+        {/* 1 · O número da semana de vida, atrás da Bolha. */}
         <Animated.View
           pointerEvents="none"
           accessible={false}
@@ -696,7 +668,9 @@ function CeuDoColo({
             position: "absolute",
             left: 0,
             right: 0,
-            top: -30,
+            /* Medido no iPhone 17: mais alto que isto, ele encosta na linha dos
+               dias (a letra do sistema começa mais em cima que a da web). */
+            top: -12,
             alignItems: "center",
             transform: [{ translateY: camada(0.4) }],
           }}
@@ -704,13 +678,12 @@ function CeuDoColo({
           <Text
             allowFontScaling={false}
             style={{
-              /* Um algarismo só: o número e a Bolha se afastam para os lados
-                 (como no céu da gestação e na festa da semana). */
-              marginRight: semana < 10 ? 84 : 0,
+              marginRight: desvio * 2,
               ...fonteDoNumero,
               fontSize: 220,
               lineHeight: 228,
               letterSpacing: -10,
+              ...folgaDoNumero(10),
               fontVariant: ["tabular-nums"],
               color: ceu.numero,
               textShadowColor: "rgba(70,50,130,0.16)",
@@ -724,60 +697,32 @@ function CeuDoColo({
 
         {/* 2 · A Bolha, na frente (nada atrás dela: nem brilho, nem disco). */}
         <Animated.View
-          pointerEvents="none"
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
+          pointerEvents="box-none"
           style={{
             position: "absolute",
             left: 0,
             right: 0,
-            top: ALTURA_DAS_CAMADAS - BEBE,
+            top: ALTURA_DAS_CAMADAS - BEBE + 8,
             alignItems: "center",
             justifyContent: "center",
             transform: [{ translateY: camada(0.2) }],
           }}
         >
-          <View style={{ marginLeft: semana < 10 ? 92 : 0 }}>
-            <ArteDaBolha humor="apaixonado" tamanho={BEBE} />
-          </View>
-        </Animated.View>
-      </View>
-
-      <View style={{ alignItems: "center", marginTop: espaco.xs }}>
-        {nomeDoBebe ? (
-          <Text
-            style={{
-              ...fonte.display,
-              ...escala.titulo1,
-              letterSpacing: -0.2,
-              color: ceu.tinta,
-              ...sombraDoCeu,
-            }}
+          <Tocavel
+            aoTocar={aoTocarNela}
+            rotulo="A Bolha, a sua guia. Toque para mudar de assunto"
+            profundidade={0.96}
+            estilo={{ marginLeft: desvio * 2 }}
           >
-            {nomeDoBebe}
-          </Text>
-        ) : null}
-        <Text
-          style={{
-            paddingHorizontal: espaco.lg,
-            textAlign: "center",
-            ...fonte.media,
-            ...escala.legenda,
-            color: ceu.sec,
-            ...sombraDoCeu,
-          }}
-        >
-          {formou ? "12 semanas completas" : `Semana ${semana} de vida`}
-        </Text>
-        <View style={{ flexDirection: "row", gap: espaco.sm, marginTop: 10 }}>
-          <Selo icone={<CalendarHeart size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-            {diasDeVoces(idadeDias)}
-          </Selo>
-          <Selo icone={<IconeDaFase size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-            {fase.name}
-          </Selo>
-        </View>
+            <Image
+              source={BOLHA_DO_CEU[pose === "feliz" ? "apaixonado" : pose]}
+              allowDownscaling={false}
+              style={{ width: BEBE, height: BEBE }}
+              contentFit="contain"
+              accessible={false}
+            />
+          </Tocavel>
+        </Animated.View>
       </View>
     </View>
   );
@@ -1033,11 +978,16 @@ function LinhaDaTarefa({
   aoIrABolha: () => void;
 }) {
   if (tarefa === "humor") {
-    const h = HUMORES_DO_POS.find((x) => x.label === humorDeHoje);
     return (
       <LinhaDaLista
         ficha={cor.atencaoFundo}
-        arte={<Text style={{ fontSize: 24, lineHeight: 30 }}>{h?.emoji ?? "🙂"}</Text>}
+        arte={
+          <Image
+            source={CARINHA[humorDeHoje ?? "Bem"] ?? CARINHA.Bem}
+            contentFit="contain"
+            style={{ width: 36, height: 36 }}
+          />
+        }
         titulo="Como você está hoje"
         sub={
           !feita
@@ -1056,7 +1006,14 @@ function LinhaDaTarefa({
     return (
       <LinhaDaLista
         ficha={cor.rosaMarca}
-        arte={<Text style={{ fontSize: 24, lineHeight: 30 }}>{desafio.emoji}</Text>}
+        arte={
+          <Image
+            source={figuraDoDesafio(desafio.emoji)}
+            style={{ width: 34, height: 34 }}
+            contentFit="contain"
+            accessible={false}
+          />
+        }
         titulo={desafio.label}
         sub={feita ? "O desafio de hoje, feito" : "O desafio de hoje"}
         feito={feita}
@@ -1170,39 +1127,6 @@ function Destaque({
           aoTocar={aoTocar}
           estilo={{ alignSelf: "flex-start", marginTop: espaco.md }}
         />
-      </View>
-    </View>
-  );
-}
-
-/** O apoio: aparece quando ela diz que está triste. Sem alarme, com caminho. */
-function Apoio() {
-  return (
-    <View
-      style={{
-        borderRadius: RAIO_DENTRO_DO_PAINEL,
-        ...curva,
-        backgroundColor: cor.rosaMarca,
-        padding: 14,
-        gap: 2,
-      }}
-    >
-      <Text style={{ ...fonte.forte, ...escala.manchete, color: cor.textoDestaque }}>
-        Você não está sozinha
-      </Text>
-      <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoCorpo }}>
-        Dias assim acontecem. A qualquer hora, o CVV escuta, de graça.
-      </Text>
-      <View
-        style={{
-          marginTop: espaco.sm,
-          borderRadius: 14,
-          ...curva,
-          backgroundColor: luz.cartao,
-          paddingHorizontal: espaco.md,
-        }}
-      >
-        <AjudaAgora />
       </View>
     </View>
   );

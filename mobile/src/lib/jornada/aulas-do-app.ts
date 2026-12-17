@@ -77,6 +77,12 @@ export function tituloDaAulaDoApp(D: number): string | null {
   return ASSUNTOS[String(D)] ?? null;
 }
 
+/** O mesmo assunto sem o "Semana 24: " da frente, para onde a semana já está escrita. */
+export function assuntoSemASemana(D: number): string | null {
+  const t = tituloDaAulaDoApp(D)?.replace(/^Semana \d+: /, "");
+  return t ? t[0]!.toUpperCase() + t.slice(1) : null;
+}
+
 /**
  * A aula do app no dia D, sem esperar: o banco do app vem no pacote (só o
  * trimestre do dia é montado). `null` fora de 7–300.

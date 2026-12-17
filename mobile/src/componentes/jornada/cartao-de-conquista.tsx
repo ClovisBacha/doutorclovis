@@ -1,8 +1,10 @@
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import IconeDeCompartilhar from "lucide-react-native/icons/share";
 import { useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { toque } from "~/componentes/base";
+import { frutaDaSemana } from "~/componentes/figuras";
 import { Brilho } from "~/componentes/jornada/atividade";
 import { FolhaDeCompartilhar } from "~/componentes/jornada/compartilhar";
 import { useMolaDeToque } from "~/componentes/movimento";
@@ -44,8 +46,10 @@ export type DadosDoCartaoDeConquista = {
   /** A linha de cima, em maiúsculas: "Conquista desbloqueada", "Novo marco"… */
   eyebrow: string;
   titulo: string;
-  /** Um emoji: a arte do cartão. */
+  /** Um emoji: a arte do cartão (e a da legenda, que é texto). */
   arte: string;
+  /** A semana do cartão do marco: no lugar do emoji, a fruta dela. */
+  semana?: number;
   detalhe?: string | null;
   /** A raridade, quando é uma conquista ("Épico"). */
   selo?: string | null;
@@ -96,9 +100,17 @@ export function CartaoDeConquista({ d }: { d: DadosDoCartaoDeConquista }) {
           style={{ marginTop: 22, alignItems: "center", justifyContent: "center", height: 196 }}
         >
           <Brilho tamanho={240} tinta={cor.branco} />
-          <Text allowFontScaling={false} style={{ fontSize: 108, lineHeight: 128 }}>
-            {d.arte}
-          </Text>
+          {d.semana != null ? (
+            <Image
+              source={frutaDaSemana(d.semana)}
+              contentFit="contain"
+              style={{ width: 168, height: 168 }}
+            />
+          ) : (
+            <Text allowFontScaling={false} style={{ fontSize: 108, lineHeight: 128 }}>
+              {d.arte}
+            </Text>
+          )}
         </View>
         {d.selo ? (
           <View

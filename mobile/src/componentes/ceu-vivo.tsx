@@ -52,7 +52,7 @@ export type Ceu = {
 
 export const CEUS: Record<FaseDoCeu, Ceu> = {
   amanhecer: {
-    arte: require("../../../src/assets/ceu/amanhecer.webp"),
+    arte: require("../../assets/ceu/amanhecer.webp"),
     tinta: "#2e2348",
     /* 4,5:1 sobre o lilás claro do pé do céu (era #55487e, 3,8:1). */
     sec: "#3b3064",
@@ -62,7 +62,7 @@ export const CEUS: Record<FaseDoCeu, Ceu> = {
     claro: true,
   },
   noite: {
-    arte: require("../../../src/assets/ceu/anoitecer.webp"),
+    arte: require("../../assets/ceu/anoitecer.webp"),
     tinta: "#ffffff",
     sec: "#dcd6ff",
     numero: "rgba(255,255,255,0.24)",

@@ -19,10 +19,18 @@
  * ⚠️ MODO CUIDADO: nada de bebê, de semana, de chama nem de contagem. O
  * lembrete vira "um minuto para você", e a semana nova não existe.
  *
+ * 16/12/2026 (o dono: "todos os dias de uma maneira personalizada, de uma
+ * maneira que nunca pareça igual"): o corpo é o RECADO DO DIA da Bolha
+ * (`recados.json`, um para cada dia), com títulos que se revezam; a chama e o
+ * "falta pouco" também têm várias falas. ⚠️ A tela bloqueada é pública: o que
+ * ela contou, como se sentiu e o que guardou NUNCA entra num aviso.
+ *
  * Sem react-native aqui: é testado pelo bun.
  */
 
 import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
+import { recadoDoDia } from "~/lib/bolha/assuntos";
+import { preencher } from "~/lib/bolha/escolher";
 import { nestaSemanaDoPos, ULTIMA_IDADE_DA_TRILHA } from "~/lib/jornada/pos-parto";
 
 export const DIAS_AGENDADOS = 14;
@@ -77,8 +85,6 @@ function noDia(agora: Date, mais: number, h: number, m: number): Date {
   return new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + mais, h, m, 0, 0);
 }
 
-const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** A primeira frase de um texto (o texto da semana é longo para um aviso). */
 export function primeiraFrase(texto: string): string {
   const m = /^(.+?[.!?])(\s|$)/.exec(texto.trim());
@@ -95,6 +101,72 @@ const CUIDADO: readonly [string, string][] = [
 
 /** O assunto da aula com o ponto final, sem dobrar a reticência do título cortado. */
 const comPonto = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+
+/** O da vez, pelo dia: o mesmo o dia todo, outro amanhã. */
+const daVez = <T>(lista: readonly T[], D: number): T =>
+  lista[((D % lista.length) + lista.length) % lista.length]!;
+
+/** Os títulos do recado do dia. São onze: nunca caem juntos com o ritmo da semana. */
+export const TITULOS_DO_RECADO: readonly string[] = [
+  "Oi, é a Bolha",
+  "Passei para te contar uma coisa",
+  "Um recado da Bolha",
+  "Pensei em você agora",
+  "Guardei esta para hoje",
+  "A Bolha passou na trilha",
+  "Cinco minutinhos comigo?",
+  "Vem ver o que eu encontrei",
+  "A Bolha mandou um bilhete",
+  "Hoje eu trouxe isto",
+  "Posso te contar uma curiosidade?",
+];
+
+/** A chama de hoje, sem ameaça: ela continua com um gesto só. */
+export const CORPOS_DA_CHAMA: readonly string[] = [
+  "Um cuidado hoje e a chama continua acesa. Passa aqui rapidinho?",
+  "A sua chama está linda daqui. Um minuto comigo e ela segue amanhã.",
+  "Escolhe um cuidado, o menor de todos. Já conta.",
+  "Estou de olho na sua chama por aqui. Vem dar um oi para ela?",
+  "Uma respiração, uma aula ou uma linha boa. Qual combina com agora?",
+  "Guardei o seu lugar na trilha. É só chegar.",
+  "Dois minutos bastam para a chama de hoje. Eu te espero.",
+];
+
+/** Ela já começou o dia. */
+export const CORPOS_DO_FALTA_POUCO: readonly string[] = [
+  "{feitos} de {total} feitos. Sem pressa, eu te espero.",
+  "Você já fez {feitos} de {total}. Se der vontade, eu estou por aqui.",
+  "{feitos} de {total}, e o dia ainda tem um cantinho livre. Vem?",
+  "O seu dia já tem {feitos} de {total}. O resto é só se for gostoso.",
+  "Contei aqui: {feitos} de {total}. Quer continuar comigo?",
+];
+
+function faltaPouco(c: ContextoDoLembrete): { titulo: string; corpo: string } {
+  const faltam = c.totalDoDia - c.feitosHoje;
+  if (faltam === 1)
+    return {
+      titulo: "Só falta um",
+      corpo: `Você já fez ${c.feitosHoje} de ${c.totalDoDia}. Mais um e ${
+        c.modo === "pos" ? "a figurinha da semana é sua" : "eu acendo a última estrela"
+      }.`,
+    };
+  return {
+    titulo: "O seu dia já começou bem",
+    corpo: daVez(CORPOS_DO_FALTA_POUCO, c.D ?? 0)
+      .replace("{feitos}", String(c.feitosHoje))
+      .replace("{total}", String(c.totalDoDia)),
+  };
+}
+
+/** O recado do dia, na voz da Bolha. */
+function recado(
+  c: ContextoDoLembrete,
+  modo: "gestacao" | "pos",
+  D: number,
+): { titulo: string; corpo: string } | null {
+  const r = recadoDoDia(modo, D);
+  return r ? { titulo: daVez(TITULOS_DO_RECADO, D), corpo: preencher(r.texto, c) } : null;
+}
 
 /**
  * O texto do cuidado de hoje para o dia `mais` dias à frente (0 = hoje).
@@ -122,7 +194,6 @@ export function textoDoCuidado(
   }
   const D = c.D + mais;
   const hoje = mais === 0;
-  const faltam = Math.max(0, c.totalDoDia - c.feitosHoje);
   if (c.modo === "pos") {
     const idade = (c.idadeDias ?? c.D - 7) + mais;
     if (idade > ULTIMA_IDADE_DA_TRILHA) {
@@ -131,18 +202,16 @@ export function textoDoCuidado(
         corpo: `Respirar, um momento com ${quem} ou uma coisa boa guardada. Quando der, eu estou aqui.`,
       };
     }
-    if (hoje && c.feitosHoje > 0) {
-      return {
-        titulo: "Falta pouco para fechar o dia",
-        corpo: `${c.feitosHoje} de ${c.totalDoDia} feitos. Sem pressa, eu te espero.`,
-      };
-    }
-    if (hoje && c.chama >= 2) {
+    if (hoje && c.feitosHoje > 0) return faltaPouco(c);
+    if (hoje && c.chama >= 2 && D % 2 === 0) {
       return {
         titulo: `${c.chama} dias seguidos`,
         corpo: "Um gesto hoje e a chama continua acesa. No seu ritmo.",
       };
     }
+    /* Um dia o recado, no outro o desafio. */
+    const r = D % 2 ? recado(c, "pos", D) : null;
+    if (r) return r;
     const desafio = c.desafio(D);
     return {
       titulo: "Como você está hoje?",
@@ -152,21 +221,13 @@ export function textoDoCuidado(
     };
   }
   /* Gestação. */
-  if (hoje && c.feitosHoje > 0) {
-    return {
-      titulo: "Falta pouco para fechar o dia",
-      corpo:
-        faltam === 1
-          ? `Você já fez ${c.feitosHoje} de ${c.totalDoDia} cuidados. Só mais um e eu acendo a última estrela.`
-          : `Você já fez ${c.feitosHoje} de ${c.totalDoDia} cuidados. Faltam ${faltam}, e eu te espero aqui.`,
-    };
-  }
-  if (hoje && c.chama >= 2) {
-    return {
-      titulo: `${c.chama} dias seguidos`,
-      corpo: "Um cuidado hoje e a chama continua acesa. Passa aqui rapidinho?",
-    };
-  }
+  if (hoje && c.feitosHoje > 0) return faltaPouco(c);
+  /* A chama e o recado se revezam: quem vem todo dia lia a mesma frase toda noite. */
+  if (hoje && c.chama >= 2 && D % 2 === 0)
+    return { titulo: `${c.chama} dias seguidos`, corpo: daVez(CORPOS_DA_CHAMA, D / 2) };
+  /* De três em três dias, o convite é a aula pelo nome dela; nos outros, o recado. */
+  const r = D % 3 ? recado(c, "gestacao", D) : null;
+  if (r) return r;
   const aula = c.aula?.(D);
   if (aula) {
     const [titulo, corpo] = (
@@ -178,7 +239,7 @@ export function textoDoCuidado(
           `Hoje o assunto é este: ${comPonto(aula)} Vem ver comigo?`,
         ],
       ] as const
-    )[((D % 3) + 3) % 3]!;
+    )[((Math.floor(D / 3) % 3) + 3) % 3]!;
     return { titulo, corpo };
   }
   const desafio = c.desafio(D);

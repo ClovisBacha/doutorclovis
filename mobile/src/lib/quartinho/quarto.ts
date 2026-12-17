@@ -1697,6 +1697,8 @@ export type Quartinho = {
   lugares?: Lugares;
   /** O tamanho, o giro, o lado e a ordem que ela deu a cada item (`Ajuste`). */
   ajustes?: Ajustes;
+  /** Os itens de boas-vindas do banho e da cozinha já foram postos: não voltam. */
+  boasVindas?: true;
 };
 
 export type Posicao = { x: number; base: number };
@@ -1751,13 +1753,41 @@ export function escolherAcabamento(
   return { ...q, acabamentos };
 }
 
-/** O quarto da primeira vez: a cômoda e a prateleira, para não abrir vazio. */
+/**
+ * O que já está posto na primeira vez, para nenhum cômodo abrir vazio: a cômoda,
+ * a prateleira e o moisés no quarto; a banheira e o tapete no banho, os potes e as
+ * margaridas na cozinha (16/12/2026). São itens que já são dela, e nenhum cumpre
+ * uma missão sozinho (`quarto.test.ts`).
+ */
+export const BOAS_VINDAS: Readonly<Record<Comodo, readonly IdDoItem[]>> = {
+  quarto: ["comoda", "prateleira", "moises"],
+  banho: ["banheira-classica", "tapete-nuvem"],
+  cozinha: ["potes", "margaridas"],
+};
+
 export const QUARTO_INICIAL: Quartinho = {
   v: 1,
-  postos: ["comoda", "prateleira"],
+  postos: COMODOS.flatMap((c) => BOAS_VINDAS[c.id]),
   missoes: {},
   memorias: [],
+  boasVindas: true,
 };
+
+/**
+ * Quem já tinha a casa antes das boas-vindas: o banho e a cozinha que ela NUNCA
+ * arrumou (nada lá hoje, nem nas lembranças) ganham os itens, uma vez só. No que
+ * ela já mexeu, ninguém mexe.
+ */
+function darBoasVindas(postos: readonly IdDoItem[], memorias: readonly Memoria[]): IdDoItem[] {
+  const arrumou = (c: Comodo) =>
+    [postos, ...memorias.map((m) => m.postos)].some((l) =>
+      l.some((id) => ITEM_POR_ID[id].comodo === c),
+    );
+  return [
+    ...postos,
+    ...(["banho", "cozinha"] as const).flatMap((c) => (arrumou(c) ? [] : BOAS_VINDAS[c])),
+  ];
+}
 
 const ehItem = (x: unknown): x is IdDoItem => typeof x === "string" && x in ITEM_POR_ID;
 
@@ -1775,6 +1805,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     acabamentos?: unknown;
     lugares?: unknown;
     ajustes?: unknown;
+    boasVindas?: unknown;
   };
   const postos = Array.isArray(o.postos) ? [...new Set(o.postos.filter(ehItem))] : [];
   const missoes: Quartinho["missoes"] = {};
@@ -1818,9 +1849,10 @@ export function lerQuartinho(v: unknown): Quartinho {
       if ((o.acabamentos as Record<string, unknown>)[a.id] === "b") acabamentos[a.id] = "b";
   return {
     v: 1,
-    postos,
+    postos: o.boasVindas === true ? postos : darBoasVindas(postos, memorias),
     missoes,
     memorias: memorias.slice(-MAXIMO_DE_MEMORIAS),
+    boasVindas: true,
     ...(ar ? { ar } : {}),
     ...(Object.keys(acabamentos).length ? { acabamentos } : {}),
     ...(Object.keys(lugares).length ? { lugares } : {}),
@@ -2080,6 +2112,36 @@ export function missaoDoDia(
   const proxima = alcance("tem") ?? alcance("compra");
   if (!proxima) return { estado: "nenhuma" };
   return { estado: "aberta", missao: proxima, ...progressoDaMissao(proxima, q) };
+}
+
+/** Com menos itens que isto, o cômodo ainda parece vazio, e a Bolha sugere um. */
+export const COMODO_VAZIO_ATE = 5;
+
+/**
+ * O PRÓXIMO ITEM (16/12/2026): com o cômodo ainda vazio, a Bolha sugere uma
+ * coisa que JÁ É DELA (nunca uma compra): primeiro o que a missão de hoje pede
+ * naquele cômodo; senão, o primeiro do catálogo. Não sugere o que tiraria um
+ * modelo já posto, nem o que precisa de um móvel que não está lá.
+ */
+export function itemSugerido(
+  q: Quartinho,
+  comodo: Comodo,
+  hoje: string,
+  vitrine: VitrineDoQuarto,
+): ItemDoQuarto | null {
+  const postos = q.postos.map((id) => ITEM_POR_ID[id]);
+  if (postos.filter((i) => i.comodo === comodo).length >= COMODO_VAZIO_ATE) return null;
+  const vagas = new Set(postos.map((i) => i.vaga).filter(Boolean));
+  const serve = (i: ItemDoQuarto) =>
+    i.comodo === comodo &&
+    !q.postos.includes(i.id) &&
+    !(i.vaga && vagas.has(i.vaga)) &&
+    !faltaOApoio(q, i.id) &&
+    situacaoDoItem(i, q, vitrine).tipo === "livre";
+  const d = missaoDoDia(q, hoje, vitrine);
+  const daMissao =
+    d.estado === "aberta" ? pecasDaMissao(d.missao, q, vitrine).map((p) => ITEM_POR_ID[p.id]) : [];
+  return daMissao.find(serve) ?? itensDoComodo(comodo).find(serve) ?? null;
 }
 
 /**
@@ -2367,6 +2429,37 @@ export function caixaNaPintura(item: ItemDoQuarto): CaixaNaPintura {
 const entre = (v: number, a: number, b: number) =>
   a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 const arredondar = (v: number) => Math.round(v * 10000) / 10000;
+
+/**
+ * A BOLHA MORA NA CASA (16/12/2026): em que lado da frente do cômodo ela se
+ * senta. Ela vai para o mais vazio, e, se os dois estão tomados, não fica na
+ * frente do que a mãe arrumou: volta a falar do alto da tela. Pisar num tapete
+ * não conta. `lados` são as duas caixas, em frações da pintura.
+ */
+export type LadoDaBolha = "esquerda" | "direita";
+/** Quanto da Bolha pode ficar na frente de um item (a fração da caixa dela). */
+export const COBERTO_PELA_BOLHA = 0.4;
+
+export function ladoDaBolha(
+  q: Quartinho,
+  comodo: Comodo,
+  lados: Readonly<Record<LadoDaBolha, CaixaNaPintura>>,
+): LadoDaBolha | null {
+  const caixas = q.postos
+    .map((id) => ITEM_POR_ID[id])
+    .filter((i) => i.comodo === comodo && APOIO[i.id] !== "tapete")
+    .map((i) => caixaNaPintura({ ...i, lugar: lugarNoQuarto(i, q.lugares, q.ajustes) }));
+  const coberto = ([x0, y0, x1, y1]: CaixaNaPintura) =>
+    caixas.reduce((soma, c) => {
+      const l = Math.max(0, Math.min(x1, c[2]) - Math.max(x0, c[0]));
+      const a = Math.max(0, Math.min(y1, c[3]) - Math.max(y0, c[1]));
+      return soma + (l * a) / ((x1 - x0) * (y1 - y0));
+    }, 0);
+  const [esquerda, direita] = [coberto(lados.esquerda), coberto(lados.direita)];
+  if (Math.min(esquerda, direita) > COBERTO_PELA_BOLHA) return null;
+  /* Empate (o cômodo vazio): a esquerda, e a fala se abre para a direita. */
+  return direita < esquerda - 0.02 ? "direita" : "esquerda";
+}
 
 /** O chão que aparece acima dos botões, com a bandeja aberta. */
 export const FRENTE_DO_CHAO = 0.7;

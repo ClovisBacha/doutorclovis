@@ -1,6 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import UserPlus from "lucide-react-native/icons/user-plus";
 import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Tocavel } from "~/componentes/base";
@@ -10,47 +9,37 @@ import {
   lerAmigas,
   lerPedidos,
   mudancasNasAmigas,
-  type LeituraDasAmigas,
 } from "~/componentes/amigas/economia";
-import { Avatar } from "~/componentes/comunidade/imagem";
+import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { rota } from "~/componentes/jornada/bancada";
-import { linhaDaDuplaNoHoje, rodaDeAmigas, rostosDaFaixa } from "~/lib/jornada/amigas";
+import { FichaDoAtalho } from "~/componentes/jornada/atalhos";
 import { mudarSelos, seloDasAmigas } from "~/lib/selos";
-import { canto, cor, curva, fonte } from "~/tema";
+import { clarear } from "~/lib/cor";
+import { cor, fonte } from "~/tema";
 
-/** Quantos rostos a linha mostra, sobrepostos. */
-const ROSTOS = 3;
-const ROSTO = 28;
-const SOBRA = 8;
 /** Releitura no foco: no máximo uma por minuto (cada volta de uma atividade é um foco). */
 const RELER_DEPOIS_DE_MS = 60_000;
 
 /**
- * AS AMIGAS NO BEBÊ — uma LINHA do grupo de atalhos da aba do bebê (18/11/2026,
- * a vistoria): sem cartão nem sombra (o grupo é que é o cartão), 64 pt, os
- * rostos de quem apareceu por último sobrepostos no lugar da ficha, e embaixo
- * o que importa hoje: "6 dias juntas com Juliana", o convite da dupla, ou os
- * nomes da roda (no pós-parto a dupla não acende, decisão do dono). Com um
- * pedido esperando, o contador framboesa toma o lugar da seta. Tudo leva à
- * aba das Amigas, onde se responde.
- *
- * O bônus da dupla (+10 sementinhas quando AS DUAS fecharam o dia) é cobrado
- * aqui também, para quem não abre a aba das Amigas — uma vez por dia, venha
- * daqui ou de lá (`cobrarOBonusDoDia`). O servidor confere e não paga duas
- * vezes.
+ * AS AMIGAS NO BEBÊ. Até 16/12/2026 era uma linha fixa ("Suas amigas", os
+ * rostos e a dupla); saiu porque as Amigas moram na trilha, com o botão e o
+ * selo lá, e a aba do Bebê é do bebê e do cuidado do dia. Ficou o trabalho que
+ * ela fazia, sem desenhar nada:
+ * - o selo dos pedidos na aba da Trilha (`mudarSelos`);
+ * - o bônus da dupla (+10 sementinhas quando AS DUAS fecharam o dia), cobrado
+ *   uma vez por dia, venha daqui ou da página das Amigas
+ *   (`cobrarOBonusDoDia`). Quando ele ENTRA, aparece uma linha dizendo: ganho
+ *   que ninguém vê é ganho que não existiu. (No pós-parto a dupla não acende.)
  *
  * As leituras esperam a transição (a volta de uma atividade anima primeiro) e
  * só se repetem depois de um minuto, ou quando algo mudou nas amigas. Leitura
- * que falhou não desenha nada: é um atalho, e a aba das Amigas diz "não
- * consegui ler" no lugar certo.
+ * que falhou não desenha nada: a página das Amigas diz "não consegui ler" no
+ * lugar certo.
  */
 export function AmigasNoHoje({ pos }: { pos: boolean }) {
-  const [leitura, setLeitura] = useState<LeituraDasAmigas | null>(null);
-  const [pedidos, setPedidos] = useState(0);
   const [ganho, setGanho] = useState(0);
   const lidoEm = useRef(0);
   const versaoLida = useRef(-1);
-  const ultimaLeitura = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -60,15 +49,7 @@ export function AmigasNoHoje({ pos }: { pos: boolean }) {
       const tarefa = depoisDaTransicao(() => {
         const versao = mudancasNasAmigas();
         void Promise.all([lerAmigas(), lerPedidos()]).then(([l, p]) => {
-          if (!vivo) return;
-          /* A mesma resposta de antes não redesenha a aba do bebê. */
-          const assinatura = JSON.stringify([l, p.length]);
-          if (assinatura !== ultimaLeitura.current) {
-            ultimaLeitura.current = assinatura;
-            setLeitura(l);
-            setPedidos(p.length);
-          }
-          if (!l) return;
+          if (!vivo || !l) return;
           lidoEm.current = Date.now();
           versaoLida.current = versao;
           mudarSelos({ amigas: l.careMode ? 0 : seloDasAmigas(p.length, l.dupla, pos) });
@@ -86,19 +67,10 @@ export function AmigasNoHoje({ pos }: { pos: boolean }) {
     }, [pos]),
   );
 
-  if (!leitura || leitura.careMode) return null;
-  const { amigas, dupla } = leitura;
-  const { rostos } = rostosDaFaixa(amigas, ROSTOS);
-  const sub =
-    linhaDaDuplaNoHoje(dupla, amigas.length > 0, pos) ??
-    rodaDeAmigas(rostosDaFaixa(amigas, amigas.length).rostos.map((a) => a.nome)) ??
-    "Convide uma amiga pelo seu link";
-  const pedidosTexto =
-    pedidos > 0 ? `${pedidos} ${pedidos === 1 ? "pedido" : "pedidos"} de amizade esperando. ` : "";
-
+  if (ganho <= 0) return null;
   return (
     <Tocavel
-      rotulo={`Suas amigas. ${sub}. ${pedidosTexto}Abrir as Amigas`}
+      rotulo={`Você ganhou ${ganho} sementinhas da dupla. Abrir as Amigas`}
       aoTocar={() => router.push(rota("/amigas") as never)}
       estilo={{
         flexDirection: "row",
@@ -110,41 +82,14 @@ export function AmigasNoHoje({ pos }: { pos: boolean }) {
         paddingRight: 14,
       }}
     >
-      {rostos.length ? (
-        <View style={{ flexDirection: "row" }}>
-          {rostos.map((a, i) => (
-            <Avatar
-              key={a.id}
-              id={a.id}
-              nome={a.nome}
-              url={a.avatarUrl}
-              tamanho={ROSTO}
-              anel={2}
-              estilo={{ marginLeft: i === 0 ? 0 : -SOBRA, zIndex: ROSTOS - i }}
-            />
-          ))}
-        </View>
-      ) : (
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: canto.campo,
-            ...curva,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cor.destaque,
-          }}
-        >
-          <UserPlus size={22} color={cor.primaria} strokeWidth={2.2} />
-        </View>
-      )}
+      <FichaDoAtalho fundo={clarear(cor.sementinha, 0.84)}>
+        <IconeSementinha cor={cor.sementinha} tamanho={24} />
+      </FichaDoAtalho>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ ...fonte.forte, fontSize: 16, lineHeight: 21, color: cor.texto }}>
-          Suas amigas
+          +{ganho} sementinhas da dupla
         </Text>
         <Text
-          numberOfLines={2}
           style={{
             marginTop: 1,
             ...fonte.media,
@@ -153,41 +98,10 @@ export function AmigasNoHoje({ pos }: { pos: boolean }) {
             color: cor.textoApagado,
           }}
         >
-          {sub}
+          Vocês duas cuidaram do dia
         </Text>
-        {ganho > 0 ? (
-          <Text
-            style={{
-              marginTop: 1,
-              ...fonte.forte,
-              fontSize: 13,
-              lineHeight: 18,
-              color: cor.sementinha,
-            }}
-          >
-            +{ganho} sementinhas da dupla hoje
-          </Text>
-        ) : null}
       </View>
-      {pedidos > 0 ? (
-        <View
-          style={{
-            minWidth: 24,
-            height: 24,
-            borderRadius: 12,
-            paddingHorizontal: 7,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cor.primaria,
-          }}
-        >
-          <Text style={{ ...fonte.forte, fontSize: 13, lineHeight: 16, color: cor.branco }}>
-            {pedidos > 9 ? "9+" : pedidos}
-          </Text>
-        </View>
-      ) : (
-        <ChevronRight size={18} color={cor.chevron} strokeWidth={2.4} />
-      )}
+      <ChevronRight size={18} color={cor.chevron} strokeWidth={2.4} />
     </Tocavel>
   );
 }

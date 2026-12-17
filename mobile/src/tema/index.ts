@@ -122,6 +122,19 @@ export const fonteDoNumero: Letra = LETRA_DO_SISTEMA
   : { fontFamily: "Nunito_800ExtraBold" };
 
 /**
+ * A folga dos números gigantes com letras juntas (16/12/2026: o "4" do 24
+ * saía cortado reto à direita no iPhone). O iOS mede o texto JÁ com o
+ * `letterSpacing` negativo, e a caixa fica menor que o último algarismo, que é
+ * recortado na borda dela. A folga à direita devolve o que faltava (e um tico
+ * da sombra); a da esquerda é menor na medida do espaçamento que sobra no fim,
+ * para o número ficar centrado pelo que se vê.
+ */
+export function folgaDoNumero(letterSpacing: number) {
+  const junta = Math.abs(letterSpacing);
+  return { paddingLeft: 20, paddingRight: 20 + junta } as const;
+}
+
+/**
  * A letra de TÍTULO, número e botão é a ARREDONDADA do sistema (SF Pro
  * Rounded, a do Fitness e dos Lembretes): o calor que a Nunito tinha, com o
  * acabamento da Apple. O texto corrido fica na SF Pro. Na web (a bancada) o
@@ -332,6 +345,16 @@ export const veu = {
    */
   vidroDaConversa: "rgba(28,20,66,0.62)",
   vidroDaConversaBorda: "rgba(255,255,255,0.2)",
+  /**
+   * A conversa DE DIA (16/12/2026): a ameixa-noite pesava sobre o céu claro da
+   * manhã. O mesmo vidro, em violeta; a fala e as respostas AFUNDAM nele (um
+   * tom mais escuro), porque um véu branco ali tiraria o contraste do texto.
+   */
+  vidroDaConversaDeDia: "rgba(88,66,172,0.82)",
+  /** O balão da trilha: as duas cores da conversa, cheias (o caminho passa por baixo dele). */
+  balaoDaTrilha: "#2c2159",
+  balaoDaTrilhaDeDia: "#5842ac",
+  superficieDeDia: "rgba(38,22,104,0.2)",
   superficieBorda: "rgba(255,255,255,0.11)",
   superficieAcesa: "rgba(255,255,255,0.16)",
   campo: "rgba(255,255,255,0.1)",

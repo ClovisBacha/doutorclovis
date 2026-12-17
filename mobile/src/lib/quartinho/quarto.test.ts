@@ -11,6 +11,7 @@ import {
   alternar,
   alternarAr,
   APOIO,
+  BOAS_VINDAS,
   caixaNaPintura,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
@@ -34,6 +35,8 @@ import {
   ITEM_POR_ID,
   itemNoPonto,
   ITENS,
+  itemSugerido,
+  ladoDaBolha,
   itensDoComodo,
   lerQuartinho,
   lugarNoQuarto,
@@ -48,6 +51,7 @@ import {
   podeMover,
   pontoDaLuz,
   presenteDaMissao,
+  progressoDaMissao,
   QUARTO_INICIAL,
   REGUA_DA_LUZ,
   situacaoDoAr,
@@ -514,8 +518,43 @@ describe("o quartinho: pôr, tirar e ter", () => {
   test("lê o guardado com cuidado: lixo vira o quarto de saída", () => {
     expect(lerQuartinho(null)).toEqual(QUARTO_INICIAL);
     expect(
-      lerQuartinho({ postos: ["berco", "nada", "berco"], missoes: { ursinho: "ontem" } }),
-    ).toEqual(quarto(["berco"]));
+      lerQuartinho({
+        postos: ["berco", "nada", "berco"],
+        missoes: { ursinho: "ontem" },
+        boasVindas: true,
+      }),
+    ).toEqual({ ...quarto(["berco"]), boasVindas: true });
+  });
+
+  test("nenhum cômodo abre vazio: as boas-vindas são dela, e não cumprem missão sozinhas", () => {
+    for (const { id: c } of COMODOS) {
+      expect(BOAS_VINDAS[c].length).toBeGreaterThanOrEqual(2);
+      for (const id of BOAS_VINDAS[c]) {
+        expect(ITEM_POR_ID[id].comodo).toBe(c);
+        expect(QUARTO_INICIAL.postos).toContain(id);
+        /* Não depende da lojinha, nem de missão, nem da semana dela. */
+        expect(ITEM_POR_ID[id].lojinha).toBeUndefined();
+        expect(ITEM_POR_ID[id].missao).toBeUndefined();
+      }
+    }
+    for (const m of MISSOES) {
+      const p = progressoDaMissao(m, QUARTO_INICIAL);
+      expect({ m: m.id, pronta: p.feitos === p.total }).toEqual({ m: m.id, pronta: false });
+    }
+  });
+
+  test("quem já tinha a casa ganha as boas-vindas onde nunca mexeu, e uma vez só", () => {
+    const antigo = lerQuartinho({ postos: ["berco"] });
+    expect(antigo.postos).toEqual(["berco", ...BOAS_VINDAS.banho, ...BOAS_VINDAS.cozinha]);
+    /* O banho que ela arrumou e esvaziou continua vazio: está nas lembranças. */
+    const mexeu = lerQuartinho({
+      postos: ["berco", "cafeteira"],
+      memorias: [{ dia: "2026-12-01", postos: ["toalheiro"] }],
+    });
+    expect(mexeu.postos).toEqual(["berco", "cafeteira"]);
+    /* Tirou o que veio de boas-vindas: não volta. */
+    const tirou = { ...antigo, postos: ["berco"] };
+    expect(lerQuartinho(JSON.parse(JSON.stringify(tirou))).postos).toEqual(["berco"]);
   });
 
   test("pôr e tirar; o móbile só vai com o berço, e sai com ele", () => {
@@ -860,7 +899,8 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
     for (const f of fontes)
       expect(f).not.toMatch(/router\.push\(\s*["'`]\/quartinho|\bir\(\s*["'`]\/quartinho/);
     expect(ler("app", "jornada", "recompensas.tsx")).toContain('irParaAba("/quartinho")');
-    expect(ler("componentes", "jornada", "hoje.tsx")).not.toMatch(/aoTocarNaBolha=/);
+    /* A Bolha do céu muda de assunto (16/12/2026); nunca leva à Casa. */
+    expect(ler("componentes", "jornada", "hoje.tsx")).toMatch(/aoTocarNela=\{tocar\}/);
     /* Como aba: sem voltar, e a bandeja e a compra acima da barra de vidro. */
     const tela = ler("app", "(abas)", "quartinho.tsx");
     expect(tela).not.toMatch(/rotulo="Voltar"/);
@@ -890,12 +930,18 @@ describe("o quartinho: a tela (catraca do fonte)", () => {
     expect(tela).toMatch(/viva=\{acesa && c\.id === comodo\}/);
   });
 
-  test("o olhinho esconde a bandeja e a traz de volta (o quarto limpo, 24/11/2026)", () => {
+  test("o quarto aparece primeiro: a bandeja nasce fechada, e o Decorar a abre (16/12/2026)", () => {
     const tela = ler("app", "(abas)", "quartinho.tsx");
-    expect(tela).toMatch(/rotulo=\{limpo \? "Mostrar a bandeja" : "Esconder a bandeja/);
-    /* Escondida, a bandeja não recebe toque nem aparece para o leitor de tela. */
-    expect(tela).toMatch(/pointerEvents=\{limpo \? "none" : "auto"\}/);
-    expect(tela).toMatch(/accessibilityElementsHidden=\{limpo\}/);
+    /* Fora da bancada, nada a abre sozinho. */
+    expect(tela).toMatch(
+      /useState\(\s*\(\) => parametroDaBancada\("decorar"\) === "1" \|\| !!parametroDaBancada\("aba"\),?\s*\)/,
+    );
+    expect(tela).toMatch(/nome="Decorar"/);
+    expect(tela).toMatch(/nome="Pronto"/);
+    expect(tela).not.toMatch(/EyeOff|limpo/);
+    /* Fechada, a bandeja não recebe toque nem aparece para o leitor de tela. */
+    expect(tela).toMatch(/pointerEvents=\{decorando \? "auto" : "none"\}/);
+    expect(tela).toMatch(/accessibilityElementsHidden=\{!decorando\}/);
     /* O movimento é no fio nativo, e nenhum com "reduzir movimento". */
     expect(tela).toMatch(/duration: reduzido \? 0 : 280/);
   });
@@ -951,5 +997,85 @@ describe("a luz acesa clareia os itens em volta, à noite (07/12/2026)", () => {
       luzQueChega(no("abajur-cogumelo"), [no("luminaria"), no("lampiao")], 2)!.forca,
     ).toBeLessThanOrEqual(1);
     expect(luzQueChega(no("abelhinha"), [], 0)).toBeNull();
+  });
+});
+
+describe("o próximo item, que a Bolha sugere (16/12/2026)", () => {
+  const vitrine = { posse: null, porFase: null, semana: 24 };
+  const com = (postos: readonly IdDoItem[]) => ({ ...lerQuartinho(null), postos: [...postos] });
+
+  test("é sempre uma coisa que já é dela, do cômodo, e que cabe", () => {
+    for (const { id: comodo } of COMODOS) {
+      let q = com([]);
+      for (let i = 0; i < 8; i++) {
+        const s = itemSugerido(q, comodo, "2026-12-16", vitrine);
+        if (!s) break;
+        expect(s.comodo).toBe(comodo);
+        expect(situacaoDoItem(s, q, vitrine).tipo).toBe("livre");
+        const depois = alternar(q, s.id);
+        /* Pôr o sugerido não tira nada do que ela já pôs. */
+        expect(depois.postos).toEqual([...q.postos, s.id]);
+        q = depois;
+      }
+      expect(q.postos.length).toBeGreaterThan(0);
+      expect(q.postos.length).toBeLessThanOrEqual(5);
+    }
+  });
+
+  test("a tela: o alto das outras abas, a fala que põe o item, a mãozinha uma vez só", () => {
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
+    expect(tela).toContain("Sua casa");
+    expect(tela).toContain("<BotaoDoPerfil />");
+    expect(tela).toMatch(/fala === FALA_DA_SUGESTAO \? sugestao : null/);
+    expect(tela).toMatch(/if \(!dicaPorVer \|\| reduzido/);
+    const mao = semComentarios(
+      readFileSync(join(RAIZ, "src", "componentes", "quartinho", "dica-de-arrastar.tsx"), "utf8"),
+    );
+    expect(mao).not.toMatch(/Animated\.loop/);
+    expect(mao).not.toMatch(/useNativeDriver: false/);
+  });
+});
+
+describe("a Bolha mora na casa", () => {
+  /* As duas caixas de um iPhone de 390 × 844, em frações da pintura. */
+  const lados = {
+    esquerda: [0.07, 0.78, 0.33, 0.93],
+    direita: [0.67, 0.78, 0.93, 0.93],
+  } as const;
+
+  test("num cômodo vazio ou arrumado pelo catálogo, ela tem lugar em todos", () => {
+    for (const c of COMODOS) {
+      expect(ladoDaBolha(quarto([]), c.id, lados)).toBe("esquerda");
+      const cheio = quarto(itensDoComodo(c.id).map((i) => i.id));
+      expect(ladoDaBolha(cheio, c.id, lados)).not.toBeNull();
+    }
+  });
+
+  test("ela cede o lado ao item que a mãe pôs ali, e sai se os dois estão tomados", () => {
+    const naEsquerda = { ...quarto(["berco"]), lugares: { berco: { x: 0.2, base: 0.92 } } };
+    expect(ladoDaBolha(naEsquerda, "quarto", lados)).toBe("direita");
+    const nosDois = {
+      ...quarto(["berco", "poltrona"]),
+      lugares: { berco: { x: 0.2, base: 0.92 }, poltrona: { x: 0.8, base: 0.92 } },
+    };
+    expect(ladoDaBolha(nosDois, "quarto", lados)).toBeNull();
+    /* O tapete é chão: ela se senta em cima. */
+    const tapete = { ...quarto(["tapete"]), lugares: { tapete: { x: 0.3, base: 0.92 } } };
+    expect(ladoDaBolha(tapete, "quarto", lados)).toBe("esquerda");
+  });
+
+  test("decorando, a Bolha sai da frente, e a fala volta para o alto", () => {
+    const tela = semComentarios(
+      readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
+    );
+    expect(tela).toMatch(/aVista=\{!decorando && !escolhido\}/);
+    expect(tela).toMatch(/\{noChao \|\| dormindo \? null : \(\s*<FalaDaBolha/);
+    /* Dormindo, ela não fala nem sugere: quem a acorda é o toque. */
+    expect(tela).toMatch(/fala=\{c\.id === comodo && !dormindo \? fala : null\}/);
+    expect(tela).toMatch(/if \(dormindo && sugestao\) return setFala\(FALA_DA_SUGESTAO\)/);
+    /* Os olhos fechados são arte, e nunca a Bolha acordada escurecida. */
+    expect(tela).toMatch(/dormindo \? arte\.dormindo : arte\.acordada/);
   });
 });

@@ -23,7 +23,9 @@ import {
   type Destino,
   type Fala,
 } from "~/lib/bolha/conversa";
-import { primeiroNome } from "~/lib/gestacao";
+import { useEstadoDoCaderninho } from "~/lib/bolha/guardar-memoria";
+import { visitar } from "~/lib/bolha/memoria";
+import { primeiroNome, ymdLocal } from "~/lib/gestacao";
 import { tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import { falaDoDiaQuePassou } from "~/lib/jornada/bolha-nos-cuidados";
 import { CHAVE_CHECKIN, lerCheckin, marcouHumorHoje } from "~/lib/jornada/caminho";
@@ -78,6 +80,7 @@ export default function FolhaDoDia() {
   const { D: pedido } = useLocalSearchParams<{ D?: string }>();
   const insets = useSafeAreaInsets();
   const fase = useFaseDoCeu();
+  const caderninho = useEstadoDoCaderninho();
   const hojeD = dia.modo === "gestacao" ? dia.D : null;
   const n = Number(pedido);
   const D =
@@ -126,6 +129,12 @@ export default function FolhaDoDia() {
     feitos: cuidados.filter((c) => c.feito).map((c) => c.chave),
     humor: marcouHumorHoje(checkin, new Date()) ? (checkin.mood ?? null) : null,
     chama: calcularChama(loja.blob, D).dias,
+    /* O jeito dela também vale aqui: a folha oferece o mesmo que a conversa. */
+    hoje: ymdLocal(),
+    memoria:
+      caderninho.pronto && caderninho.uid === dia.uid
+        ? visitar(caderninho.memoria, ymdLocal())
+        : null,
   };
   const fala: Pick<Fala, "texto" | "pose"> = ehHoje
     ? sugestao(contexto)

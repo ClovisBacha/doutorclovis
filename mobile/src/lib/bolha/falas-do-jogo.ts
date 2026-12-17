@@ -43,30 +43,6 @@ export function falaDoNoDeHoje(o: { feitos: number; total: number; fechado: bool
   return { texto: "Bora continuar?", pose: "feliz" };
 }
 
-/** A pergunta do check-in na trilha: a Bolha que pergunta. */
-export const PERGUNTA_DO_HUMOR = "Me conta: como você está hoje?";
-
-/**
- * O que a Bolha responde ao humor marcado na trilha, antes de a faixa sair.
- * Curto: a conversa inteira mora na aba do bebê (`conversa.ts`).
- */
-export function reacaoAoHumor(humor: string): { texto: string; pose: PoseDaBolha } {
-  switch (humor) {
-    case "Ótima":
-      return { texto: "Que bom! Anotei aqui.", pose: "comemorando" };
-    case "Bem":
-      return { texto: "Bom saber. Anotei aqui.", pose: "feliz" };
-    case "Normal":
-      return { texto: "Anotado. Dia normal também conta.", pose: "feliz" };
-    case "Cansada":
-      return { texto: "Anotei. Hoje a gente vai devagar.", pose: "feliz" };
-    case "Enjoada":
-      return { texto: "Poxa. Anotei, e vamos com calma.", pose: "feliz" };
-    default:
-      return { texto: "Anotei aqui. Obrigada por contar.", pose: "feliz" };
-  }
-}
-
 /* ── A aula ───────────────────────────────────────────────────────────── */
 
 /** O título da abertura da aula (1,5 s na cor da semana). */
@@ -144,21 +120,13 @@ export const FALA_DO_DIA_COMPLETO =
 
 /** Todas as falas deste arquivo (para a catraca de voz). */
 export function todasAsFalasDoJogo(): string[] {
-  const f = new Set<string>([
-    PERGUNTA_DO_HUMOR,
-    ABERTURA_DA_AULA,
-    AULA_JA_FEITA,
-    AULA_DE_ANTES,
-    FALA_DO_DIA_COMPLETO,
-  ]);
+  const f = new Set<string>([ABERTURA_DA_AULA, AULA_JA_FEITA, AULA_DE_ANTES, FALA_DO_DIA_COMPLETO]);
   for (const total of [3, 5]) {
     for (let feitos = 0; feitos <= total; feitos++) {
       f.add(falaDoNoDeHoje({ feitos, total, fechado: false }).texto);
       f.add(falaDoNoDeHoje({ feitos, total, fechado: true }).texto);
     }
   }
-  for (const h of ["Ótima", "Bem", "Normal", "Cansada", "Enjoada", "?"])
-    f.add(reacaoAoHumor(h).texto);
   for (let D = 0; D < 14; D++) {
     for (const total of [1, 3, 5]) {
       f.add(falaDaLicao({ D, total, semana: 24 }));

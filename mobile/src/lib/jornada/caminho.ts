@@ -58,12 +58,14 @@ export const MARCOS: Readonly<Record<number, { emoji: string; label: string }>> 
   40: { emoji: "🎊", label: "Data prevista do parto!" },
 };
 
+/** Os cinco do site e, desde 16/12/2026, "Triste", que é do app: é ele que abre o apoio. */
 export const HUMORES: readonly { emoji: string; label: string }[] = [
   { emoji: "😄", label: "Ótima" },
   { emoji: "🙂", label: "Bem" },
   { emoji: "😐", label: "Normal" },
   { emoji: "😔", label: "Cansada" },
   { emoji: "🤢", label: "Enjoada" },
+  { emoji: "😢", label: "Triste" },
 ];
 
 /* ── O check-in do humor ("Como você está hoje?") ───────────────────────── */
@@ -98,6 +100,30 @@ export function novoCheckin(c: Checkin, humor: string, hoje: Date): Checkin {
   return { last: dataLocal(hoje), streak, mood: humor };
 }
 
+/* ── O símbolo de cada dia ──────────────────────────────────────────────── */
+
+export type SimboloDoDia = "bebe" | "voce" | "dia" | "conversa" | "vinculo" | "revisao";
+
+/**
+ * O ritmo das aulas do app na semana, o mesmo da 1ª à 42ª: o bebê (o dia 0 e o
+ * 4), o que você sente (1), o dia a dia (2), uma conversa (3), vocês dois (5) e
+ * a revisão (6). É só o símbolo da bolinha: o assunto de verdade é o título da
+ * aula, que o toque e o leitor de tela dizem.
+ */
+const RITMO: readonly SimboloDoDia[] = [
+  "bebe",
+  "voce",
+  "dia",
+  "conversa",
+  "bebe",
+  "vinculo",
+  "revisao",
+];
+
+export function simboloDoDia(D: number): SimboloDoDia {
+  return RITMO[((D % 7) + 7) % 7]!;
+}
+
 /* ── O desenho da trilha ────────────────────────────────────────────────── */
 
 /** A mesma régua de arredondamento do site (`casaDoDesenho`): três casas. */
@@ -111,8 +137,12 @@ export function xDoPasso(r: number): number {
 export const ALTURA = {
   /** O passo entre duas bolinhas. */
   dia: 78,
-  /** A folga a mais antes de HOJE, onde mora o balão "Desafio de hoje". */
-  folgaDeHoje: 64,
+  /** A folga a mais antes de HOJE, onde mora o balão. No site são 64; aqui ele
+   * diz o assunto da aula em até duas linhas (16/12/2026). */
+  folgaDeHoje: 108,
+  /** Hoje no último dia da semana: o anel, maior que a bolinha, não encosta na
+   * barra da semana seguinte. */
+  folgaDepoisDeHoje: 20,
   semana: 112,
   fase: 120,
 } as const;
@@ -148,10 +178,158 @@ export function montarCaminho(fases: readonly Fase[], hojeD: number): Bloco[] {
         y += ALTURA.dia;
         passo++;
       }
+      if (dias[6]!.hoje) y += ALTURA.folgaDepoisDeHoje;
       blocos.push({ tipo: "semana", semana: w, dias, altura: y });
     }
   }
   return blocos;
+}
+
+/* ── A Bolha pelo caminho ───────────────────────────────────────────────── */
+
+/**
+ * As cenas da Bolha na trilha (16/12/2026), uma por semana: ela lendo, na
+ * rede da lua, regando um broto… São ar do caminho, como as nuvens: não se
+ * tocam, não se compram e não se arrumam (a trilha continua sem os enfeites
+ * da lojinha, decisão do dono de 24/11). A festa é da última semana.
+ */
+export const CENAS = [
+  "broto",
+  "livros",
+  "lotus",
+  "balanco",
+  "telescopio",
+  "cha",
+  "barquinho",
+  "jardim",
+  "musica",
+  "lua",
+  "pintura",
+  "carta",
+  "mexer",
+  "balao",
+  "trico",
+] as const;
+
+export type Cena = (typeof CENAS)[number] | "festa";
+
+/** Qual cena é a da semana: a mesma só volta quinze semanas depois. */
+export function cenaDaSemana(semana: number, ultima: number): Cena {
+  if (semana === ultima) return "festa";
+  return CENAS[(semana - 1 + CENAS.length * 3) % CENAS.length]!;
+}
+
+/** O raio da bolinha, o respiro em volta dela e o maior lado que a cena toma. */
+const RAIO_DO_NO = 32;
+const RESPIRO_DA_CENA = 6;
+const LADO_DA_CENA = 150;
+/** O que o balão de hoje ocupa, do centro do nó para cima (`Balao`, em `blocos.tsx`). */
+export const BALAO_DE_HOJE = { de: 62, ate: 150 } as const;
+
+/** O anel de hoje é maior que a bolinha, e a barra da semana ocupa o alto do bloco. */
+const RAIO_DE_HOJE = 46;
+const PE_DA_BARRA = 78;
+
+/**
+ * ONDE a cena fica: do lado vazio da curva, à altura do nó mais perto da
+ * borda. Ela nunca encosta num nó, na barra da semana nem no balão de hoje
+ * (`caminho.test.ts` confere toda semana com hoje em cada dia). `left` e `top`
+ * são dentro do bloco.
+ *
+ * Na semana de HOJE (16/12/2026: a trilha abria com a cena cortada pelo placar),
+ * ela fica perto de hoje, que é o meio da tela: de preferência logo abaixo, onde
+ * o caminho que vem ainda está vazio.
+ */
+export function lugarDaCena(
+  bloco: Extract<Bloco, { tipo: "semana" }>,
+  largura: number,
+): { left: number; top: number; lado: number } | null {
+  if (largura <= 0) return null;
+  const borda = 14;
+  const lado = Math.min(
+    LADO_DA_CENA,
+    Math.floor(largura / 2 - RAIO_DO_NO - RESPIRO_DA_CENA - borda),
+  );
+  const direita = largura - borda - lado;
+  const hoje = bloco.dias.find((d) => d.hoje);
+  if (!hoje) {
+    const beira = bloco.dias.find((d, i) => i > 0 && i < 6 && Math.abs(d.x - 50) >= 25);
+    return beira
+      ? { left: beira.x > 50 ? borda : direita, top: Math.round(beira.y - lado / 2), lado }
+      : null;
+  }
+  const livre = (left: number, top: number) => {
+    /* O balão de hoje (a fala, com o assunto da aula) toma os dois lados da curva. */
+    if (top < hoje.y - BALAO_DE_HOJE.de && top + lado > hoje.y - BALAO_DE_HOJE.ate) return false;
+    return bloco.dias.every((d) => {
+      const cx = (d.x / 100) * largura;
+      const dx = Math.max(left - cx, 0, cx - left - lado);
+      const dy = Math.max(top - d.y, 0, d.y - top - lado);
+      return Math.hypot(dx, dy) >= (d.hoje ? RAIO_DE_HOJE : RAIO_DO_NO);
+    });
+  };
+  let melhor: { left: number; top: number; lado: number } | null = null;
+  let menor = Infinity;
+  for (let top = PE_DA_BARRA; top <= bloco.altura - lado; top += 2) {
+    const longe = Math.abs(top - hoje.y);
+    if (longe >= menor) continue;
+    const left = [borda, direita].find((l) => livre(l, top));
+    if (left == null) continue;
+    melhor = { left, top, lado };
+    menor = longe;
+  }
+  return melhor;
+}
+
+/**
+ * O MEIO do que a trilha mostra ao abrir (`y` dentro do bloco de hoje): o botão
+ * de hoje, o balão dele e a cena da Bolha, os três inteiros na tela. Nos
+ * últimos dias da semana a cena só cabe em cima do balão, e a tela desce o botão
+ * para mostrá-la.
+ */
+export function meioDeHoje(bloco: Extract<Bloco, { tipo: "semana" }>, largura: number): number {
+  const hoje = bloco.dias.find((d) => d.hoje);
+  if (!hoje) return 0;
+  const cena = lugarDaCena(bloco, largura);
+  const alto = Math.min(hoje.y - BALAO_DE_HOJE.ate, cena?.top ?? Infinity);
+  const pe = Math.max(hoje.y + RAIO_DE_HOJE, cena ? cena.top + cena.lado : 0);
+  return (alto + pe) / 2;
+}
+
+/** Onde a barra da semana mora no alto do bloco dela, e a altura dela. */
+const BARRA_DA_SEMANA = { topo: 8, altura: 64 } as const;
+
+/** A faixa de uma fase, no meio do bloco dela (`FaixaDaFase`, em `blocos.tsx`). */
+const FAIXA_DA_FASE = { topo: 20, altura: 80 } as const;
+
+/** Um cartão da trilha: onde começa, contado do primeiro bloco, e a altura dele. */
+export type CartaoDaTrilha = { alto: number; altura: number };
+
+/** O cartão logo depois da semana de hoje: a barra da seguinte, ou a faixa da fase nova. */
+export function cartaoDepoisDeHoje(blocos: readonly Bloco[]): CartaoDaTrilha | null {
+  const i = blocos.findIndex((b) => b.tipo === "semana" && b.dias.some((d) => d.hoje));
+  const depois = i < 0 ? undefined : blocos[i + 1];
+  if (!depois) return null;
+  const antes = blocos.slice(0, i + 1).reduce((s, b) => s + b.altura, 0);
+  const { topo, altura } = depois.tipo === "fase" ? FAIXA_DA_FASE : BARRA_DA_SEMANA;
+  return { alto: antes + topo, altura };
+}
+
+/**
+ * O cartão seguinte, ao abrir: inteiro ou escondido, nunca a metade de cima
+ * aparecendo sobre a barra de abas. Devolve o quanto a rolagem muda (no máximo
+ * uns 55 pontos): `fim` é onde a trilha some, contado do primeiro bloco, e
+ * `nevoa`, o fio em que ela vai sumindo.
+ */
+export function ajusteDoProximoCartao(
+  fim: number,
+  { alto, altura }: CartaoDaTrilha,
+  nevoa: number,
+): number {
+  const escondida = alto - fim;
+  const inteira = alto + altura + nevoa - fim;
+  if (escondida >= 0 || inteira <= 0) return 0;
+  return -escondida <= inteira ? escondida : inteira;
 }
 
 /* ── As cores ───────────────────────────────────────────────────────────── */
@@ -252,11 +430,15 @@ export function tomFuturo(c: Tom): Tom {
   return tomDeLab(misturar(c.mainLab, 0.2, BRANCO), misturar(c.lipLab, 0.28, BRANCO));
 }
 
-/** Dia que passou sem ser feito: a cor da semana, acinzentada ("passou"). */
+/**
+ * Dia que passou sem ser feito: névoa lilás, com um fio da cor da semana. Era a
+ * cor da semana acinzentada (42%), e ao lado do dia feito os dois liam como o
+ * mesmo verde (16/12/2026). A cor cheia é só do que ela fez.
+ */
 export function tomPerdido(c: Tom): Tom {
   return tomDeLab(
-    misturar(c.mainLab, 0.42, hexParaLab("#ded7dc")),
-    misturar(c.lipLab, 0.46, hexParaLab("#c3bcc2")),
+    misturar(c.mainLab, 0.1, hexParaLab("#d9d1ea")),
+    misturar(c.lipLab, 0.14, hexParaLab("#aca1c9")),
   );
 }
 

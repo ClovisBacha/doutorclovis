@@ -9,6 +9,7 @@ import Feather from "lucide-react-native/icons/feather";
 import HeartPulse from "lucide-react-native/icons/heart-pulse";
 import Lock from "lucide-react-native/icons/lock";
 import Mail from "lucide-react-native/icons/mail";
+import MessageCircleHeart from "lucide-react-native/icons/message-circle-heart";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
 import { LinhaDeAjuste, SecaoDeAjustes } from "~/componentes/ajustes";
@@ -38,6 +39,8 @@ import {
 } from "~/config";
 import { limparRastrosLocais } from "~/lib/armazem";
 import { ehBancada } from "~/lib/bancada";
+import { abrirMemoria, estadoDoCaderninho } from "~/lib/bolha/guardar-memoria";
+import { copiaDoCaderninho } from "~/lib/bolha/o-que-sabe";
 import { api } from "~/lib/comunidade/api";
 import { esquecerMeuPerfilSocial, guardarMeuPerfilSocial } from "~/lib/comunidade/meu-perfil";
 import { CartaoDaPermissaoDeIA } from "~/lib/ia/PermissaoDeIA";
@@ -175,7 +178,11 @@ export default function Perfil() {
       }
       if (r.ok) {
         try {
-          const fim = await compartilharCopia(JSON.stringify(r.arquivo, null, 2));
+          /* O que só existe neste celular (o que a Bolha lembra) vai junto. */
+          if (uid) await abrirMemoria(uid);
+          const { memoria, plano } = estadoDoCaderninho();
+          const copia = { ...r.arquivo, so_neste_celular: copiaDoCaderninho(memoria, plano) };
+          const fim = await compartilharCopia(JSON.stringify(copia, null, 2));
           if (fim === "fechou" && !recadoDaCopia(r).erro) return;
         } catch {
           return aviso.mostrar("Não conseguimos abrir o arquivo no aparelho. Tente de novo.", true);
@@ -289,6 +296,12 @@ export default function Perfil() {
           tinta={cor.primaria}
           titulo={SOS_NO_APP ? "Seus dados e o SOS" : "Seus dados"}
           aoTocar={() => router.push(rota("/perfil/dados") as never)}
+        />
+        <LinhaDeAjuste
+          Icone={MessageCircleHeart}
+          tinta={cor.jogo}
+          titulo={cuidado ? "Guardado neste celular" : "O que a Bolha sabe de você"}
+          aoTocar={() => router.push(rota("/perfil/bolha") as never)}
         />
         <LinhaDeAjuste
           Icone={Bell}

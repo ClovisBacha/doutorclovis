@@ -1,6 +1,6 @@
 # Termos de uso
 
-_Versão de 2 de dezembro de 2026._
+_Versão de 16 de dezembro de 2026._
 
 O app Mãe Esperta é um app de bem-estar para a gestação: um pouco por dia, você aprende sobre a sua semana, respira, se movimenta e cria vínculo com o bebê, num jogo que acompanha você. Ele não dá orientação médica e não substitui quem acompanha a sua gestação. Usando o app, você concorda com estes termos e com a Política de privacidade.
 

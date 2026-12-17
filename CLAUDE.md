@@ -40,6 +40,18 @@ bolha será esse guia neste caminho."
 conversa.tsx` a desenha (balão, a resposta dela do lado, os botões). É o
   primeiro painel da aba do Bebê. A catraca `conversa.test.ts` cobra: nunca
   conduta nem promessa de efeito, o bebê sem gênero, a mesma fala o dia todo.
+- ⚠️ **A BOLHA LEMBRA, E NÃO SE REPETE (pedido do dono, 16/12/2026)**: "todos
+  os dias de uma maneira personalizada, de uma maneira que nunca pareça igual".
+  Um recado para cada dia (`recados.json`, 294 + 84), poços de frases que
+  descansam antes de voltar (`falas.ts`, `escolher.ts`), os assuntos dela
+  (`assuntos.ts`: ontem, o que ela contou, a coisa boa de semanas atrás, a
+  novidade da Casa), uma pergunta a cada dois dias (`perguntas.ts`) e o jeito
+  dela a cada hora. ⚠️ O caderninho (`memoria.ts`, `dc-bolha:<uid>`) fica SÓ no
+  aparelho, nunca vai para o servidor nem para a tela bloqueada, e ela vê e
+  apaga tudo em `/perfil/bolha`: guardou coisa nova ali, mudam junto a
+  Privacidade, a versão dos Termos e a tela. O que é de uma gestação anterior
+  não volta, e o Modo Cuidado não usa nada. Frase nova entra no FIM do poço (o
+  id é a posição). `memoria.test.ts` simula 189 dias e cobra tudo isso.
 - **Nenhuma ilustração de bebê** (o feto de `arteDoBebe` e o recém-nascido
   enrolado): no céu, na frente do número gigante da semana, fica a Bolha.
 - **Saúde sem conduta**: bem-estar não é conselho médico. Pode "um momento de
@@ -114,9 +126,9 @@ gamificação"). Exames ficaram para depois.
   vai excluir a aba das amigas"). O app continua abrindo no Bebê. A Casa é o
   quartinho (`(abas)/quartinho.tsx`). As Amigas viraram uma página empilhada
   (`app/amigas/index.tsx`) que mora na trilha: o botão delas no alto da
-  trilha (com o selo dos pedidos), o número do placar e a faixa da aba do
-  bebê a abrem; o selo vai também na aba da Trilha. Aba se troca por
-  `irParaAba`, nunca se empurra (`barra.test.ts`).
+  trilha (com o selo dos pedidos) a abre (o número do placar e a linha da aba
+  do bebê saíram em 16/12/2026); o selo vai também na aba da Trilha. Aba se
+  troca por `irParaAba`, nunca se empurra (`barra.test.ts`).
   ⚠️ Desde 19/11/2026 o céu mostra a BOLHA na frente do número da semana (não
   a ilustração do bebê): a tela continua sendo a da semana dela, com a Bolha
   guia conversando logo abaixo.
@@ -404,6 +416,48 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   9:16 (`componentes/quartinho/cartao-do-quartinho.tsx`) com o cômodo de
   verdade, do jeito que está: `ComodoPintado` e `Cena` são os mesmos da tela,
   nunca um desenho à parte. Só o título, as semanas e a assinatura do app.
+- ⚠️ **UMA COISA POR TELA (pedido do dono, 16/12/2026)**: "tiraria era essa
+  métrica embaixo [...] faça as melhorias para aumentarmos a nota do design". No
+  Bebê, a conversa da Bolha e logo o cuidado de hoje: sem régua, sem anel de
+  porcentagem, sem linha de amigas. Na Trilha, só o placar em cima do caminho (o
+  humor se pergunta na aba do Bebê), e a bolinha que falta diz o que vem
+  (`simboloDoDia`). Na Casa, o quarto: a bandeja nasce fechada, "Decorar" a abre
+  e "Pronto" a fecha; agir é framboesa, como no app inteiro. Não devolva esses
+  blocos para preencher espaço (`uma-coisa-por-tela.test.ts`, `quarto.test.ts`).
+  Na segunda rodada do mesmo dia: o botão de HOJE na trilha é framboesa, e a cor
+  da semana é só do que ela FEZ (o dia perdido é névoa, `tomPerdido`); o balão
+  diz o assunto da aula; a abertura da Bolha é curta (`FALA_CURTA`), com as
+  carinhas numa fileira, e o painel dela é violeta de dia e ameixa de noite; a
+  Casa tem o alto das outras abas, e num cômodo vazio a Bolha sugere um item que
+  JÁ É dela (`itemSugerido`, nunca uma compra).
+- ⚠️ **AS FIGURAS SÃO ARTE DO APP, NUNCA EMOJI DO SISTEMA (16/12/2026, terceira
+  rodada; o dono: "pode gastar os créditos que forem necessários")**: o humor é a
+  própria Bolha (`CARINHA`), a fruta de cada semana e a ficha de cada fase moram
+  em `componentes/figuras.ts`, e a arte sai das folhas do Higgsfield por
+  `scripts/preparar-figuras.mjs` (nunca um arquivo à mão). `figuras.test.ts`
+  cobra uma figura para cada semana, fase, humor, cena e cômodo.
+  - **A Bolha pelo caminho** (`CENA_DA_TRILHA`, `cenaDaSemana`, `lugarDaCena`):
+    uma cena por semana, do lado vazio da trilha. É PAISAGEM do app, igual para
+    todas, sem toque, sem compra e sem Arrumar: não é a volta dos enfeites que
+    saíram em 24/11. Nunca cobre bolinha, barra nem balão (`caminho.test.ts`
+    mede todos os dias em cinco larguras).
+  - **A Bolha mora na Casa** (`BolhaDaCasa`, `BOLHA_DA_CASA`): no chão de cada
+    cômodo, com a roupa dele, dormindo à noite até ser tocada. Cede o lado ao
+    item que a mãe pôs ali e some se os dois lados estão tomados
+    (`ladoDaBolha`); decorando, sai da frente, e a fala volta para o alto.
+  - O céu do app é do app (`assets/ceu/`, por `scripts/mudar-a-lua.mjs`: a lua
+    saiu de trás do número), e a Bolha do céu não tem mais sombra no chão.
+  - ⚠️ **Quarta rodada (16/12/2026, o dono: "chegar no nível 10 em todos esses
+    pontos")**. O balão sai da Bolha do CÉU (`bico`, `bolha/palco.ts`), que veste
+    a pose da fala: nada de segunda Bolha nem caixa dentro de caixa, e "O cuidado
+    de hoje" aparece já na abertura. "Triste" existe na gestação também, e nesse
+    dia a Bolha só fica junto (pose `carinho`), sem saudação, piada nem festa, com
+    o CVV no mesmo vidro (`Apoio`). Na Trilha, o cartão depois de hoje abre
+    INTEIRO ou escondido (`ajusteDoProximoCartao`), o balão é de cor cheia, e os
+    desafios do pós têm figura (`figuraDoDesafio`), nunca o emoji. Na Casa,
+    dormindo ela não fala até ser tocada; um botão só no alto (o compartilhar
+    mora no cartão da missão); e nenhum cômodo abre vazio (`BOAS_VINDAS`, uma vez,
+    só onde ela nunca mexeu). Pose gerada passa por `scripts/pose-da-bolha.mjs`.
 - **As LUZES da bandeja (26/11/2026, sem crédito)**: a aba "Luzes" de cada
   cômodo tem três itens DESENHADOS POR CÓDIGO (`desenhado: true`; o quarto:
   varal de luzinhas, neon de lua, projetor de estrelas; a cozinha:
@@ -425,8 +479,8 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
 - **Profundidade** (`componentes/jornada/ceu-do-bebe.tsx`): o número da semana
   atrás do bebê, em camadas que andam com o celular (`useParalaxe`) e com a
   rolagem; a régua do tempo (arrastar para ver o bebê crescer, com os dados de
-  `bebeDaSemana`) e o toque no bebê. Movimento só no fio nativo, e nada com
-  "reduzir movimento".
+  `bebeDaSemana`), desde 16/12/2026 só no "Semana a semana" (`/bebe`); e o
+  toque no bebê. Movimento só no fio nativo, e nada com "reduzir movimento".
 - **Para VER no simulador**: build Debug + `EXPO_PUBLIC_BANCADA=1
 EXPO_PUBLIC_BANCADA_PARAMS="hora=8" npx expo start --clear` (a receita está
   no diário). ⚠️ O que a web aprova o iPhone pode

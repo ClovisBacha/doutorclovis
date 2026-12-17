@@ -12,7 +12,18 @@ import { festaDaBolha } from "~/lib/bolha/festa";
 import { comAlfa } from "~/lib/cor";
 import { cartaoDoMarco } from "~/lib/jornada/cartoes";
 import type { Festa } from "~/lib/jornada/marcos";
-import { canto, cor, curva, escala, espaco, fonte, fonteDoNumero, sombras, veu } from "~/tema";
+import {
+  canto,
+  cor,
+  curva,
+  escala,
+  espaco,
+  folgaDoNumero,
+  fonte,
+  fonteDoNumero,
+  sombras,
+  veu,
+} from "~/tema";
 
 /** A altura da vitrine: o céu da hora com a Bolha na frente do número. */
 const VITRINE = 228;
@@ -159,6 +170,7 @@ function ConteudoDaFesta({
                     fontSize: v.numero >= 10 ? 184 : 200,
                     lineHeight: 200,
                     letterSpacing: -8,
+                    ...folgaDoNumero(8),
                     fontVariant: ["tabular-nums"],
                     color: ceu.numero,
                     textShadowColor: comAlfa(cor.texto, 0.16),

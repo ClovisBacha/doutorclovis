@@ -21,7 +21,6 @@ export const corCaminho = {
   chamaApagada: cor.chevron,
   numeroApagado: cor.textoApagado,
   chamaAcesa: cor.atencao,
-  amigas: cor.chutes,
   trofeus: cor.jogo,
   sementinhas: cor.sementinha,
   /** O ponto de "não conseguimos ler" no placar. */

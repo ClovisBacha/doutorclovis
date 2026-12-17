@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import BringToFront from "lucide-react-native/icons/bring-to-front";
 import Minus from "lucide-react-native/icons/minus";
 import MoveDiagonal2 from "lucide-react-native/icons/move-diagonal-2";
@@ -13,7 +12,6 @@ import X from "lucide-react-native/icons/x";
 import { useMemo, useRef, type ReactNode } from "react";
 import { PanResponder, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { selecao, toque } from "~/componentes/base";
-import { corJornada } from "~/componentes/jornada/cores";
 import { acompanharPinca, gestoDaAlca } from "~/lib/quartinho/gesto";
 import {
   caixaNaPintura,
@@ -35,7 +33,7 @@ import { useGestoDoItem, type ControleDasPaginas, type MaoNoItem } from "./gesto
  * dele, e o dedo o leva aonde ela quiser.
  */
 
-const TINTA = corJornada.roxoEscuro;
+const TINTA = cor.texto;
 const FOLGA_DA_MOLDURA = 8;
 const LADO_DA_ALCA = 30;
 
@@ -193,7 +191,7 @@ export function Moldura({
           aoTirar(item.id);
         }}
         hitSlop={8}
-        style={[estilo.alca, { left: canto, top: canto, backgroundColor: "#d6336c" }]}
+        style={[estilo.alca, { left: canto, top: canto, backgroundColor: cor.primaria }]}
       >
         <X size={17} color={cor.branco} strokeWidth={3} />
       </Pressable>
@@ -202,7 +200,7 @@ export function Moldura({
           {...giro}
           accessible={false}
           hitSlop={8}
-          style={[estilo.alca, { right: canto, top: canto, backgroundColor: corJornada.roxo }]}
+          style={[estilo.alca, { right: canto, top: canto, backgroundColor: cor.texto }]}
         >
           <RotateCw size={17} color={cor.branco} strokeWidth={2.8} />
         </View>
@@ -211,7 +209,7 @@ export function Moldura({
         {...tamanho}
         accessible={false}
         hitSlop={8}
-        style={[estilo.alca, { right: canto, bottom: canto, backgroundColor: corJornada.roxo }]}
+        style={[estilo.alca, { right: canto, bottom: canto, backgroundColor: cor.texto }]}
       >
         <MoveDiagonal2 size={17} color={cor.branco} strokeWidth={2.8} />
       </View>
@@ -285,9 +283,9 @@ export function PainelDoItem({
           }}
           style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
         >
-          <LinearGradient
-            colors={["#9b78f7", "#6d3fe0", "#5a2bc9"]}
+          <View
             style={{
+              backgroundColor: cor.primaria,
               height: ALVO_MINIMO,
               borderRadius: 999,
               paddingHorizontal: 16,
@@ -296,7 +294,7 @@ export function PainelDoItem({
             }}
           >
             <Text style={{ ...fonte.forte, fontSize: 16, color: cor.branco }}>Pronto</Text>
-          </LinearGradient>
+          </View>
         </Pressable>
       </View>
       <View style={{ flexDirection: "row", gap: 5 }}>

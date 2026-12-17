@@ -173,6 +173,9 @@ export function blobDaBancada(hojeD: number, pos: boolean): Blob {
   if (estado === "fechado") {
     blob[`dc-path-day-${hojeD}`] = cinco;
     feitos.push(hojeD);
+  } else if (estado === "manha") {
+    /* O dia ainda por começar: a aula por fazer, e o assunto no balão da trilha. */
+    blob[`dc-path-day-${hojeD}`] = {};
   } else {
     blob[`dc-path-day-${hojeD}`] = { desafio: true, w_meditation: true, bemestar: true };
   }

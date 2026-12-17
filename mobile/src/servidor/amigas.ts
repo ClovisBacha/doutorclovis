@@ -28,12 +28,6 @@ export type DuplaNaTela = {
   paradaHa: number | null;
 };
 
-/** Conta o mesmo conjunto que a lista (as em Modo Cuidado ficam de fora). */
-export const contarAmigas = funcaoDoServidor<
-  Record<string, never>,
-  { ok: true; amigas: number } | { ok: false; amigas: number }
->("src/lib/amigas.functions.ts", "contarAmigas");
-
 export const minhasAmigas = funcaoDoServidor<
   Record<string, never>,
   | { ok: true; careMode: boolean; amigas: PerfilDeAmiga[]; dupla: DuplaNaTela | null }

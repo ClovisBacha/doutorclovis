@@ -62,11 +62,11 @@ export function recarregarNaBancada(caminho: string) {
   }
 }
 
-/** A gestante de exemplo: 24 semanas e 3 dias pela DUM. `?semana=N` muda. */
+/** A gestante de exemplo: 24 semanas e 3 dias pela DUM. `?semana=N` e `&dias=0..6` mudam. */
 export function perfilDaBancada(): Perfil {
   const semanas = Number(parametroDaBancada("semana") ?? 24);
   const dum = new Date();
-  dum.setDate(dum.getDate() - (semanas * 7 + 3));
+  dum.setDate(dum.getDate() - (semanas * 7 + Number(parametroDaBancada("dias") ?? 3)));
   const ymd = `${dum.getFullYear()}-${String(dum.getMonth() + 1).padStart(2, "0")}-${String(dum.getDate()).padStart(2, "0")}`;
   return {
     id: "00000000-0000-4000-8000-000000000001",

@@ -693,35 +693,6 @@ export function TrofeuSeConstruindo({
   );
 }
 
-/** Duas amigas e um "+" — sem emoji de pessoa (que imporia um tom de pele). */
-export function IconeAmigas({ cor: tinta, tamanho = 22 }: { cor: string; tamanho?: number }) {
-  return (
-    <Svg
-      width={tamanho}
-      height={tamanho}
-      viewBox="0 0 24 24"
-      style={{ transform: [{ translateY: -3 }] }}
-    >
-      <Circle cx={16.1} cy={7.4} r={3.1} fill={tinta} opacity={0.55} />
-      <Path
-        d="M16.1 11.6c2.7 0 5 1.7 5.6 4.1.2.7-.4 1.4-1.1 1.4h-3.2c0-2.2-1.2-4.1-3-5.2.6-.2 1.1-.3 1.7-.3z"
-        fill={tinta}
-        opacity={0.55}
-      />
-      <Circle cx={9.4} cy={6.9} r={3.9} fill={tinta} />
-      <Path
-        d="M9.4 12c3.4 0 6.3 2.2 7.1 5.2.3 1-.5 1.9-1.5 1.9H3.8c-1 0-1.8-.9-1.5-1.9.8-3 3.7-5.2 7.1-5.2z"
-        fill={tinta}
-      />
-      <Circle cx={18.2} cy={18} r={4.1} fill={tinta} />
-      <Path
-        d="M18.2 15.6c.4 0 .7.3.7.7v1h1c.4 0 .7.3.7.7s-.3.7-.7.7h-1v1c0 .4-.3.7-.7.7s-.7-.3-.7-.7v-1h-1c-.4 0-.7-.3-.7-.7s.3-.7.7-.7h1v-1c0-.4.3-.7.7-.7z"
-        fill={cor.branco}
-      />
-    </Svg>
-  );
-}
-
 /**
  * A SEMENTINHA do placar, no mesmo desenho das amigas (cheio, em dois tons):
  * o 🌱 de emoji era o único ícone de outra família na faixa.
@@ -757,12 +728,5 @@ export function IconeCadeado({ cor: tinta, tamanho = 20 }: { cor: string; tamanh
       <Circle cx={12} cy={15.2} r={1.7} fill={cor.branco} opacity={0.85} />
       <Rect x={11.2} y={15.9} width={1.6} height={3.2} rx={0.8} fill={cor.branco} opacity={0.85} />
     </Svg>
-  );
-}
-
-/** Texto de emoji num tamanho fixo (a linha do emoji varia entre sistemas). */
-export function Emoji({ children, tamanho }: { children: string; tamanho: number }) {
-  return (
-    <Text style={{ fontSize: tamanho, lineHeight: Math.round(tamanho * 1.15) }}>{children}</Text>
   );
 }

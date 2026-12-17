@@ -24,7 +24,7 @@ import { dataDeHoje, saudacao } from "~/lib/jornada/hoje";
 import { ligar } from "~/lib/links";
 import { useSessao } from "~/lib/sessao";
 import { pedirSocorro } from "~/lib/socorro";
-import { canto, cor, curva, escala, espaco, fonte, luz, sombra } from "~/tema";
+import { canto, cor, curva, escala, espaco, fonte, luz, sombra, veu } from "~/tema";
 
 /**
  * O MODO CUIDADO (luto) — UMA TELA SÓ (18/11/2026, a vistoria de design).
@@ -202,24 +202,51 @@ function Acolhimento() {
 }
 
 /**
+ * O APOIO: aparece no balão da Bolha quando ela diz que está triste, na gestação
+ * (16/12/2026) e no pós-parto. Sem alarme, com caminho: a Bolha já disse que ela
+ * não está sozinha, e aqui ficam só os dois números, no vidro da conversa.
+ */
+export function Apoio() {
+  return (
+    <View
+      style={{
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: veu.vidroDaConversaBorda,
+        paddingHorizontal: espaco.xs,
+        paddingTop: 6,
+        marginBottom: -6,
+      }}
+    >
+      <AjudaAgora noVidro />
+    </View>
+  );
+}
+
+/**
  * OS NÚMEROS DE AJUDA, como linhas tocáveis: o CVV (188, para conversar) e a
  * emergência (o 192 — ou o SOS, se ele voltar ao app). Um número que só se lê
- * obriga a decorar e discar à mão, justo na hora mais difícil. O pós-parto usa
- * as mesmas linhas no apoio do "Triste".
+ * obriga a decorar e discar à mão, justo na hora mais difícil. O apoio do
+ * "Triste" usa as mesmas linhas.
  */
-export function AjudaAgora() {
+export function AjudaAgora({ noVidro = false }: { noVidro?: boolean }) {
   return (
     <View>
       <LinhaDeAjuda
+        noVidro={noVidro}
         titulo="Conversar com o CVV"
         sub={`${CVV} · 24 horas, gratuito`}
         rotulo={`Ligar para o CVV, ${CVV}`}
         aoTocar={() => ligar(CVV)}
       />
       <View
-        style={{ height: StyleSheet.hairlineWidth, marginLeft: 52, backgroundColor: cor.borda }}
+        style={{
+          height: StyleSheet.hairlineWidth,
+          marginLeft: 52,
+          backgroundColor: noVidro ? veu.vidroDaConversaBorda : cor.borda,
+        }}
       />
       <LinhaDeAjuda
+        noVidro={noVidro}
         titulo="Emergência"
         sub={SOS_NO_APP ? "Abrir o SOS" : `SAMU ${SAMU}`}
         rotulo={SOS_NO_APP ? "Abrir o SOS" : `Ligar para o SAMU, ${SAMU}`}
@@ -234,7 +261,10 @@ function LinhaDeAjuda({
   sub,
   rotulo,
   aoTocar,
+  noVidro,
 }: {
+  /** Sobre o vidro escuro da conversa: o texto branco. */
+  noVidro: boolean;
   titulo: string;
   sub: string;
   rotulo: string;
@@ -270,10 +300,26 @@ function LinhaDeAjuda({
         <Phone size={20} color={cor.primaria} strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...fonte.forte, ...escala.chamada, color: cor.texto }}>{titulo}</Text>
-        <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>{sub}</Text>
+        <Text
+          style={{ ...fonte.forte, ...escala.chamada, color: noVidro ? cor.branco : cor.texto }}
+        >
+          {titulo}
+        </Text>
+        <Text
+          style={{
+            ...fonte.normal,
+            ...escala.legenda,
+            color: noVidro ? cor.branco : cor.textoApagado,
+          }}
+        >
+          {sub}
+        </Text>
       </View>
-      <ChevronRight size={20} color={cor.chevron} strokeWidth={2.4} />
+      <ChevronRight
+        size={20}
+        color={noVidro ? "rgba(255,255,255,0.7)" : cor.chevron}
+        strokeWidth={2.4}
+      />
     </Pressable>
   );
 }

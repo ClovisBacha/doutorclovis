@@ -40,7 +40,7 @@ describe("o pós-parto e o nascimento sem bebê ilustrado", () => {
 
   test("a Bolha está onde o bebê estava, e nada fica atrás dela", () => {
     const pos = ler("componentes", "jornada", "hoje-pos.tsx");
-    expect(pos).toMatch(/<ArteDaBolha humor="apaixonado" tamanho=\{BEBE\} \/>/);
+    expect(pos).toMatch(/BOLHA_DO_CEU\[pose === "feliz" \? "apaixonado" : pose\]/);
     expect(pos).toContain("source={BOLHA.apaixonado}");
     const nascimento = ler("componentes", "jornada", "nascimento.tsx");
     expect(nascimento).toContain('<BolhaViva humor="comemorando"');

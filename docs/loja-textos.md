@@ -227,18 +227,26 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.1, build 69)
+**Novidades desta versão** (1.0.2, build 70)
 
 ```
-O quartinho do bebê cresceu:
+A Bolha agora lembra de você:
+
+• Um recado diferente a cada dia, e conversas sobre o que você contou. Fica tudo só no seu aparelho, e você apaga quando quiser
+• A Bolha aparece pela sua trilha e mora na sua casa, com a roupa de cada cômodo
+• As telas ficaram mais simples: o cuidado de hoje vem logo depois da conversa
+
+E o quartinho do bebê cresceu:
 
 • 44 itens novos para o quarto, o banho e a cozinha
 • Toque num item para mudar o tamanho, girar, virar e colocar na frente ou atrás dos outros
-• 15 missões novas, cada uma com um prêmio para o quartinho
+• 15 missões novas, cada uma com um prêmio
 • Compartilhe o seu quartinho com quem você ama
 ```
 
-A da 1.0 foi "Primeira versão do Mãe Esperta."
+A 1.0.1 (build 69) ficou só no TestFlight: quem está na loja vai da 1.0 direto
+para a 1.0.2, e por isso o texto junta as duas. A da 1.0 foi "Primeira versão do
+Mãe Esperta."
 
 ---
 

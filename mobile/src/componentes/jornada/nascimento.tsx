@@ -41,7 +41,7 @@ import { canto, cor, curva, escala, espaco, fonte, luz, margem, ouro, sombra } f
  * Nada atrás dela (o brilho que ficava atrás do bebê saiu junto).
  */
 
-const CEU = require("../../../../src/assets/ceu/amanhecer.webp");
+const CEU = require("../../../assets/ceu/amanhecer.webp");
 
 const LARGURA = 300;
 const ALTURA = Math.round((LARGURA * 16) / 9);

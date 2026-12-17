@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Versão de 2 de dezembro de 2026._
+_Versão de 16 de dezembro de 2026._
 
 Guardamos o necessário para o app funcionar: a sua conta, a datação da gestação, os movimentos do bebê, a sua trilha e as suas amigas. Não vendemos dados, não usamos para publicidade e não rastreamos você em outros apps. Você pode baixar uma cópia dos seus dados e excluir tudo quando quiser, no Perfil.
 
@@ -27,6 +27,7 @@ O app não pede peso, altura, pressão, glicemia, exames, sintomas ou diagnósti
 - Uma cópia da trilha, da agenda e do contato de quem acompanha a sua gestação, para o app funcionar sem internet.
 - Os lembretes: são notificações agendadas no próprio aparelho. O app não registra o seu aparelho para receber avisos do servidor.
 - As respostas do “Montar o meu plano”, quando você o monta antes de criar a conta: como você tem se sentido, o que ocupa a sua cabeça, o que quer cultivar, o tempo e o momento do dia que escolheu. Ficam só no aparelho, para o app e a Bolha falarem com você, e nunca vão para o servidor. Do plano, vão para a sua conta só o nome, a datação e o nome do bebê, como no cadastro.
+- O que a Bolha lembra para conversar com você: as respostas que você dá às perguntas dela, como você disse que estava nos últimos dias, o que você costuma aceitar ou deixar para depois, uma cópia das coisas boas que você guardou no diário, os itens que já viu no quartinho e as frases que ela já usou. Fica só no aparelho, nunca vai para o servidor e não entra nos avisos da tela bloqueada. Você vê e apaga tudo em Perfil, “O que a Bolha sabe de você”. No Modo Cuidado, a Bolha não usa nada disso.
 
 Ao sair da conta ou excluí-la, o app apaga essas cópias do aparelho.
 

@@ -12,7 +12,6 @@ import {
 } from "~/servidor/economia";
 import { RARIDADES } from "@/lib/conquistas";
 import { conquistaNoApp } from "~/lib/jornada/conquistas";
-import { contarAmigas } from "~/servidor/amigas";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { estadoAtual, gravarChave } from "~/lib/jornada/loja";
 import {
@@ -199,20 +198,6 @@ export async function resgatar(
   try {
     const r = await resgatarConquista({ key });
     return r.ok ? { granted: r.granted, repetido: r.repetido } : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Quantas amigas ela tem (o número da faixa do Caminho); `null` = não sabemos. */
-export async function lerContagemDeAmigas(): Promise<number | null> {
-  if (ehBancada()) {
-    await espera();
-    return Number(parametroDaBancada("amigas") ?? 3) || 0;
-  }
-  try {
-    const r = await contarAmigas();
-    return r && r.ok ? r.amigas : null;
   } catch {
     return null;
   }

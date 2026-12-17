@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -6,15 +6,25 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import type { ReactNode } from "react";
+import { Image } from "expo-image";
+import { CARINHA } from "~/componentes/artes";
 import { selecao, Tocavel } from "~/componentes/base";
-import { ArteDaBolha, useMovimentoReduzido } from "~/componentes/movimento";
+import { useCeuDasAbas } from "~/componentes/ceu-vivo";
+import Svg, { Path } from "react-native-svg";
+import { useMovimentoReduzido } from "~/componentes/movimento";
+import type { LembrarDaBolha } from "~/componentes/bolha/caderninho";
+import { PalcoDaBolha } from "~/componentes/bolha/palco";
 import {
   abrirConversa,
+  anotarFala,
+  lembrarDaResposta,
+  outroAssunto,
   responder,
   type ContextoDaBolha,
   type Destino,
@@ -22,58 +32,88 @@ import {
   type HumorDela,
   type Resposta,
 } from "~/lib/bolha/conversa";
-import { HUMORES } from "~/lib/jornada/caminho";
+import { LIMITE_DA_RESPOSTA } from "~/lib/bolha/perguntas";
 import { brilhoDe, canto, cor, curva, escala, espaco, fonte, veu } from "~/tema";
 
 /**
  * A CONVERSA COM A BOLHA (19/11/2026) — a Bolha guia na tela.
  *
  * O dono: "o bebê bolha vai ser aquele personagem que vai conversar com a
- * mãe". Ela fala num balão (o que `lib/bolha/conversa.ts` escolhe para o
- * momento), e as respostas dela viram botões: o humor do dia (o mesmo
- * check-in da trilha), um cuidado ("Respirar comigo"), "Outra coisa", "Agora
- * não". A resposta tocada aparece do lado dela, como numa conversa, e a Bolha
- * "digita" um instante antes de responder.
+ * mãe". Ela diz o que `lib/bolha/conversa.ts` escolhe para o momento, e as
+ * respostas da mãe viram botões: o humor do dia (o mesmo check-in da trilha),
+ * um cuidado ("Respirar comigo"), "Outra coisa", "Agora não". A Bolha "digita"
+ * um instante antes de responder.
  *
- * Tocar na Bolha recomeça a conversa. Movimento: os três pontinhos uma vez por
- * fala, e nada com "reduzir movimento".
+ * ⚠️ O PAINEL É O BALÃO DELA (16/12/2026, "chegar no nível 10"): a fala sai da
+ * Bolha grande do céu, logo acima, por um bico (`PainelDaBolha`), em texto
+ * branco direto no vidro. Saíram a Bolha pequena, que repetia a de cima, a
+ * caixa da fala dentro da caixa do painel e o eco da resposta da mãe. A Bolha do
+ * céu veste a pose da fala, e tocar nela muda de assunto (`bolha/palco.ts`).
+ *
+ * Movimento: os três pontinhos uma vez por fala, e nada com "reduzir movimento".
+ *
+ * ELA LEMBRA (16/12/2026): com `lembrar`, cada fala que fica na tela e cada
+ * resposta dela vão para o caderninho (`lib/bolha/memoria.ts`, só no aparelho),
+ * e a próxima fala já nasce sabendo. A pergunta que pede palavras abre um campo
+ * de uma linha. Enquanto o caderninho não abre (`pronto`), ela está escrevendo:
+ * abrir antes seria dizer uma frase e trocá-la na frente dela.
  *
  * O DESENHO (23/11/2026, o dono: "o chat do bebê bolha deve ficar mais clean
  * [...] manter esse design mais moderno que estamos fazendo; esse fundo branco
- * ficou ruim no chat"): a conversa é o funil "Montar o meu plano" continuando
- * — o vidro de ameixa-noite solto sobre o céu (`PainelDaBolha`), a fala dela
- * em branco num balão de vidro discreto, a resposta dela numa pílula rosa
- * clara e as respostas em pílulas de contorno. O convite principal é a
- * framboesa, a única cor cheia. Nada de bloco branco.
+ * ficou ruim no chat"): a conversa é o funil "Montar o meu plano" continuando,
+ * o vidro de ameixa-noite solto sobre o céu, com as respostas em pílulas de
+ * contorno. O convite principal é a framboesa, a única cor cheia. Nada de bloco
+ * branco. De dia o vidro é violeta (`useConversaDeDia`), e o humor se responde
+ * numa FILEIRA de carinhas.
  */
 export const ConversaComABolha = memo(function ConversaComABolha({
   contexto,
   aoAbrir,
   aoMarcarHumor,
+  lembrar,
+  pronto = true,
 }: {
   contexto: ContextoDaBolha;
   /** Uma resposta que leva a uma tela (a aula, respirar, os sons…). */
   aoAbrir: (d: Destino) => void;
   /** O humor que ela contou (grava o check-in do dia, o mesmo da trilha). */
   aoMarcarHumor: (humor: HumorDela) => void;
+  /** Muda o caderninho da Bolha e o devolve novo. */
+  lembrar?: LembrarDaBolha;
+  /** O que ela lembra já foi lido do aparelho. */
+  pronto?: boolean;
 }) {
   const reduzido = useMovimentoReduzido();
   /* A conversa abre com o contexto da montagem; o que ela responde guia o
      resto. Um contexto novo (outro dia, outra hora) recomeça. */
   const chave = `${contexto.D}-${contexto.hora}-${contexto.humor ?? ""}-${contexto.feitos.length}`;
-  const [fala, setFala] = useState<Fala>(() => abrirConversa(contexto));
-  const [dela, setDela] = useState<string | null>(null);
+  const [fala, setFala] = useState<Fala | null>(() => (pronto ? abrirConversa(contexto) : null));
+  /* Ela já respondeu alguma coisa nesta conversa. */
+  const [respondeu, setRespondeu] = useState(false);
   const [digitando, setDigitando] = useState(false);
   const ctx = useRef(contexto);
   ctx.current = contexto;
-  const ultimaChave = useRef(chave);
+  const ultimaChave = useRef(pronto ? chave : null);
   useEffect(() => {
-    if (ultimaChave.current === chave) return;
+    if (!pronto || ultimaChave.current === chave) return;
     ultimaChave.current = chave;
     /* O dia mudou por fora (fez um cuidado, marcou o humor na trilha): a Bolha
        retoma do ponto certo, sem repetir a pergunta que já foi respondida. */
-    if (!dela) setFala(abrirConversa(contexto));
-  }, [chave, contexto, dela]);
+    if (!respondeu) setFala(abrirConversa(contexto));
+  }, [chave, contexto, respondeu, pronto]);
+
+  /* A fala que ficou na tela foi dita. A abertura espera um instante: passar
+     por esta aba a caminho de outra não é uma conversa. */
+  useEffect(() => {
+    const { hoje } = ctx.current;
+    if (!fala || !lembrar || !hoje) return;
+    const t = setTimeout(
+      () => lembrar((m) => anotarFala(m, fala, hoje)),
+      respondeu ? 0 : TEMPO_DE_LER_MS,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fala, lembrar]);
 
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -103,85 +143,237 @@ export const ConversaComABolha = memo(function ConversaComABolha({
   const aoResponder = useCallback(
     (r: Resposta) => {
       selecao();
+      if (lembrar && fala) {
+        const c = ctx.current;
+        ctx.current = { ...c, memoria: lembrar((m) => lembrarDaResposta(m, fala, r, c)) };
+      }
       if (r.tipo === "abrir") {
         aoAbrir(r.destino);
         return;
       }
-      setDela(r.rotulo);
+      setRespondeu(true);
       if (r.tipo === "humor") aoMarcarHumor(r.humor);
       const proxima = responder(ctx.current, r);
       if (proxima) falar(proxima);
     },
-    [aoAbrir, aoMarcarHumor, falar],
+    [aoAbrir, aoMarcarHumor, falar, fala, lembrar],
   );
 
-  const recomecar = useCallback(() => {
-    setDela(null);
-    falar(abrirConversa(ctx.current));
-  }, [falar]);
+  const mudarDeAssunto = useCallback(() => {
+    const { hoje } = ctx.current;
+    if (!fala || !pronto) return;
+    /* A que estava na tela conta como dita, mesmo tocada depressa. */
+    if (lembrar && hoje)
+      ctx.current = { ...ctx.current, memoria: lembrar((m) => anotarFala(m, fala, hoje)) };
+    setRespondeu(false);
+    falar(outroAssunto(ctx.current));
+  }, [falar, fala, lembrar, pronto]);
+
+  const aoEnviar = useCallback(
+    (texto: string) => {
+      const p = fala?.escrever;
+      if (!p) return;
+      aoResponder({
+        id: "escrita",
+        rotulo: texto,
+        tipo: "contar",
+        pergunta: p.pergunta,
+        valor: texto,
+        seguir: p.seguir,
+      });
+    },
+    [fala, aoResponder],
+  );
+
+  /* Quem fala é a Bolha do céu: a pose da fala é dela, e o toque nela volta
+     para cá. */
+  const palco = useContext(PalcoDaBolha);
+  const pose = fala?.pose ?? "feliz";
+  useEffect(() => palco?.mostrar(pose), [palco, pose]);
+  useEffect(() => {
+    if (!palco) return;
+    const { aoTocar } = palco;
+    aoTocar.current = mudarDeAssunto;
+    return () => {
+      aoTocar.current = null;
+    };
+  }, [palco, mudarDeAssunto]);
+
+  /* Enquanto ela escreve, o balão guarda o tamanho da fala de antes: encolher e
+     crescer de novo fazia a tela inteira de baixo pular. */
+  const [alto, setAlto] = useState(0);
+  const escrevendo = digitando || !fala;
 
   return (
-    <View style={{ gap: espaco.md }}>
-      {dela ? <BalaoDela texto={dela} /> : null}
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: espaco.sm }}>
-        <Tocavel
-          aoTocar={recomecar}
-          rotulo="A Bolha. Toque para recomeçar a conversa"
-          profundidade={0.92}
-        >
-          <ArteDaBolha humor={fala.pose} tamanho={60} />
-        </Tocavel>
-        <View
-          accessibilityLiveRegion="polite"
-          style={{
-            flex: 1,
-            borderRadius: canto.dentro,
-            borderBottomLeftRadius: 6,
-            ...curva,
-            paddingHorizontal: 15,
-            paddingVertical: 12,
-            backgroundColor: veu.superficieAcesa,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: veu.superficieBorda,
-          }}
-        >
-          {digitando ? (
-            <Digitando />
-          ) : (
-            <Text style={{ ...fonte.media, ...escala.corpo, color: cor.branco }}>{fala.texto}</Text>
-          )}
-        </View>
+    <View
+      onLayout={(e) => {
+        if (!escrevendo) setAlto(Math.round(e.nativeEvent.layout.height));
+      }}
+      style={{ gap: espaco.md, justifyContent: "center", minHeight: escrevendo ? alto : undefined }}
+    >
+      <View
+        accessibilityLiveRegion="polite"
+        style={{ minHeight: 2 * escala.corpo.lineHeight, justifyContent: "center" }}
+      >
+        {escrevendo ? (
+          <Digitando />
+        ) : (
+          <Text
+            style={{
+              ...fonte.media,
+              ...escala.corpo,
+              paddingHorizontal: espaco.xs,
+              textAlign: "center",
+              color: cor.branco,
+            }}
+          >
+            {fala.texto}
+          </Text>
+        )}
       </View>
-      {!digitando && fala.respostas.length ? (
-        <Respostas respostas={fala.respostas} aoResponder={aoResponder} />
+      {!escrevendo && fala.escrever ? (
+        <Escrever key={fala.escrever.pergunta} dica={fala.escrever.dica} aoEnviar={aoEnviar} />
+      ) : null}
+      {!escrevendo && fala.respostas.length ? (
+        soHumor(fala.respostas) ? (
+          <Carinhas respostas={fala.respostas} aoResponder={aoResponder} />
+        ) : (
+          <Respostas respostas={fala.respostas} aoResponder={aoResponder} />
+        )
       ) : null}
     </View>
   );
 });
 
-/** A resposta dela, do lado direito (a cor framboesa clara do app). */
-function BalaoDela({ texto }: { texto: string }) {
+/** O céu das abas está claro? (Fora delas, a conversa é sempre a da noite.) */
+const useConversaDeDia = () => useCeuDasAbas()?.fase === "amanhecer";
+
+const soHumor = (respostas: readonly Resposta[]) => respostas.every((r) => r.tipo === "humor");
+
+/** Quanto tempo a abertura fica na tela para contar como dita. */
+const TEMPO_DE_LER_MS = 1200;
+
+/** O campo de uma linha da pergunta do dia, no mesmo vidro da conversa. */
+function Escrever({ dica, aoEnviar }: { dica: string; aoEnviar: (texto: string) => void }) {
+  const [texto, setTexto] = useState("");
+  const [foco, setFoco] = useState(false);
+  const limpo = texto.trim();
+  const vale = limpo.length >= 2;
+  const enviar = () => {
+    if (vale) aoEnviar(limpo);
+  };
   return (
     <View
       style={{
-        alignSelf: "flex-end",
-        maxWidth: "78%",
+        minHeight: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.sm,
         borderRadius: canto.dentro,
-        borderBottomRightRadius: 6,
         ...curva,
-        paddingHorizontal: 14,
-        paddingVertical: 9,
-        backgroundColor: cor.destaque,
+        paddingLeft: 15,
+        paddingRight: 5,
+        backgroundColor: veu.superficie,
+        borderWidth: 1,
+        borderColor: foco ? cor.destaque : "rgba(255,255,255,0.3)",
       }}
     >
-      <Text style={{ ...fonte.forte, ...escala.chamada, color: cor.textoDestaque }}>{texto}</Text>
+      <TextInput
+        value={texto}
+        onChangeText={setTexto}
+        onFocus={() => setFoco(true)}
+        onBlur={() => setFoco(false)}
+        onSubmitEditing={enviar}
+        placeholder={dica}
+        placeholderTextColor="rgba(255,255,255,0.66)"
+        selectionColor={cor.destaque}
+        keyboardAppearance="dark"
+        maxLength={LIMITE_DA_RESPOSTA}
+        returnKeyType="send"
+        enablesReturnKeyAutomatically
+        accessibilityLabel="A sua resposta para a Bolha"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          paddingVertical: 12,
+          ...fonte.normal,
+          fontSize: escala.corpo.fontSize,
+          color: cor.branco,
+        }}
+      />
+      <Tocavel
+        aoTocar={enviar}
+        rotulo="Enviar a resposta"
+        desabilitado={!vale}
+        folga={6}
+        estilo={{
+          minHeight: 38,
+          justifyContent: "center",
+          paddingHorizontal: 14,
+          borderRadius: canto.pilula,
+          ...curva,
+          backgroundColor: vale ? cor.primaria : veu.superficieAcesa,
+        }}
+      >
+        <Text
+          style={{
+            ...fonte.forte,
+            ...escala.legenda,
+            color: vale ? cor.branco : "rgba(255,255,255,0.66)",
+          }}
+        >
+          Enviar
+        </Text>
+      </Tocavel>
     </View>
   );
 }
 
-const EMOJI_DO_HUMOR: Record<string, string> = Object.fromEntries(
-  HUMORES.map((h) => [h.label, h.emoji]),
-);
+/**
+ * O HUMOR NUMA FILEIRA (16/12/2026): as carinhas da Bolha lado a lado, na
+ * largura do painel, cada uma com o nome embaixo. Sem moldura: a carinha é o
+ * botão. Um toque responde.
+ */
+const Carinhas = memo(function Carinhas({
+  respostas,
+  aoResponder,
+}: {
+  respostas: readonly Resposta[];
+  aoResponder: (r: Resposta) => void;
+}) {
+  return (
+    <View style={{ flexDirection: "row", marginHorizontal: -6 }}>
+      {respostas.map((r) => (
+        <View key={r.id} style={{ flex: 1 }}>
+          <Tocavel
+            aoTocar={() => aoResponder(r)}
+            rotulo={r.rotulo}
+            profundidade={0.9}
+            estilo={{ minHeight: 76, alignItems: "center", justifyContent: "center", gap: 3 }}
+          >
+            <Image
+              source={r.tipo === "humor" ? CARINHA[r.humor] : null}
+              accessible={false}
+              contentFit="contain"
+              style={{ width: LADO_DA_CARINHA, height: LADO_DA_CARINHA }}
+            />
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={{ ...fonte.media, ...escala.nota, letterSpacing: -0.2, color: cor.branco }}
+            >
+              {r.rotulo}
+            </Text>
+          </Tocavel>
+        </View>
+      ))}
+    </View>
+  );
+});
+
+/** A carinha da Bolha em cada botão do humor. */
+const LADO_DA_CARINHA = 50;
 
 /** As respostas: o convite principal cheio, o resto em pílulas claras. */
 const Respostas = memo(function Respostas({
@@ -191,11 +383,22 @@ const Respostas = memo(function Respostas({
   respostas: readonly Resposta[];
   aoResponder: (r: Resposta) => void;
 }) {
+  const deDia = useConversaDeDia();
+  const pilula = deDia ? veu.superficieDeDia : veu.superficie;
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.sm, paddingLeft: 68 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: espaco.sm,
+      }}
+    >
       {respostas.map((r, i) => {
         const cheio = r.tipo === "abrir" && i === 0;
-        const emoji = r.tipo === "humor" ? (r.emoji ?? EMOJI_DO_HUMOR[r.humor]) : null;
+        /* "Pular" não é uma das respostas: sem contorno, só o texto. */
+        const quieto = r.tipo === "pular";
+        const carinha = r.tipo === "humor" ? CARINHA[r.humor] : null;
         return (
           <Tocavel
             key={r.id}
@@ -210,13 +413,20 @@ const Respostas = memo(function Respostas({
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
-              backgroundColor: cheio ? cor.primaria : veu.superficie,
-              borderWidth: cheio ? 0 : 1,
+              backgroundColor: cheio ? cor.primaria : quieto ? "transparent" : pilula,
+              borderWidth: cheio || quieto ? 0 : 1,
               borderColor: "rgba(255,255,255,0.3)",
               ...(cheio ? brilhoDe(cor.primaria, 0.5) : null),
             }}
           >
-            {emoji ? <Text style={{ fontSize: 16 }}>{emoji}</Text> : null}
+            {carinha ? (
+              <Image
+                source={carinha}
+                accessible={false}
+                contentFit="contain"
+                style={{ width: 26, height: 26, marginLeft: -5 }}
+              />
+            ) : null}
             <Text
               style={{
                 ...fonte.forte,
@@ -260,7 +470,7 @@ function Digitando() {
   return (
     <View
       accessibilityLabel="A Bolha está escrevendo"
-      style={{ flexDirection: "row", gap: 5, paddingVertical: 8 }}
+      style={{ flexDirection: "row", justifyContent: "center", gap: 6, paddingVertical: 8 }}
     >
       {pontos.map((o, i) => (
         <Animated.View
@@ -278,17 +488,27 @@ function Digitando() {
   );
 }
 
+/** O bico do balão: largo na base, redondo na ponta. */
+const BICO = { largura: 38, altura: 15 } as const;
+
 /**
  * O PAINEL DA BOLHA: o vidro de ameixa-noite da conversa, solto sobre o céu
  * (o mesmo desenho do funil). No lugar do `Painel` branco das outras seções.
+ *
+ * Com `bico`, ele é o BALÃO da Bolha do céu: o bico sai do alto, apontando para
+ * ela (o número é o quanto ela está fora do meio da tela). Sem o fio de luz em
+ * volta, que cortaria o bico do balão.
  */
 export function PainelDaBolha({
   children,
+  bico,
   estilo,
 }: {
   children: ReactNode;
+  bico?: number;
   estilo?: StyleProp<ViewStyle>;
 }) {
+  const vidro = useConversaDeDia() ? veu.vidroDaConversaDeDia : veu.vidroDaConversa;
   return (
     <View
       style={[
@@ -298,14 +518,35 @@ export function PainelDaBolha({
           paddingHorizontal: 14,
           paddingVertical: 16,
           gap: espaco.md,
-          backgroundColor: veu.vidroDaConversa,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: veu.vidroDaConversaBorda,
+          backgroundColor: vidro,
           boxShadow: "0px 22px 44px -22px rgba(20,12,60,0.6)",
+          ...(bico == null
+            ? { borderWidth: StyleSheet.hairlineWidth, borderColor: veu.vidroDaConversaBorda }
+            : { marginTop: BICO.altura }),
         },
         estilo,
       ]}
     >
+      {bico == null ? null : (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: -BICO.altura,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+            transform: [{ translateX: bico }],
+          }}
+        >
+          <Svg width={BICO.largura} height={BICO.altura} viewBox="0 0 38 15">
+            <Path
+              d="M0 15C9 15 12.5 8.5 15.6 3.2Q19 -2.2 22.4 3.2C25.5 8.5 29 15 38 15Z"
+              fill={vidro}
+            />
+          </Svg>
+        </View>
+      )}
       {children}
     </View>
   );

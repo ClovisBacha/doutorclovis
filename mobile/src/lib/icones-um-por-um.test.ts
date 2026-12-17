@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
@@ -27,5 +27,18 @@ describe("os ícones", () => {
         .some((l) => /from "lucide-react-native";/.test(l) && !/^import type /.test(l.trim())),
     );
     expect(doBarril.map((p) => relative(SRC, p))).toEqual([]);
+  });
+
+  /* 16/12/2026: o `tsc` aceita qualquer nome, e o ícone que não existe derruba
+     o app inteiro na hora de montar (foi o `smile`, que virou `face-…`). */
+  test("todo ícone importado existe no pacote", () => {
+    const pasta = join(SRC, "..", "node_modules", "lucide-react-native", "dist", "esm", "icons");
+    const usados = arquivos(SRC).flatMap((p) =>
+      [...readFileSync(p, "utf8").matchAll(/"lucide-react-native\/icons\/([a-z0-9-]+)"/g)].map(
+        (m) => m[1]!,
+      ),
+    );
+    expect(usados.length).toBeGreaterThan(50);
+    expect([...new Set(usados)].filter((n) => !existsSync(join(pasta, `${n}.mjs`)))).toEqual([]);
   });
 });

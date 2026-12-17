@@ -34,6 +34,8 @@ import {
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
+import { juntarLembranca } from "~/lib/bolha/guardar-memoria";
+import { ymdLocal } from "~/lib/gestacao";
 import { CHAVE_CHECKIN, lerCheckin, marcouHumorHoje } from "~/lib/jornada/caminho";
 import { desdeDestaGestacao } from "~/lib/jornada/cartas";
 import { CHECKINS_DE_DIA_DIFICIL, perguntaDoDiaNoApp } from "~/lib/jornada/gratidao";
@@ -251,6 +253,8 @@ export default function GratidaoTela() {
        próprio registro entrar é a espera que faz o número parecer quebrado. */
     const nova = { texto: t, quando: new Date().toISOString() };
     setGratidoes((antes) => [nova, ...(antes ?? [])]);
+    /* A Bolha lembra dela daqui a umas semanas (só no aparelho; nunca no Modo Cuidado). */
+    if (!at.cuidado) juntarLembranca(at.uid, t, ymdLocal());
     const novoTotal = total == null ? null : total + 1;
     setTotal(novoTotal);
     const m = at.cuidado || novoTotal == null ? null : marcoAtingido(novoTotal);

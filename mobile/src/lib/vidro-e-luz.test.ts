@@ -126,6 +126,12 @@ describe("o vidro e a luz", () => {
     const sobreOBranco = [r!, g!, b!].map((c) => Math.round(c * a! + 255 * (1 - a!)));
     const hex = `#${sobreOBranco.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
     expect(contraste("#ffffff", hex)).toBeGreaterThanOrEqual(4.5);
+    /* De dia o vidro é violeta (16/12/2026), e a fala AFUNDA nele: os dois seguram. */
+    const deDia = /vidroDaConversaDeDia: "rgba\((\d+),(\d+),(\d+),([\d.]+)\)"/.exec(tema)!;
+    const [dr, dg, db, da] = deDia.slice(1).map(Number);
+    const painel = [dr!, dg!, db!].map((c) => Math.round(c * da! + 255 * (1 - da!)));
+    const emHex = (v: number[]) => `#${v.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+    expect(contraste("#ffffff", emHex(painel))).toBeGreaterThanOrEqual(4.5);
     /* E a paleta antiga — o creme e o vinho do site, a "cara de Claude" — não volta. */
     expect(tema).not.toMatch(/#fffaf6|#ab5e5c|#8f4b49/i);
   });
@@ -139,7 +145,7 @@ describe("o vidro e a luz", () => {
       join("componentes", "jornada", "hoje.tsx"),
       join("componentes", "jornada", "hoje-pos.tsx"),
     ])
-      expect({ aba, usa: /<PainelDaBolha>/.test(de(aba)) }).toEqual({ aba, usa: true });
+      expect({ aba, usa: /<PainelDaBolha\b/.test(de(aba)) }).toEqual({ aba, usa: true });
   });
 
   test("o número gigante atrás do bebê é enfeite: o leitor de tela não o lê, e a semana segue em texto", () => {

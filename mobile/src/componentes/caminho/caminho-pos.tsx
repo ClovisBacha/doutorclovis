@@ -1,32 +1,41 @@
+import { Image } from "expo-image";
 import Baby from "lucide-react-native/icons/baby";
 import Check from "lucide-react-native/icons/check";
 import Circle from "lucide-react-native/icons/circle";
 import Sticker from "lucide-react-native/icons/sticker";
 import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, Text, useWindowDimensions, View } from "react-native";
 import { useAviso } from "~/componentes/aviso";
 import { Sobrelinha, toque, useFolgaDaBarra } from "~/componentes/base";
 import {
   BarraDaSemana,
+  CenaDaSemana,
   FaixaDaFase,
   NoDaTrilha,
+  TOM_DE_HOJE,
   tonsDaSemana,
   TracadoDoBloco,
 } from "~/componentes/caminho/blocos";
 import { corCaminho } from "~/componentes/caminho/cores";
-import { ChamaDaSequencia, Emoji } from "~/componentes/caminho/pecas";
+import { ChamaDaSequencia } from "~/componentes/caminho/pecas";
 import {
+  DegradeDoPe,
   DegradeDoTopo,
   PilulaDeHoje,
   useAbrirEmHoje,
   useEstavel,
 } from "~/componentes/caminho/rolagem";
 import { CEUS, useCeuDasAbas } from "~/componentes/ceu-vivo";
+import { figuraDoPos } from "~/componentes/figuras";
 import { Folha } from "~/componentes/jornada/pecas";
 import { useMovimentoReduzido } from "~/componentes/movimento";
 import { Vidro } from "~/componentes/vidro";
 import {
+  cenaDaSemana,
   ligacoesDaTrilha,
+  lugarDaCena,
+  meioDeHoje,
+  cartaoDepoisDeHoje,
   montarCaminho,
   TOM_TRAVADO,
   type Bloco,
@@ -35,12 +44,13 @@ import {
 import { falaDoNoDeHoje } from "~/lib/bolha/falas-do-jogo";
 import { flagsDoDia, type Blob } from "~/lib/jornada/momentos";
 import {
+  desafioDoPos,
   diasDoPosFechados,
   estadoDoNoDoPos,
   FASES_DO_POS,
-  figurinhaDoPos,
   figurinhasDoPos,
   nestaSemanaDoPos,
+  SEMANAS_DO_POS,
   TAREFAS_DO_POS,
   type EstadoDoNoDoPos,
 } from "~/lib/jornada/pos-parto";
@@ -90,15 +100,13 @@ export function TrilhaDoPosParto({
     return d;
   }, [blocos]);
   const indiceDeHoje = blocos.findIndex((b) => b.tipo === "semana" && b.dias.some((d) => d.hoje));
+  const larguraDaTela = useWindowDimensions().width;
+  const blocoDeHoje = blocos[indiceDeHoje];
   const yDeHoje =
-    indiceDeHoje >= 0
-      ? (() => {
-          const b = blocos[indiceDeHoje]!;
-          return (
-            deslocamentos[indiceDeHoje]! + (b.tipo === "semana" ? b.dias.find((d) => d.hoje)!.y : 0)
-          );
-        })()
+    blocoDeHoje?.tipo === "semana"
+      ? deslocamentos[indiceDeHoje]! + meioDeHoje(blocoDeHoje, larguraDaTela)
       : 0;
+  const proximoCartao = useMemo(() => cartaoDepoisDeHoje(blocos), [blocos]);
   const proximos = useMemo(() => ligacoesDaTrilha(blocos), [blocos]);
 
   /* O blob lido uma vez por semana; a que não mudou guarda o mesmo objeto. */
@@ -134,7 +142,7 @@ export function TrilhaDoPosParto({
     longe,
     aoParar,
     irParaHoje,
-  } = useAbrirEmHoje<Bloco>({ yDeHoje, indiceDeHoje, folga, reduzido });
+  } = useAbrirEmHoje<Bloco>({ yDeHoje, indiceDeHoje, proximoCartao, folga, reduzido });
   const largura = caixa?.largura ?? 0;
 
   const { avisar, aviso } = useAviso();
@@ -192,6 +200,7 @@ export function TrilhaDoPosParto({
 
   const dasAbas = useCeuDasAbas();
   const corDoTopo = dasAbas ? CEUS[dasAbas.fase].topo : luz.base;
+  const corDoPe = dasAbas ? CEUS[dasAbas.fase].chao : luz.base;
   const semanaDeHoje = Math.max(1, Math.min(12, Math.floor(hojeD / 7)));
 
   return (
@@ -222,17 +231,14 @@ export function TrilhaDoPosParto({
       {alturaDaCamada != null ? (
         <DegradeDoTopo cor={corDoTopo} altura={alturaDaCamada + 24} />
       ) : null}
+      <DegradeDoPe cor={corDoPe} folga={folga} />
       <View
         pointerEvents="box-none"
         onLayout={aoMedirCamada}
         style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: 4 }}
       >
-        {cabecalho ? (
-          <View style={{ paddingHorizontal: margem.tela, paddingBottom: espaco.xs }}>
-            {cabecalho}
-          </View>
-        ) : null}
-        <View style={{ paddingHorizontal: margem.tela - 4 }}>
+        {cabecalho ? <View style={{ paddingBottom: espaco.xs }}>{cabecalho}</View> : null}
+        <View style={{ paddingHorizontal: margem.tela }}>
           <FaixaDoTopoDoPos
             chama={chama}
             semana={semanaDeHoje}
@@ -331,7 +337,7 @@ const FaixaDoTopoDoPos = memo(function FaixaDoTopoDoPos({
         accessibilityLabel={`${chama} ${chama === 1 ? "dia seguido" : "dias seguidos"}`}
         style={estilo.item}
       >
-        <ChamaDaSequencia acesa={acesa} parado={parado} />
+        <ChamaDaSequencia acesa={acesa} tamanho={32} parado={parado} />
         <Text
           style={[
             estilo.numero,
@@ -395,8 +401,18 @@ const SemanaDoPos = memo(function SemanaDoPos({
   }));
   const nFeitos = dias.filter((d) => d.feito).length;
   const titulo = `Semana ${bloco.semana} de vida`;
+  const lugar = useMemo(() => lugarDaCena(bloco, largura), [bloco, largura]);
+  const estado = atual ? "atual" : porVir ? "futura" : "passada";
   return (
     <View style={{ height: bloco.altura }}>
+      {lugar ? (
+        <CenaDaSemana
+          cena={cenaDaSemana(bloco.semana, SEMANAS_DO_POS)}
+          {...lugar}
+          estado={estado}
+          parado={parado}
+        />
+      ) : null}
       <TracadoDoBloco
         nos={bloco.dias}
         proximo={proximo}
@@ -411,7 +427,8 @@ const SemanaDoPos = memo(function SemanaDoPos({
         <BarraDaSemana
           titulo={titulo}
           sub={`${nFeitos} de 7 dias`}
-          estado={atual ? "atual" : porVir ? "futura" : "passada"}
+          estado={estado}
+          arte={figuraDoPos(bloco.semana)}
           agora={atual && !formou}
           tom={porVir ? TOM_TRAVADO : tons.cheia}
           dias={dias}
@@ -419,11 +436,6 @@ const SemanaDoPos = memo(function SemanaDoPos({
           rotulo={`${titulo}. ${nFeitos} de 7 dias. ${
             resumo.figurinha ? "Figurinha conquistada" : "Figurinha ainda não conquistada"
           }`}
-          moeda={
-            <View style={{ opacity: resumo.figurinha ? 1 : 0.35 }}>
-              <Emoji tamanho={22}>{figurinhaDoPos(bloco.semana)}</Emoji>
-            </View>
-          }
         />
       </View>
       {bloco.dias.map((d, i) => {
@@ -431,7 +443,13 @@ const SemanaDoPos = memo(function SemanaDoPos({
         const hoje = e.tipo === "hoje" && !formou;
         const fechado = e.tipo !== "futuro" && e.fechado;
         const tarefas = e.tipo === "futuro" ? 0 : e.tarefas;
-        const tom = fechado || hoje ? tons.cheia : e.tipo === "futuro" ? tons.futuro : tons.perdido;
+        const tom = fechado
+          ? tons.cheia
+          : hoje
+            ? TOM_DE_HOJE
+            : e.tipo === "futuro"
+              ? tons.futuro
+              : tons.perdido;
         /* A Bolha fala em cima do nó de hoje também no 4º trimestre. */
         const fala = hoje
           ? falaDoNoDeHoje({ feitos: tarefas, total: TAREFAS_DO_POS.length, fechado })
@@ -450,6 +468,7 @@ const SemanaDoPos = memo(function SemanaDoPos({
             anel={hoje ? ANEIS[tarefas] : null}
             balao={fala?.texto ?? null}
             poseDoBalao={fala?.pose}
+            emoji={hoje || fechado ? null : (desafioDoPos(d.D)?.emoji ?? null)}
             rotulo={
               `Dia ${(d.D % 7) + 1} da semana ${bloco.semana} de vida` +
               (hoje
@@ -507,7 +526,12 @@ function FolhaDoDiaDoPos({
       {dia != null ? (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
-            <Emoji tamanho={22}>{figurinhaDoPos(semana)}</Emoji>
+            <Image
+              source={figuraDoPos(semana)}
+              accessible={false}
+              contentFit="contain"
+              style={{ width: 30, height: 30 }}
+            />
             <Sobrelinha tinta={cor.chutes}>
               Semana {semana} de vida · dia {(dia % 7) + 1}
             </Sobrelinha>

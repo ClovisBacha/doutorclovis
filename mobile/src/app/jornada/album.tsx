@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
@@ -13,6 +13,7 @@ import {
   Tocavel,
 } from "~/componentes/base";
 import { CabecalhoDaPilha } from "~/componentes/cabecalho";
+import { figuraDoPos, frutaDaSemana } from "~/componentes/figuras";
 import { rota } from "~/componentes/jornada/bancada";
 import { Folha, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { useJornada } from "~/componentes/jornada/usarJornada";
@@ -30,7 +31,6 @@ import {
   semanaDeVida,
 } from "~/lib/jornada/pos-parto";
 import { canto, cor, curva, escala, espaco, folha, fonte, margem, sombra } from "~/tema";
-import { figurinhaDaSemana } from "~/lib/bebe-da-semana";
 
 /**
  * O ÁLBUM DE VOCÊS — as figurinhas do 4º trimestre (uma por semana de vida) e
@@ -115,7 +115,7 @@ export default function AlbumDeVoces() {
               <Figurinha
                 key={s}
                 numero={s}
-                arte={figurinhaDoPos(s)}
+                arte={figuraDoPos(s)}
                 lado={lado}
                 estado={tem ? "ganha" : chegou ? "vao" : "futura"}
                 rotulo={`Semana ${s} de vida${tem ? ", figurinha guardada" : chegou ? ", sem figurinha" : ", ainda não chegou"}`}
@@ -138,7 +138,7 @@ export default function AlbumDeVoces() {
                 <Figurinha
                   key={s}
                   numero={s}
-                  arte={figurinhaDaSemana(s)}
+                  arte={frutaDaSemana(s)}
                   lado={lado}
                   estado={tem ? "ganha" : chegou ? "vao" : "futura"}
                   rotulo={`Semana ${s} da gestação${tem ? ", figurinha guardada" : chegou ? ", sem figurinha" : ", ainda não chegou"}`}
@@ -270,7 +270,7 @@ function Figurinha({
   aoTocar,
 }: {
   numero: number;
-  arte: string;
+  arte: ImageSource | number;
   lado: number;
   estado: "ganha" | "vao" | "futura";
   rotulo: string;
@@ -296,9 +296,7 @@ function Figurinha({
           sombra,
         ]}
       >
-        <Text allowFontScaling={false} style={{ fontSize: 34, lineHeight: 40 }}>
-          {arte}
-        </Text>
+        <Image source={arte} contentFit="contain" style={{ width: lado - 34, height: lado - 34 }} />
         <Text
           style={{
             ...fonte.forte,

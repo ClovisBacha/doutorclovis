@@ -28,7 +28,6 @@ import { CartaoDoDia } from "~/componentes/jornada/dia-de-hoje";
 import {
   pagarAulaGuardando,
   lerCarteiraDoDia,
-  lerContagemDeAmigas,
   lerConquistas,
   lerProgressoDoDia,
   pagarDiaFechado,
@@ -50,12 +49,11 @@ import {
 import { ehBancada, parametroDaBancada, recarregarNaBancada } from "~/lib/bancada";
 import { depoisDaVolta } from "~/lib/depois-da-volta";
 import { TelaDeHoje } from "~/componentes/jornada/hoje";
-import { CHAVE_REGUA_USADA } from "~/componentes/jornada/ceu-do-bebe";
 import { AvisoMedico } from "~/componentes/aviso-medico";
 import { BebeNestaSemana } from "~/componentes/jornada/bebe-nesta-semana";
 import { tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import { TelaDoQuartoTrimestre } from "~/componentes/jornada/hoje-pos";
-import { TelaDoCuidado } from "~/componentes/jornada/cuidado";
+import { Apoio, TelaDoCuidado } from "~/componentes/jornada/cuidado";
 import { FestaDoNascimento, PortaDoNascimento } from "~/componentes/jornada/nascimento";
 import { TrilhaDoPosParto } from "~/componentes/caminho/caminho-pos";
 import { gravarPerfil } from "~/lib/gravar-perfil";
@@ -67,9 +65,11 @@ import {
   diaNaTrilhaDoPos,
   figurinhasDoPos,
   formou,
+  humorPedeApoio,
   lerNascimento,
   resumoDaGestacao,
   semanaDeVida,
+  TAREFAS_DO_POS,
   tarefasFeitas,
   type DadosDoNascimento,
 } from "~/lib/jornada/pos-parto";
@@ -80,14 +80,9 @@ import {
   contextoDoLembrete,
   useLembretesDaJornada,
 } from "~/componentes/jornada/lembretes";
-import {
-  cuidadosDoDia,
-  dataDeHoje,
-  diasQueFaltam,
-  saudacao,
-  type ChaveDoCuidado,
-} from "~/lib/jornada/hoje";
+import { cuidadosDoDia, diasQueFaltam, type ChaveDoCuidado } from "~/lib/jornada/hoje";
 import { primeiroNome, ymdLocal } from "~/lib/gestacao";
+import { useAcabouDeFazer, useCaderninho } from "~/componentes/bolha/caderninho";
 import { ConversaComABolha } from "~/componentes/bolha/conversa";
 import type { ContextoDaBolha, Destino } from "~/lib/bolha/conversa";
 import { BarraDoTopo, voltarParaJornada } from "~/componentes/jornada/pecas";
@@ -114,6 +109,7 @@ import {
   novoCheckin,
 } from "~/lib/jornada/caminho";
 import {
+  ATIVIDADES,
   CHAVE_FIGURINHAS,
   chaveDoPresente,
   diasFechados,
@@ -447,8 +443,6 @@ export function JornadaDaGestacao({
   /* O que é da abertura do dia (festa, reconciliação, avisos) roda na tela
      do bebê, que abre o app. */
   const abre = ehHoje;
-  /* O que só a trilha mostra (o Cantinho, o número de amigas) só a trilha lê. */
-  const trilha = !ehHoje;
   const { D, semana, perfil, hoje } = dia;
   /* As conquistas primeiro, a carteira depois, uma vez só. Os hooks ficam
      todos antes do retorno das 42 semanas. As conquistas moram nas
@@ -477,7 +471,6 @@ export function JornadaDaGestacao({
     dia.cuidado ? null : perfil,
     recarregar,
   );
-  const amigas = useContagemDeAmigas(trilha);
   const [folha, setFolha] = useState<FolhaDoPlacar>(folhaDaBancada);
 
   const { dias: diasDeChama, perdoes } = calcularChama(loja.blob, D);
@@ -530,6 +523,23 @@ export function JornadaDaGestacao({
   /* ── A Bolha guia (19/11/2026): o contexto do momento e para onde ela leva ── */
   const humorDeHoje = marcouHumorHoje(checkin, hoje) ? (checkin.mood ?? null) : null;
   const feitosDeHoje = cuidados.filter((c) => c.feito).map((c) => c.chave);
+  /* O que ela lembra (16/12/2026), só na aba do bebê: é lá que conversam. */
+  const caderninho = useCaderninho({
+    ligado: ehHoje && !dia.cuidado,
+    uid: dia.uid,
+    perfil,
+    loja,
+    hoje,
+  });
+  /* Voltar de um cuidado recomeça a conversa, e ela comenta o que foi feito. */
+  const feitoAgora = useAcabouDeFazer(D, loja.pronto && loja.nuvem !== "esperando", feitosDeHoje);
+  const fechados = diasFechados(loja.blob);
+  const fechouOntem = fechados.includes(D - 1);
+  const flagsDeOntem = flagsDoDia(loja.blob, D - 1);
+  const ontemFeitos = [
+    ...(flagsDeOntem.desafio ? (["aula"] as const) : []),
+    ...ATIVIDADES.filter((a) => flagsDeOntem[`w_${a}`]),
+  ].join(",");
   const contextoDaBolha = useMemo<ContextoDaBolha>(
     () => ({
       hora: horaDaTela(),
@@ -541,9 +551,27 @@ export function JornadaDaGestacao({
       feitos: feitosDeHoje,
       humor: humorDeHoje,
       chama: diasDeChama,
+      recem: feitoAgora.recem,
+      faltam,
+      fechouOntem,
+      ontemFeitos: ontemFeitos ? (ontemFeitos.split(",") as ChaveDoCuidado[]) : [],
+      ...caderninho.sabe,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [D, perfil.display_name, nomeDoBebe, semana, feitosDeHoje.join(","), humorDeHoje, diasDeChama],
+    [
+      D,
+      perfil.display_name,
+      nomeDoBebe,
+      semana,
+      feitosDeHoje.join(","),
+      humorDeHoje,
+      diasDeChama,
+      feitoAgora.recem,
+      faltam,
+      fechouOntem,
+      ontemFeitos,
+      caderninho.sabe,
+    ],
   );
   const aoAbrirDaBolha = useCallback((d: Destino) => {
     if (d === "dormir") ir("/jornada/dormir");
@@ -562,8 +590,6 @@ export function JornadaDaGestacao({
     () => (aResgatar > 0 ? ir("/jornada/recompensas?aba=conquistas") : irParaAba("/quartinho")),
     [aResgatar],
   );
-  /* As Amigas moram na trilha (09/12/2026): uma página empilhada sobre ela. */
-  const aoAbrirAmigas = useCallback(() => ir("/amigas"), []);
   const aoContarNascimento = useCallback(() => ir("/jornada/nascimento"), []);
   const aoFecharFolha = useCallback(() => setFolha(null), []);
 
@@ -582,8 +608,6 @@ export function JornadaDaGestacao({
           D={D}
           pronto={loja.pronto}
           cartao={cartao}
-          saudacao={saudacao(hora, primeiroNome(perfil.display_name))}
-          data={dataDeHoje(hoje)}
           nomeDoBebe={nomeDoBebe}
           semana={semana}
           dias={dia.diaNaSemana}
@@ -591,15 +615,19 @@ export function JornadaDaGestacao({
           hora={hora}
           cuidados={cuidados}
           bolha={
-            <ConversaComABolha
-              key={feitosDeHoje.length}
-              contexto={contextoDaBolha}
-              aoAbrir={aoAbrirDaBolha}
-              aoMarcarHumor={aoMarcarHumor}
-            />
+            <>
+              <ConversaComABolha
+                key={feitoAgora.chave}
+                contexto={contextoDaBolha}
+                aoAbrir={aoAbrirDaBolha}
+                aoMarcarHumor={aoMarcarHumor}
+                lembrar={caderninho.lembrar}
+                pronto={caderninho.pronto}
+              />
+              {humorPedeApoio(humorDeHoje) ? <Apoio /> : null}
+            </>
           }
           chama={diasDeChama}
-          reguaUsada={loja.blob[CHAVE_REGUA_USADA] === true}
           avisos={avisos}
           nascimento={
             semana >= 37 ? (
@@ -663,15 +691,11 @@ export function JornadaDaGestacao({
         carregandoCarteira={carteira.estado === "carregando"}
         chama={diasDeChama}
         perdoes={perdoes}
-        amigas={amigas}
         nomeDoBebe={nomeDoBebe}
-        humorFeito={marcouHumorHoje(checkin, hoje)}
-        aoMarcarHumor={aoMarcarHumor}
         aoAbrirDia={aoAbrirDia}
         aoAbrirSemana={aoAbrirSemana}
         aResgatar={aResgatar}
         aoAbrirLoja={aoAbrirLoja}
-        aoAbrirAmigas={aoAbrirAmigas}
         aoAbrirFolha={setFolha}
         aoContarNascimento={aoContarNascimento}
         topo={avisos}
@@ -800,27 +824,6 @@ function useAvisosDoDia({
   );
 }
 
-/** O número de amigas da faixa do Caminho, relido a cada foco da aba (só na trilha). */
-function useContagemDeAmigas(ativa: boolean): number | null {
-  const [n, setN] = useState<number | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      if (!ativa) return;
-      let vivo = true;
-      const cancelar = depoisDaVolta(() => {
-        void lerContagemDeAmigas().then((r) => {
-          if (vivo && r != null) setN(r);
-        });
-      });
-      return () => {
-        vivo = false;
-        cancelar();
-      };
-    }, [ativa]),
-  );
-  return n;
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    Pós-parto
    ══════════════════════════════════════════════════════════════════════════ */
@@ -871,6 +874,28 @@ export function JornadaDoPosParto({
   useEffect(() => {
     if (humorPendente) marcarNoPos(D, "humor");
   }, [humorPendente, D]);
+
+  /* O que a Bolha lembra e o que ela lê do dia de ontem (16/12/2026). */
+  const caderninho = useCaderninho({
+    ligado: ehHoje && !dia.cuidado,
+    uid: dia.uid,
+    perfil,
+    loja,
+    hoje,
+  });
+  const flagsDeOntem = flagsDoDia(loja.blob, D - 1, true);
+  const fechouOntem = !terminou && tarefasFeitas(flagsDeOntem) >= TAREFAS_DO_POS.length;
+  const ontemFeitos = ATIVIDADES.filter((a) => a !== "movement" && flagsDeOntem[`w_${a}`]).join(
+    ",",
+  );
+  const daBolha = useMemo(
+    () => ({
+      fechouOntem,
+      ontemFeitos: ontemFeitos ? (ontemFeitos.split(",") as ChaveDoCuidado[]) : [],
+      nascimento: perfil.birth_date ?? null,
+    }),
+    [fechouOntem, ontemFeitos, perfil.birth_date],
+  );
 
   /* A festa da chegada: a data é a do perfil; hora, peso e comprimento, do blob. */
   const salvo = lerNascimento(loja.blob[CHAVE_NASCIMENTO]);
@@ -932,8 +957,6 @@ export function JornadaDoPosParto({
         idadeDias={idadeDias}
         semana={semana}
         formou={terminou}
-        saudacao={saudacao(hora, primeiroNome(perfil.display_name))}
-        data={dataDeHoje(hoje)}
         hora={hora}
         nomeDoBebe={nomeDoBebe}
         flags={flags}
@@ -965,6 +988,8 @@ export function JornadaDoPosParto({
         aoVerAlbum={() => ir("/jornada/album")}
         direita={<BotaoDoPerfil />}
         amigas={<AmigasNoHoje pos />}
+        caderninho={caderninho}
+        daBolha={daBolha}
       />
       {abreFesta && nascimento ? (
         <FestaDoNascimento

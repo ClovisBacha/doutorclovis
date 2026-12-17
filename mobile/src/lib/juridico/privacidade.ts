@@ -55,6 +55,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             "Uma cópia da trilha, da agenda e do contato de quem acompanha a sua gestação, para o app funcionar sem internet.",
             "Os lembretes: são notificações agendadas no próprio aparelho. O app não registra o seu aparelho para receber avisos do servidor.",
             "As respostas do “Montar o meu plano”, quando você o monta antes de criar a conta: como você tem se sentido, o que ocupa a sua cabeça, o que quer cultivar, o tempo e o momento do dia que escolheu. Ficam só no aparelho, para o app e a Bolha falarem com você, e nunca vão para o servidor. Do plano, vão para a sua conta só o nome, a datação e o nome do bebê, como no cadastro.",
+            "O que a Bolha lembra para conversar com você: as respostas que você dá às perguntas dela, como você disse que estava nos últimos dias, o que você costuma aceitar ou deixar para depois, uma cópia das coisas boas que você guardou no diário, os itens que já viu no quartinho e as frases que ela já usou. Fica só no aparelho, nunca vai para o servidor e não entra nos avisos da tela bloqueada. Você vê e apaga tudo em Perfil, “O que a Bolha sabe de você”. No Modo Cuidado, a Bolha não usa nada disso.",
             ...(ASSINATURA_NO_APP
               ? [
                   "Se você tem o plano completo, uma marca de que ele está ativo, para o app abrir sem esperar a Apple.",

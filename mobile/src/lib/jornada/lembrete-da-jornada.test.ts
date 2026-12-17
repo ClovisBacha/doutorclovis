@@ -1,10 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { recadoDoDia } from "~/lib/bolha/assuntos";
+import { preencher } from "~/lib/bolha/escolher";
+import { tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import {
+  CORPOS_DA_CHAMA,
+  CORPOS_DO_FALTA_POUCO,
   lembretesDaJornada,
   lerPreferencia,
   primeiraFrase,
   textoDaSemanaNova,
   textoDoCuidado,
+  TITULOS_DO_RECADO,
   type ContextoDoLembrete,
 } from "~/lib/jornada/lembrete-da-jornada";
 import { nestaSemanaDoPos } from "~/lib/jornada/pos-parto";
@@ -46,41 +52,48 @@ describe("o cuidado de hoje", () => {
     expect(lembretesDaJornada({ hora: null, semanaNova: false }, gest())).toEqual([]);
   });
 
-  test("hoje o texto sabe da chama e do que falta; nos outros dias, do que o dia traz", () => {
-    /* A Bolha chama, em primeira pessoa; o bebê não "agradece" (o cuidado é dela). */
-    expect(textoDoCuidado(gest({ chama: 14 }), 0)).toEqual({
-      titulo: "14 dias seguidos",
-      corpo: "Um cuidado hoje e a chama continua acesa. Passa aqui rapidinho?",
-    });
+  test("hoje o texto sabe da chama e do que falta; nos outros dias, é o recado do dia", () => {
+    /* A chama, nos dias pares; nos ímpares, o recado (quem vem todo dia não lê a mesma frase). */
+    const chama = textoDoCuidado(gest({ D: 172, chama: 14 }), 0);
+    expect(chama.titulo).toBe("14 dias seguidos");
+    expect(CORPOS_DA_CHAMA).toContain(chama.corpo);
+    expect(textoDoCuidado(gest({ D: 173, chama: 14 }), 0).titulo).not.toContain("seguidos");
     /* O que falta é contado de verdade: "mais um" só quando falta um. */
-    expect(textoDoCuidado(gest({ feitosHoje: 3 }), 0).corpo).toBe(
-      "Você já fez 3 de 5 cuidados. Faltam 2, e eu te espero aqui.",
-    );
-    expect(textoDoCuidado(gest({ feitosHoje: 4 }), 0).corpo).toBe(
-      "Você já fez 4 de 5 cuidados. Só mais um e eu acendo a última estrela.",
-    );
-    /* D 172: par → desafio (e 172 não é múltiplo de 3, então não há aula). */
-    expect(textoDoCuidado(gest(), 1)).toEqual({
-      titulo: "Oi, é a Bolha",
-      corpo: "O desafio de hoje: Desafio do dia 172",
+    expect(textoDoCuidado(gest({ feitosHoje: 3 }), 0).corpo).toContain("3 de 5");
+    expect(textoDoCuidado(gest({ feitosHoje: 4 }), 0)).toEqual({
+      titulo: "Só falta um",
+      corpo: "Você já fez 4 de 5. Mais um e eu acendo a última estrela.",
     });
-    /* D 174: múltiplo de 3 → a aula, pelo assunto da própria lição. */
-    expect(textoDoCuidado(gest(), 3)).toEqual({
-      titulo: "Oi, é a Bolha",
-      corpo: "Separei a aula de hoje: O assunto do dia 174. Dois minutinhos comigo?",
-    });
+    /* D 172: o recado daquele dia, com o nome do bebê no lugar. */
+    const r = textoDoCuidado(gest(), 1);
+    expect(r.corpo).toBe(preencher(recadoDoDia("gestacao", 172)!.texto, { nomeDoBebe: "Helena" }));
+    expect(TITULOS_DO_RECADO).toContain(r.titulo);
+    /* D 174: de três em três dias, a aula, pelo assunto da própria lição. */
+    expect(textoDoCuidado(gest(), 3).corpo).toContain("O assunto do dia 174.");
     /* O título cortado da aula ("…") não ganha ponto final. */
-    expect(textoDoCuidado(gest({ aula: () => "Um ninho muito…" }), 3).corpo).toBe(
-      "Separei a aula de hoje: Um ninho muito… Dois minutinhos comigo?",
+    expect(textoDoCuidado(gest({ aula: () => "Um ninho muito…" }), 3).corpo).toMatch(
+      /Um ninho muito… /,
     );
-    /* A frase muda de um dia para o outro (o assunto é sempre o da aula do dia). */
-    expect(textoDoCuidado(gest({ aula: (D) => `Aula ${D}` }), 4).titulo).toBe(
-      "A aula de hoje chegou",
-    );
-    /* Sem desafio nem aula. */
-    expect(textoDoCuidado(gest({ nomeDoBebe: null }), 2).corpo).toBe(
-      "Cinco minutinhos para você e o bebê? Eu te espero aqui.",
-    );
+  });
+
+  test("em 189 noites, o mesmo aviso nunca volta em menos de 60 dias, e nenhum molde fica cru", () => {
+    const vistos = new Map<string, number>();
+    for (let D = 91; D < 280; D++) {
+      const t = textoDoCuidado(gest({ D, chama: 0, aula: tituloDaAulaDoApp }), 0);
+      const tudo = `${t.titulo} | ${t.corpo}`;
+      expect(tudo).not.toMatch(/[{}]|undefined/);
+      expect(D - (vistos.get(tudo) ?? -999)).toBeGreaterThanOrEqual(60);
+      vistos.set(tudo, D);
+    }
+  });
+
+  test("o texto cabe no aviso do iPhone, e não promete nem manda", () => {
+    const CONDUTA = /\b(deve|precisa|al[ií]vi|reduz|melhora|faz bem|m[eé]dic|exame)/i;
+    for (const t of [...TITULOS_DO_RECADO, ...CORPOS_DA_CHAMA, ...CORPOS_DO_FALTA_POUCO])
+      expect(t).not.toMatch(CONDUTA);
+    for (const t of TITULOS_DO_RECADO) expect(t.length).toBeLessThanOrEqual(40);
+    for (let D = 7; D <= 300; D++)
+      expect(textoDoCuidado(gest({ D }), 0).corpo.length).toBeLessThanOrEqual(140);
   });
 
   test("Modo Cuidado: nada de bebê, chama ou contagem", () => {
@@ -97,10 +110,13 @@ describe("o cuidado de hoje", () => {
 
   test("no pós-parto: os três gestos, o desafio do dia; depois das 12 semanas, um minuto para ela", () => {
     const pos = gest({ modo: "pos", D: 27, idadeDias: 20, totalDoDia: 3, semana: undefined });
-    expect(textoDoCuidado(pos, 0).titulo).toBe("Como você está hoje?");
-    expect(textoDoCuidado({ ...pos, feitosHoje: 1 }, 0).corpo).toBe(
-      "1 de 3 feitos. Sem pressa, eu te espero.",
+    /* D 27: o recado do dia; D 28: o desafio. */
+    expect(textoDoCuidado(pos, 0).corpo).toBe(
+      preencher(recadoDoDia("pos", 27)!.texto, { nomeDoBebe: "Helena" }),
     );
+    expect(textoDoCuidado(pos, 1).titulo).toBe("Como você está hoje?");
+    expect(textoDoCuidado({ ...pos, feitosHoje: 1 }, 0).corpo).toContain("1 de 3");
+    expect(textoDoCuidado({ ...pos, feitosHoje: 2 }, 0).corpo).toContain("a figurinha da semana");
     expect(textoDoCuidado(pos, 1).corpo).toBe("O desafio de hoje: Desafio do dia 28");
     expect(textoDoCuidado({ ...pos, idadeDias: 90, D: 97 }, 0).titulo).toBe("Um minuto para você");
   });

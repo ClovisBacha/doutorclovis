@@ -10,7 +10,13 @@ import { Animated, AppState, Easing, Pressable, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { contarParaOSelo } from "~/componentes/amigas/economia";
 import { FolgaDaBarra, selecao, toque } from "~/componentes/base";
-import { CEUS, CeuCompartilhado, CeuVivo, useFaseDoCeu } from "~/componentes/ceu-vivo";
+import {
+  CEUS,
+  CeuCompartilhado,
+  CeuVivo,
+  useCeuDasAbas,
+  useFaseDoCeu,
+} from "~/componentes/ceu-vivo";
 import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
 import { FundoDeLuz } from "~/componentes/luz";
 import { Pulso, useMovimentoReduzido, useParalaxe } from "~/componentes/movimento";
@@ -221,6 +227,7 @@ function BarraDeBaixo({
   descriptors,
   aoMedir,
 }: any & { aoMedir: (folga: number) => void }) {
+  const noite = useCeuDasAbas()?.fase === "noite";
   const baixo = useSafeAreaInsets().bottom;
   const distancia = distanciaDaBorda(baixo);
   const selos = useSelos();
@@ -305,7 +312,7 @@ function BarraDeBaixo({
             <Pulso chave={ativo ? "ativo" : "inativo"}>
               <Icone
                 size={24}
-                color={ativo ? cor.primariaEscura : cor.textoApagado}
+                color={ativo ? cor.primariaEscura : cor.textoCorpo}
                 strokeWidth={ativo ? 2.3 : 1.8}
               />
             </Pulso>
@@ -316,7 +323,7 @@ function BarraDeBaixo({
           style={{
             ...(ativo ? fonte.forte : fonte.media),
             fontSize: 13,
-            color: ativo ? cor.primariaEscura : cor.textoApagado,
+            color: ativo ? cor.primariaEscura : cor.textoCorpo,
           }}
         >
           {titulo}
@@ -339,9 +346,10 @@ function BarraDeBaixo({
       }}
     >
       {/* Um tom de branco no vidro: o texto que passa por baixo não briga com
-          os nomes das abas. */}
+          os nomes das abas. À noite (e sobre o chão escuro da Casa) ele é mais
+          cheio: a barra virava cinza, e o nome da aba sumia (16/12/2026). */}
       <Vidro
-        tinta="rgba(255,255,255,0.55)"
+        tinta={noite ? "rgba(246,241,255,0.82)" : "rgba(255,255,255,0.66)"}
         estilo={{ minHeight: ALTURA_DA_BARRA, padding: 5, justifyContent: "center" }}
       >
         <View

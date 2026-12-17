@@ -37,6 +37,7 @@ export function cartaoDoMarco(m: Marco, nomeDoBebe: string | null): DadosDoCarta
       eyebrow: "Novo marco",
       titulo: `Semana ${m.semana}!`,
       arte: figurinhaDaSemana(m.semana),
+      semana: m.semana,
       /* O número e a unidade não se separam na quebra de linha ("30 cm"). */
       detalhe: b.fruit
         ? `${quem ?? "O bebê"} tem o tamanho de ${frutaComArtigo(b.fruit)} · ${b.size.replace(" ", "\u00a0")}`

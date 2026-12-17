@@ -106,64 +106,6 @@ export function primeiroNomeDaAmiga(nome: string | null | undefined): string {
   return (nome ?? "").trim().split(/\s+/)[0] || "sua amiga";
 }
 
-/**
- * Os rostos da faixa do Hoje: quem apareceu por último primeiro (é presença,
- * nunca "online"), até `max`, e quantas ficaram de fora.
- */
-export function rostosDaFaixa<T extends { vistaEm: string | null }>(
-  amigas: readonly T[],
-  max = 5,
-): { rostos: T[]; mais: number } {
-  const quando = (a: T) => (a.vistaEm ? Date.parse(a.vistaEm) || 0 : 0);
-  const ordem = [...amigas].sort((a, b) => quando(b) - quando(a));
-  return { rostos: ordem.slice(0, max), mais: Math.max(0, ordem.length - max) };
-}
-
-/**
- * A linha da dupla na faixa do Hoje — `null` quando não há o que dizer. No
- * pós-parto a dupla não existe (decisão do dono: lá ela não acende). Em pausa,
- * diz o FATO, nunca o motivo. Sem emoji nem travessão: é a segunda linha de
- * uma lista (18/11/2026), e a chama desenhada já está no cartão da dupla.
- */
-export function linhaDaDuplaNoHoje(
-  dupla: {
-    estado: string;
-    nome: string | null;
-    sequencia: number;
-    recorde: number;
-    paradaHa: number | null;
-  } | null,
-  temAmigas: boolean,
-  pos: boolean,
-): string | null {
-  if (pos) return null;
-  if (!dupla) return temAmigas ? "Chame uma amiga para a dupla" : null;
-  const ela = primeiroNomeDaAmiga(dupla.nome);
-  if (dupla.estado === "convite-recebido") return `${ela} te chamou para a dupla`;
-  if (dupla.estado === "convite-enviado") return `Você chamou ${ela} para a dupla`;
-  if (dupla.estado !== "ativa") return null;
-  if (emPausa(dupla)) return `A dupla com ${ela} está em pausa`;
-  if (dupla.sequencia > 0)
-    return `${dupla.sequencia} ${dupla.sequencia === 1 ? "dia" : "dias"} juntas com ${ela}`;
-  return dupla.recorde > 0
-    ? `A chama com ${ela} espera vocês duas`
-    : `A chama com ${ela} começa quando as duas aparecerem`;
-}
-
-/**
- * Os nomes da roda, para a segunda linha das amigas no Hoje quando não há
- * dupla a contar (o pós-parto, ou a dupla ainda por formar): "Juliana, Camila
- * e Marina", ou "Juliana, Camila e mais 3". Na ordem de quem apareceu por último.
- */
-export function rodaDeAmigas(nomes: readonly string[]): string | null {
-  const primeiros = nomes.map(primeiroNomeDaAmiga);
-  if (primeiros.length === 0) return null;
-  if (primeiros.length === 1) return primeiros[0]!;
-  if (primeiros.length <= 3)
-    return `${primeiros.slice(0, -1).join(", ")} e ${primeiros[primeiros.length - 1]}`;
-  return `${primeiros.slice(0, 2).join(", ")} e mais ${primeiros.length - 2}`;
-}
-
 /** A dupla ativa como o cartão a desenha (`chamaDaDupla`). */
 export type ChamaDaDuplaNaTela = {
   /** O número grande; `null` quando a chama está em zero e a frase ocupa o lugar dele. */

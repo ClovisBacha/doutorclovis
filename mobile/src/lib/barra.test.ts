@@ -74,14 +74,14 @@ describe("a barra: Bebê · Trilha · Casa", () => {
     /* Empilhada, a página volta para a trilha. */
     const pagina = FONTES.find((f) => f.arquivo === join("app", "amigas", "index.tsx"))!.codigo;
     expect(pagina).toContain('<BotaoVoltar voltarPara="/trilha" />');
-    /* O botão no alto da trilha (gestação e pós-parto) e o número no placar. */
+    /* O botão no alto da trilha (gestação e pós-parto). */
     const aba = FONTES.find((f) => f.arquivo === join("app", "(abas)", "jornada.tsx"))!.codigo;
     expect(aba).toMatch(/function CabecalhoDaTrilha[\s\S]{0,1400}<BotaoDasAmigas /);
-    expect(aba).toContain('const aoAbrirAmigas = useCallback(() => ir("/amigas"), []);');
     const caminho = FONTES.find(
       (f) => f.arquivo === join("componentes", "caminho", "caminho.tsx"),
     )!.codigo;
-    expect(caminho).toContain('<ItemDaFaixa rotulo="Abrir as amigas" aoTocar={aoAbrirAmigas}>');
+    /* 16/12/2026: o número no placar repetia o botão, logo acima dele. */
+    expect(caminho).not.toMatch(/Abrir as amigas|IconeAmigas/);
     const botao = FONTES.find(
       (f) => f.arquivo === join("componentes", "amigas", "botao-das-amigas.tsx"),
     )!.codigo;

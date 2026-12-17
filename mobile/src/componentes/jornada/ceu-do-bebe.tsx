@@ -1,10 +1,7 @@
 import { trimesterForWeek } from "@/lib/gestacao";
 import { Image } from "expo-image";
 import Flame from "lucide-react-native/icons/flame";
-import Hourglass from "lucide-react-native/icons/hourglass";
-import Ruler from "lucide-react-native/icons/ruler";
 import Undo2 from "lucide-react-native/icons/undo-2";
-import Weight from "lucide-react-native/icons/weight";
 import {
   memo,
   useCallback,
@@ -30,7 +27,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 import { selecao, Tocavel, toque } from "~/componentes/base";
 import { sombraDoTexto, type Ceu } from "~/componentes/ceu-vivo";
 import { BOLHA_DO_CEU } from "~/componentes/artes";
@@ -38,6 +34,7 @@ import { corJornada } from "~/componentes/jornada/cores";
 import { Flutuar, useMovimentoReduzido } from "~/componentes/movimento";
 import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { comAlfa } from "~/lib/cor";
+import type { PoseDaBolha } from "~/lib/bolha/conversa";
 import { gravarChave } from "~/lib/jornada/loja";
 import {
   ALVO_MINIMO,
@@ -47,6 +44,7 @@ import {
   escala,
   espaco,
   fonte,
+  folgaDoNumero,
   fonteDoNumero,
   luz,
   margem,
@@ -63,57 +61,65 @@ import {
  * bebê bolha. Eu quero tirar as imagens dos bebês [...] o número 24 ali estava
  * muito bacana". A ilustração do bebê saiu do céu: na frente do número fica
  * a BOLHA, a guia do app, que não cresce com as semanas (quem cresce é o
- * número). Tocar nela dá o pulinho com as faíscas; viajando pela régua, ela
- * faz cara de surpresa. Nada atrás dela (sem brilho nem disco: a regra da
+ * número). Tocar nela dá o pulinho com as faíscas; viajando pela régua (no
+ * semana a semana), ela faz cara de surpresa. Nada atrás dela (sem brilho nem disco: a regra da
  * bolha, CLAUDE.md).
  *
  * A profundidade é a da tela de bloqueio do iPhone, em que o relógio fica
- * ATRÁS da pessoa da foto: aqui o número da semana, gigante, fica atrás do
- * bebê. O céu é o fundo da tela inteira (`CeuVivo`, fora daqui); o número, a
- * sombra e o bebê andam distâncias diferentes quando ela inclina o celular e
- * quando rola a tela.
- *
- * E o bebê RESPONDE:
- * - **a régua do tempo**: arrastando a régua sob o nome, ela viaja pelas
- *   semanas — o número gira atrás, o bebê cresce (a arte troca e o tamanho
- *   acompanha), e cada semana dá um tique na mão. "Hoje" traz de volta. São
- *   os dados de `bebeDaSemana`, os mesmos do semana a semana;
- * - **o toque**: tocar no bebê faz ele dar um pulinho, com faíscas.
+ * ATRÁS da pessoa da foto: aqui o número da semana, gigante, fica atrás da
+ * Bolha. O céu é o fundo da tela inteira (`CeuVivo`, fora daqui); o número e a
+ * Bolha andam distâncias diferentes quando ela inclina o celular e quando rola
+ * a tela. (A mancha de sombra embaixo dela saiu em 16/12/2026: no céu não há
+ * chão, e ela parecia sujeira em cima do nome do bebê.)
  *
  * O CÉU FICA COM A EMOÇÃO (18/11/2026, a vistoria: "três fatos ditos duas
- * vezes na primeira tela e meia"). Parado em hoje, ele diz o nome, "24 semanas
- * e 4 dias", a régua e um selo só ("faltam 109 dias"); o tamanho, o peso e a
- * fruta são do painel logo abaixo. Só quando ela VIAJA pelas semanas o céu
- * mostra o tamanho e a fruta, porque aí o painel não acompanha.
+ * vezes na primeira tela e meia"). Na aba do Bebê ele diz o nome, as semanas e
+ * quanto falta, tudo no ALTO, como as outras abas (16/12/2026); o tamanho, o
+ * peso e a fruta são do painel da semana. Embaixo da Bolha não há nada: ali
+ * começa o balão dela (`PainelDaBolha`, com o bico).
  *
- * O mesmo céu abre o semana a semana (`app/bebe.tsx`, `modo="semanas"`): uma
- * viagem pelas semanas, um controle só, um bebê só.
+ * ⚠️ 16/12/2026, decisão do dono: "uma coisa da aba do bebê que eu tiraria era
+ * essa métrica embaixo que dá pra ir mudando os meses". A RÉGUA DO TEMPO saiu
+ * da aba e mora só no semana a semana (`app/bebe.tsx`, `modo="semanas"`), onde
+ * se vai para viajar pelas semanas: lá o número gira atrás, e cada semana dá
+ * um tique na mão. Sem ela, o céu da aba termina na Bolha (`ALTURA_DO_CEU_NA_ABA`).
  *
  * Tudo o que a tela diz continua dito em texto: o número de trás é enfeite, e o
  * leitor de tela não o lê. A régua é um controle ajustável para ele.
  */
 
-/** A altura do céu, fora a área do relógio do iPhone, numa tela alta (o máximo). */
+/** A altura do céu do semana a semana, fora a área do relógio, numa tela alta (o máximo). */
 export const ALTURA_DO_CEU = 590;
-/** O mínimo: abaixo disso o bebê e o nome se encostam. */
-const ALTURA_MINIMA_DO_CEU = 470;
+/** O mínimo: abaixo disso a Bolha e o nome se encostam. */
+const ALTURA_MINIMA_DO_CEU = 516;
 /** O pedaço do painel seguinte que aparece na abertura: diz que a tela rola. */
 const PONTA_DO_PAINEL = 56;
+/**
+ * O céu da aba do Bebê termina logo abaixo da Bolha: o balão dela começa ali, e
+ * o cuidado de hoje aparece na abertura (16/12/2026).
+ */
+export const ALTURA_DO_CEU_NA_ABA = 330;
+/** Na aba, sem o nome embaixo, as camadas sobem para perto do alto. */
+const SOBE_NA_ABA = 18;
 
 /**
- * A altura do céu numa janela (18/11/2026, a vistoria): era fixa em 590, e
- * num iPhone SE a régua e o selo ficavam embaixo da barra de abas, sem a ponta
- * do painel seguinte. Agora é o que sobra da janela sem o topo, sem o que cobre
- * o pé (a barra de abas) e sem a ponta do painel, entre 470 e 590.
+ * A altura do céu do semana a semana (18/11/2026, a vistoria): era fixa em 590,
+ * e num iPhone SE a régua e o selo ficavam embaixo da barra de abas, sem a
+ * ponta do painel seguinte. Agora é o que sobra da janela sem o topo, sem o que
+ * cobre o pé e sem a ponta do painel.
  */
-export function alturaDoCeu(janela: number, topo: number, embaixo: number): number {
-  const livre = janela - topo - embaixo - PONTA_DO_PAINEL;
+export function useAlturaDoCeu(topo: number, embaixo: number): number {
+  const livre = useWindowDimensions().height - topo - embaixo - PONTA_DO_PAINEL;
   return Math.round(Math.min(ALTURA_DO_CEU, Math.max(ALTURA_MINIMA_DO_CEU, livre)));
 }
 
-export function useAlturaDoCeu(topo: number, embaixo: number): number {
-  return alturaDoCeu(useWindowDimensions().height, topo, embaixo);
-}
+/**
+ * Quanto a Bolha sai do meio da tela: um algarismo só (a semana 6) sumiria
+ * inteiro atrás dela, e os dois se afastam para os lados, como o relógio e a
+ * pessoa na tela de bloqueio do iPhone (o mesmo da festa da semana,
+ * `marco.tsx`). O bico do balão anda junto.
+ */
+export const desvioDaBolha = (semana: number) => (semana < 10 ? 46 : 0);
 
 /** Ela já arrastou a régua uma vez: a dica "arraste para…" não volta. */
 export const CHAVE_REGUA_USADA = "dc-path-regua-usada";
@@ -163,26 +169,26 @@ export type PropsDoCeu = {
   semana: number;
   /** Onde a régua abre (o semana a semana abre na semana pedida). */
   inicial?: number;
-  dias: number;
   nomeDoBebe: string | null;
-  faltam: number | null;
   /** Quanto a tela rolou (negativo quando ela puxa para baixo). */
   rolagem: Animated.Value;
   /** A inclinação do celular (`useParalaxe`). */
   x: Animated.Value;
   y: Animated.Value;
-  /** Ela já arrastou a régua: a dica some. */
-  reguaUsada: boolean;
+  /** Ela já arrastou a régua (do semana a semana): a dica some. */
+  reguaUsada?: boolean;
   /** O alto do céu: a saudação no Bebê, o voltar no semana a semana. */
   cabecalho: ReactNode;
-  /** "hoje": a tela do bebê; "semanas": o semana a semana (selos do trimestre e de quando). */
+  /** "hoje": a tela do bebê; "semanas": o semana a semana (a régua, e os selos do trimestre e de quando). */
   modo?: "hoje" | "semanas";
   /** Sem a data da gestação, o semana a semana não diz "esta semana". */
   semData?: boolean;
   /** A semana que a régua mostra, a cada troca (o semana a semana acompanha embaixo). */
   aoVer?: (semana: number) => void;
-  /** Tocar na Bolha do céu também a chama para conversar (a tela rola até ela). */
-  aoTocarNaBolha?: () => void;
+  /** A pose da Bolha: na aba, a da fala (`bolha/palco.ts`). */
+  pose?: PoseDaBolha;
+  /** Tocar nela, além do pulinho: na aba, ela muda de assunto. */
+  aoTocarNela?: () => void;
 };
 
 export const CeuDoBebe = memo(function CeuDoBebe({
@@ -191,23 +197,27 @@ export const CeuDoBebe = memo(function CeuDoBebe({
   ceu,
   semana,
   inicial,
-  dias,
   nomeDoBebe,
-  faltam,
   rolagem,
   x,
   y,
-  reguaUsada,
+  reguaUsada = false,
   cabecalho,
   modo = "hoje",
   semData = false,
   aoVer,
-  aoTocarNaBolha,
+  pose = "feliz",
+  aoTocarNela,
 }: PropsDoCeu) {
   const reduzido = useMovimentoReduzido();
   const total = altura + topo;
-  /* O céu baixo (iPhone SE) encolhe o número e o bebê junto. */
-  const k = altura / ALTURA_DO_CEU;
+  const comRegua = modo === "semanas";
+  /* O céu baixo (iPhone SE) encolhe o número e a Bolha junto. As camadas se
+     medem pelo céu COM a régua: na aba ele termina antes, e a Bolha continua no
+     tamanho exato do pixel. */
+  const inteira = comRegua ? altura : ALTURA_DO_CEU;
+  const alto = topo - (comRegua ? 0 : SOBE_NA_ABA);
+  const k = inteira / ALTURA_DO_CEU;
   const lado = Math.round(BEBE * k);
   const quem = nomeDoBebe ?? "o bebê";
   const abre = inicial ?? semana;
@@ -218,10 +228,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
   useEffect(() => setVista(abre), [abre]);
   useEffect(() => aoVer?.(vista), [vista, aoVer]);
   const viajando = vista !== semana;
-  /* Um algarismo só (a semana 6) sumiria inteiro atrás da Bolha: o número e
-     ela se afastam para os lados, como o relógio e a pessoa na tela de
-     bloqueio do iPhone (o mesmo da festa da semana, `marco.tsx`). */
-  const afasta = vista < 10 ? Math.round(46 * k) : 0;
+  const afasta = Math.round(desvioDaBolha(vista) * k);
   const bebe = bebeDaSemana(vista);
   const aoGirar = useCallback(
     (s: number) => setVista(s === prender(semana) ? semana : s),
@@ -287,9 +294,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
   const aoTocarNoBebe = useCallback(() => {
     toque();
     setFaiscas((n) => n + 1);
-    /* O quartinho abre logo depois do começo do pulinho: 380 ms parados
-       pareciam travamento (24/11/2026). */
-    if (aoTocarNaBolha) setTimeout(aoTocarNaBolha, reduzido ? 0 : 140);
+    aoTocarNela?.();
     if (reduzido) return;
     pulo.setValue(0);
     Animated.timing(pulo, {
@@ -298,7 +303,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
-  }, [reduzido, pulo, aoTocarNaBolha]);
+  }, [reduzido, pulo, aoTocarNela]);
 
   /* As camadas, criadas UMA vez por tamanho de tela (18/11/2026): criadas no
      corpo do desenho, cada semana que a régua passava desligava e religava os
@@ -310,7 +315,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
       position: "absolute",
       left: 0,
       right: 0,
-      top: topo + Math.round(altura * 0.085),
+      top: alto + Math.round(inteira * 0.105),
       alignItems: "center",
       transform: [
         { translateX: anda(x, -5) },
@@ -333,7 +338,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
       position: "absolute",
       left: 0,
       right: 0,
-      top: topo + Math.round(altura * 0.28),
+      top: alto + Math.round(inteira * 0.292),
       alignItems: "center",
       transform: [
         {
@@ -344,11 +349,6 @@ export const CeuDoBebe = memo(function CeuDoBebe({
           }),
         },
       ],
-    };
-    const sombra: EstiloAnimado = {
-      position: "absolute",
-      top: lado - Math.round(18 * k),
-      transform: [{ translateX: anda(x, -12) }, { scale: tamanho }],
     };
     const bebeChegando: EstiloAnimado = {
       opacity: bebeChega.interpolate({
@@ -377,12 +377,13 @@ export const CeuDoBebe = memo(function CeuDoBebe({
         },
       ],
     };
-    return { numero, numeroChegando, perto, sombra, bebeChegando, crescendo };
-  }, [x, y, rolagem, total, topo, altura, lado, k, numeroChega, bebeChega, tamanho, pulo]);
+    return { numero, numeroChegando, perto, bebeChegando, crescendo };
+  }, [x, y, rolagem, total, alto, inteira, numeroChega, bebeChega, tamanho, pulo]);
 
   const sombra = sombraDoTexto(ceu);
   const sec = tintaSecundaria(ceu);
-  const tamanhoDoNumero = Math.round(250 * k);
+  /* 238, e não 250: a lua da pintura encostava no "4" (16/12/2026). */
+  const tamanhoDoNumero = Math.round(238 * k);
   const voltarParaHoje = useCallback(() => regua.current?.irPara(semana), [semana]);
 
   return (
@@ -405,6 +406,7 @@ export const CeuDoBebe = memo(function CeuDoBebe({
               fontSize: tamanhoDoNumero,
               lineHeight: Math.round(258 * k),
               letterSpacing: -12 * k,
+              ...folgaDoNumero(12 * k),
               fontVariant: ["tabular-nums"],
               color: ceu.numero,
               textShadowColor: comAlfa(cor.texto, 0.16),
@@ -419,9 +421,6 @@ export const CeuDoBebe = memo(function CeuDoBebe({
 
       {/* 2 · A Bolha: perto, na frente, sempre no tamanho exato (nítida). */}
       <Animated.View pointerEvents="box-none" style={camadas.perto}>
-        <Animated.View pointerEvents="none" style={camadas.sombra}>
-          <SombraDeContato largura={Math.round(190 * k)} />
-        </Animated.View>
         <Animated.View
           pointerEvents="box-none"
           style={[camadas.bebeChegando, { marginLeft: afasta * 2 }]}
@@ -434,12 +433,12 @@ export const CeuDoBebe = memo(function CeuDoBebe({
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`A Bolha, a sua guia. Semana ${vista}`}
                 accessibilityHint={
-                  aoTocarNaBolha ? "Toque para abrir o quartinho" : "Toque para ela dar um pulinho"
+                  aoTocarNela ? "Toque para mudar de assunto" : "Toque para ela dar um pulinho"
                 }
                 onPress={aoTocarNoBebe}
               >
                 <Image
-                  source={viajando ? BOLHA_DO_CEU.surpresa : BOLHA_DO_CEU.feliz}
+                  source={BOLHA_DO_CEU[viajando ? "surpresa" : pose]}
                   allowDownscaling={false}
                   style={{ width: lado, height: lado }}
                   contentFit="contain"
@@ -454,91 +453,69 @@ export const CeuDoBebe = memo(function CeuDoBebe({
       {/* O alto: a saudação (Bebê) ou o voltar (semana a semana). */}
       {cabecalho}
 
-      {/* O nome, a semana, a régua do tempo e um selo. */}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 12, alignItems: "center" }}>
-        {nomeDoBebe ? (
+      {/* Só no semana a semana: o nome, a semana, a régua do tempo e os selos. */}
+      {comRegua ? (
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center" }}>
+          {nomeDoBebe ? (
+            <Text
+              numberOfLines={1}
+              style={{
+                ...fonte.display,
+                ...escala.titulo1,
+                letterSpacing: -0.2,
+                paddingHorizontal: margem.tela,
+                color: ceu.tinta,
+                ...sombra,
+              }}
+            >
+              {nomeDoBebe}
+            </Text>
+          ) : null}
           <Text
-            numberOfLines={1}
             style={{
-              ...fonte.display,
-              ...escala.titulo1,
-              letterSpacing: -0.2,
+              marginTop: 2,
               paddingHorizontal: margem.tela,
-              color: ceu.tinta,
-              ...sombra,
+              textAlign: "center",
+              ...fonte.media,
+              ...escala.legenda,
+              color: sec,
+              ...sombraDoPe(ceu),
             }}
           >
-            {nomeDoBebe}
+            {`Semana ${vista}${bebe.fruit ? ` · tamanho de ${frutaComArtigo(bebe.fruit)}` : ""}`}
           </Text>
-        ) : null}
-        <Text
-          style={{
-            marginTop: 2,
-            paddingHorizontal: margem.tela,
-            textAlign: "center",
-            ...fonte.media,
-            ...escala.legenda,
-            color: sec,
-            ...sombraDoPe(ceu),
-          }}
-        >
-          {modo === "semanas" || viajando
-            ? `Semana ${vista}${bebe.fruit ? ` · tamanho de ${frutaComArtigo(bebe.fruit)}` : ""}`
-            : `${semana} ${semana === 1 ? "semana" : "semanas"}${dias > 0 ? ` e ${dias} ${dias === 1 ? "dia" : "dias"}` : ""}`}
-        </Text>
 
-        <ReguaDoTempo
-          controle={regua}
-          inicial={prender(abre)}
-          vista={prender(vista)}
-          ceu={ceu}
-          quem={quem}
-          dica={mostrarDica}
-          aoGirar={aoGirar}
-          aoArrastar={aoArrastar}
-        />
+          <ReguaDoTempo
+            controle={regua}
+            inicial={prender(abre)}
+            vista={prender(vista)}
+            ceu={ceu}
+            quem={quem}
+            dica={mostrarDica}
+            aoGirar={aoGirar}
+            aoArrastar={aoArrastar}
+          />
 
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: espaco.sm,
-            marginTop: 6,
-            paddingHorizontal: margem.tela,
-          }}
-        >
-          {modo === "semanas" ? (
-            <>
-              <Selo>{`${trimesterForWeek(vista)}º trimestre`}</Selo>
-              {semData ? null : (
-                <Selo>
-                  {vista === semana ? "Esta semana" : vista < semana ? "Já passou" : "Vem aí"}
-                </Selo>
-              )}
-              {viajando && !semData ? <SeloDeHoje aoTocar={voltarParaHoje} /> : null}
-            </>
-          ) : viajando ? (
-            <>
-              {bebe.size !== "—" ? (
-                <Selo icone={<Ruler size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-                  {bebe.size}
-                </Selo>
-              ) : null}
-              {bebe.weight !== "—" ? (
-                <Selo icone={<Weight size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-                  {bebe.weight}
-                </Selo>
-              ) : null}
-              <SeloDeHoje aoTocar={voltarParaHoje} />
-            </>
-          ) : faltam != null && faltam > 0 ? (
-            <Selo icone={<Hourglass size={14} color={cor.textoApagado} strokeWidth={2.2} />}>
-              faltam {faltam} {faltam === 1 ? "dia" : "dias"}
-            </Selo>
-          ) : null}
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: espaco.sm,
+              marginTop: 6,
+              paddingHorizontal: margem.tela,
+            }}
+          >
+            <Selo>{`${trimesterForWeek(vista)}º trimestre`}</Selo>
+            {semData ? null : (
+              <Selo>
+                {vista === semana ? "Esta semana" : vista < semana ? "Já passou" : "Vem aí"}
+              </Selo>
+            )}
+            {viajando && !semData ? <SeloDeHoje aoTocar={voltarParaHoje} /> : null}
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 });
@@ -560,23 +537,29 @@ function SeloDeHoje({ aoTocar }: { aoTocar: () => void }) {
   );
 }
 
+/** "24 semanas e 4 dias", como a mãe conta. */
+export const semanasEDias = (semana: number, dias: number) =>
+  `${semana} ${semana === 1 ? "semana" : "semanas"}${dias > 0 ? ` e ${dias} ${dias === 1 ? "dia" : "dias"}` : ""}`;
+
 /**
- * O ALTO DO CÉU NO BEBÊ: a data, a chama e a foto dela numa linha, e o
- * bom-dia embaixo, grande, na serifada (o título da aba: 34/41, margem 16).
+ * O ALTO DO CÉU NO BEBÊ, igual ao das outras abas (16/12/2026): o nome do bebê
+ * na serifada, quanto tempo e quanto falta embaixo, a chama e a foto dela à
+ * direita. O bom-dia é a Bolha quem dá, na conversa: dito aqui também, eram dois
+ * seguidos.
  */
-export const SaudacaoNoCeu = memo(function SaudacaoNoCeu({
+export const AltoDoBebe = memo(function AltoDoBebe({
   topo,
   ceu,
-  data,
-  saudacao,
+  titulo,
+  sub,
   chama,
   aoVerTrilha,
   direita,
 }: {
   topo: number;
   ceu: Ceu;
-  data: string;
-  saudacao: string;
+  titulo: string;
+  sub: string;
   chama: number;
   aoVerTrilha: () => void;
   direita?: ReactNode;
@@ -586,36 +569,31 @@ export const SaudacaoNoCeu = memo(function SaudacaoNoCeu({
     <View style={{ paddingTop: topo + espaco.xs, paddingHorizontal: margem.tela }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
           style={{
             flex: 1,
-            ...fonte.forte,
-            ...escala.nota,
-            letterSpacing: 0.8,
-            textTransform: "uppercase",
-            color: tintaSecundaria(ceu),
+            ...fonte.display,
+            ...escala.grande,
+            letterSpacing: -0.2,
+            color: ceu.tinta,
             ...sombra,
           }}
         >
-          {data}
+          {titulo}
         </Text>
         <SeloDaChama chama={chama} aoTocar={aoVerTrilha} />
         {direita}
       </View>
       <Text
-        accessibilityRole="header"
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.8}
-        style={{
-          ...fonte.display,
-          ...escala.grande,
-          letterSpacing: -0.2,
-          color: ceu.tinta,
-          ...sombra,
-        }}
+        minimumFontScale={0.85}
+        style={{ ...fonte.media, ...escala.legenda, color: tintaSecundaria(ceu), ...sombra }}
       >
-        {saudacao}
+        {sub}
       </Text>
     </View>
   );
@@ -671,23 +649,6 @@ export function SeloDaChama({ chama, aoTocar }: { chama: number; aoTocar: () => 
     </Tocavel>
   );
 }
-
-/** A sombra do bebê no ar: é ela que diz que ele é um objeto, e não um adesivo. */
-const SombraDeContato = memo(function SombraDeContato({ largura }: { largura: number }) {
-  const altura = Math.round((largura * 34) / 190);
-  return (
-    <Svg width={largura} height={altura} viewBox="0 0 190 34">
-      <Defs>
-        <RadialGradient id="sombra-do-bebe" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={cor.texto} stopOpacity={0.34} />
-          <Stop offset="0.6" stopColor={cor.texto} stopOpacity={0.12} />
-          <Stop offset="1" stopColor={cor.texto} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx={95} cy={17} rx={95} ry={17} fill="url(#sombra-do-bebe)" />
-    </Svg>
-  );
-});
 
 /* ── As faíscas do toque ──────────────────────────────────────────────── */
 

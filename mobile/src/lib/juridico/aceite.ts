@@ -17,10 +17,10 @@
  */
 
 /** A versão em vigor. Mudou o texto de forma relevante? Mude a data: todas aceitam de novo. */
-export const VERSAO_DOS_TERMOS = "2026-12-02";
+export const VERSAO_DOS_TERMOS = "2026-12-16";
 
 /** A data por extenso que os documentos mostram ("Versão de …"). */
-export const DATA_DOS_TERMOS = "2 de dezembro de 2026";
+export const DATA_DOS_TERMOS = "16 de dezembro de 2026";
 
 type Metadados = Record<string, unknown> | null | undefined;
 

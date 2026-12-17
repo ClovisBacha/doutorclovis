@@ -57,8 +57,11 @@ describe("a Bolha guia", () => {
 
   test("sem humor marcado, ela pergunta como você está, com os humores do check-in", () => {
     const f = abrirConversa(BASE);
-    expect(f.texto).toContain("Bom dia");
-    expect(f.texto).toContain("Como você está hoje?");
+    expect(f.texto).toMatch(/\?$/);
+    /* A fala comprida troca o olá e a pergunta pelos curtos (16/12/2026). */
+    expect(["ola-manha", "ola-curto-manha"]).toContain(f.ditas[0]!.lugar);
+    expect(f.ditas[1]!.lugar).toBe("assunto");
+    expect(["como", "como-curto"]).toContain(f.ditas[2]!.lugar);
     expect(f.respostas.map((r) => r.rotulo)).toEqual([...HUMORES_DA_CONVERSA]);
   });
 
@@ -168,8 +171,8 @@ describe("a Bolha guia no 4º trimestre", () => {
 
   test("sem humor, ela pergunta com os humores do pós (Triste no lugar de Enjoada), com os emojis do check-in", () => {
     const f = abrirConversa(POS);
-    expect(f.texto).toContain("Bom dia, Marina.");
-    expect(f.texto).toContain("Como você está hoje?");
+    expect(f.texto).toMatch(/\?$/);
+    expect(["ola-manha", "ola-curto-manha"]).toContain(f.ditas[0]!.lugar);
     expect(f.respostas.map((r) => r.rotulo)).toEqual([...HUMORES_DA_CONVERSA_NO_POS]);
     expect(f.respostas.map((r) => (r.tipo === "humor" ? r.emoji : null))).toEqual(
       HUMORES_DO_POS.map((h) => h.emoji),
@@ -189,6 +192,19 @@ describe("a Bolha guia no 4º trimestre", () => {
     const volta = abrirConversa({ ...POS, humor: "Triste", chama: 14 });
     expect(volta.texto).toContain("Estou aqui com você.");
     expect(volta.texto).not.toMatch(/chama|seguidos|Semana \d+ de vida/);
+    /* Nem a saudação, que às vezes brinca ("Hoje eu estou especialmente redonda"). */
+    for (const base of [BASE, POS])
+      for (const hora of [7, 9, 14, 19, 23, 3])
+        for (let D = 60; D < 90; D++) {
+          const f = abrirConversa({ ...base, D, hora, humor: "Triste" });
+          expect(f.ditas[0]!.lugar).toBe("estou-aqui");
+          /* Ela fica junto, sem rir nem comemorar, nem no "Agora não". */
+          expect(f.pose).toBe("carinho");
+          for (const r of f.respostas) {
+            const depoisDela = responder({ ...base, D, hora, humor: "Triste" }, r);
+            if (depoisDela) expect(depoisDela.pose).toBe("carinho");
+          }
+        }
   });
 
   test("de manhã e bem, o desafio do dia vem primeiro, com ele escrito na fala", () => {

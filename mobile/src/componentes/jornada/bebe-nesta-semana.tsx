@@ -1,47 +1,24 @@
 import { trimesterForWeek } from "@/lib/gestacao";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import CalendarCheck from "lucide-react-native/icons/calendar-check";
 import CalendarHeart from "lucide-react-native/icons/calendar-heart";
 import HeartHandshake from "lucide-react-native/icons/heart-handshake";
 import Ruler from "lucide-react-native/icons/ruler";
 import Weight from "lucide-react-native/icons/weight";
-import { memo, useEffect, useRef, type ReactNode } from "react";
-import {
-  Animated,
-  Easing,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import Svg, { Circle, Defs, LinearGradient as Degrade, Stop } from "react-native-svg";
+import { memo, type ReactNode } from "react";
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Sobrelinha, TituloDaSecao } from "~/componentes/base";
+import { frutaDaSemana } from "~/componentes/figuras";
 import { FichaDoAtalho, GrupoDeAtalhos, LinhaDoAtalho } from "~/componentes/jornada/atalhos";
-import { useMovimentoReduzido } from "~/componentes/movimento";
 import { RAIO_DENTRO_DO_PAINEL } from "~/componentes/painel";
-import {
-  bebeDaSemana,
-  emojiDaFrutaNoApp,
-  retaFinalNoApp,
-  rotuloDoTamanho,
-} from "~/lib/bebe-da-semana";
+import { bebeDaSemana, retaFinalNoApp, rotuloDoTamanho } from "~/lib/bebe-da-semana";
 import { clarear, comAlfa } from "~/lib/cor";
 import { ferramentasDaGestacao, NOME_DOS_MOVIMENTOS } from "~/lib/ferramentas";
-import { dataCurta, dataProvavel, fracaoDaGestacao } from "~/lib/inicio";
+import { dataCurta, dataProvavel } from "~/lib/inicio";
 import { semGeneroDoBebe } from "~/lib/nutricao/frase-do-topo";
-import {
-  amanhecer,
-  canto,
-  cor,
-  curva,
-  escala,
-  fonte,
-  fonteDoNumero,
-  luz,
-  sombra,
-  vidro,
-} from "~/tema";
+import { canto, cor, curva, escala, fonte, fonteDoNumero, luz, sombra, vidro } from "~/tema";
 
 /**
  * O BEBÊ NESTA SEMANA — o acompanhamento, na tela do bebê (a aba do meio, que
@@ -49,12 +26,14 @@ import {
  * acompanhamento que é a alma do aplicativo").
  *
  * O céu do topo diz o nome, a semana e quantos dias faltam; aqui ficam os
- * dados: o tamanho, o peso, a fruta e a frase da semana, a data provável com o
- * quanto da gestação já passou, a reta final, o semana a semana e os
- * movimentos. Nada se repete entre os dois (18/11/2026, a vistoria).
+ * dados: o tamanho, o peso, a fruta e a frase da semana, a data provável, a
+ * reta final, o semana a semana e os movimentos. Nada se repete entre os dois
+ * (18/11/2026, a vistoria).
  *
- * O desenho é um MOSAICO (16/11/2026): o anel da gestação grande à esquerda,
- * o tamanho e o peso ao lado, a fruta numa faixa larga. O semana a semana
+ * O desenho é um MOSAICO (16/11/2026): a fruta numa faixa larga, o tamanho e o
+ * peso lado a lado, a data provável numa linha. O anel "61% da gestação" saiu
+ * em 16/12/2026: o céu já conta o tempo duas vezes (a semana e "faltam N
+ * dias"), e o único anel da tela é o do cuidado de hoje. O semana a semana
  * (`app/bebe.tsx`) usa este mesmo painel para a semana que a régua mostra.
  *
  * 19/11/2026 (o app é de bem-estar materno, e a Bolha é a guia): aqui ficam
@@ -73,7 +52,7 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
   portas = true,
 }: {
   semana: number;
-  /** O dia da gestação HOJE (a data provável e o anel saem dele). */
+  /** O dia da gestação HOJE (a data provável sai dele). */
   totalDias: number | null;
   nomeDoBebe: string | null;
   /** O título do painel (sem título no semana a semana, que tem o céu em cima). */
@@ -90,7 +69,6 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
   const { movimentos } = ferramentasDaGestacao({ semanas: semana, cuidado: false, nasceu: false });
   const comData = mostrarDataProvavel && totalDias != null;
   const dpp = totalDias != null ? dataCurta(dataProvavel(totalDias)) : null;
-  const fracao = totalDias != null ? Math.min(1, Math.max(0, fracaoDaGestacao(totalDias))) : 0;
   /* Nas semanas 4–7 o peso é "—": um travessão de 28 pt parece dado quebrado. */
   const temPeso = bebe.weight.trim() !== "—";
 
@@ -135,37 +113,6 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
         </TituloDaSecao>
       ) : null}
 
-      {comData && dpp ? (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {/* O anel: quanto da gestação já passou, e a data provável. */}
-          <Ladrilho
-            estilo={{ flex: 1.12, alignItems: "center", paddingVertical: 16 }}
-            rotulo={`${Math.round(fracao * 100)}% da gestação. Data provável ${dpp}.`}
-          >
-            <AnelDaGestacao fracao={fracao} />
-            <View style={{ alignItems: "center", marginTop: 10 }}>
-              <Text style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}>
-                Data provável
-              </Text>
-              <Text style={{ marginTop: 1, ...fonte.forte, ...escala.legenda, color: cor.texto }}>
-                {dpp}
-              </Text>
-            </View>
-          </Ladrilho>
-          {tamanho || peso ? (
-            <View style={{ flex: 1, gap: 10 }}>
-              {tamanho}
-              {peso}
-            </View>
-          ) : null}
-        </View>
-      ) : (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {tamanho}
-          {peso}
-        </View>
-      )}
-
       {/* A fruta e a frase da semana, numa faixa larga com a luz do amanhecer. */}
       <LinearGradient
         colors={[clarear(luz.pessego, 0.55), clarear(luz.rose, 0.55), clarear(luz.lilas, 0.55)]}
@@ -200,6 +147,38 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
           </Text>
         </View>
       </LinearGradient>
+
+      {tamanho || peso ? (
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {tamanho}
+          {peso}
+        </View>
+      ) : null}
+
+      {comData && dpp ? (
+        <Ladrilho
+          estilo={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56 }}
+          rotulo={`Data provável: ${dpp}`}
+        >
+          <View
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: canto.icone,
+              ...curva,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: cor.destaque,
+            }}
+          >
+            <CalendarCheck size={16} color={cor.primaria} strokeWidth={2.3} />
+          </View>
+          <Text style={{ flex: 1, ...fonte.media, ...escala.legenda, color: cor.textoApagado }}>
+            Data provável
+          </Text>
+          <Text style={{ ...fonte.forte, ...escala.chamada, color: cor.texto }}>{dpp}</Text>
+        </Ladrilho>
+      ) : null}
 
       {reta ? (
         <Ladrilho estilo={{ gap: 2 }}>
@@ -245,19 +224,15 @@ export const BebeNestaSemana = memo(function BebeNestaSemana({
   );
 });
 
-/**
- * A fruta da semana: o emoji só quando ele desenha a fruta escrita ao lado
- * (`EMOJI_DA_FRUTA_NO_APP`); sem par fiel, a régua — e nunca um parente.
- */
+/** A fruta da semana (`figuras.ts`), solta sobre a ficha clara. */
 function FichaDaFruta({ semana }: { semana: number }) {
-  const emoji = emojiDaFrutaNoApp(semana);
   return (
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: 64,
-        height: 64,
+        width: 72,
+        height: 72,
         borderRadius: canto.dentro,
         ...curva,
         alignItems: "center",
@@ -266,13 +241,11 @@ function FichaDaFruta({ semana }: { semana: number }) {
         boxShadow: `0px 8px 18px -8px ${comAlfa(cor.texto, 0.25)}`,
       }}
     >
-      {emoji ? (
-        <Text allowFontScaling={false} style={{ fontSize: 36, lineHeight: 44 }}>
-          {emoji}
-        </Text>
-      ) : (
-        <Ruler size={28} color={cor.primaria} strokeWidth={2.2} />
-      )}
+      <Image
+        source={frutaDaSemana(semana)}
+        contentFit="contain"
+        style={{ width: 56, height: 56 }}
+      />
     </View>
   );
 }
@@ -355,105 +328,5 @@ function Medida({
         {valor}
       </Text>
     </Ladrilho>
-  );
-}
-
-const LADO = 124;
-const TRACO = 13;
-const RAIO = (LADO - TRACO) / 2;
-const VOLTA = 2 * Math.PI * RAIO;
-const CirculoAnimado = Animated.createAnimatedComponent(Circle);
-
-/** O último número inteiro que o anel mostrou, neste processo. */
-let ultimoPorcento: number | null = null;
-
-/**
- * O anel da gestação: o degradê do amanhecer até o ponto em que ela está.
- *
- * Abre JÁ DESENHADO (18/11/2026): a volta inteira se fechando a cada abertura
- * era pelo JavaScript, quadro a quadro, no instante mais carregado do app. Só
- * anda quando o número muda (um dia novo vira 62%), do último que ela viu.
- */
-function AnelDaGestacao({ fracao }: { fracao: number }) {
-  const reduzido = useMovimentoReduzido();
-  const porcento = Math.round(fracao * 100);
-  const de = useRef(
-    ultimoPorcento != null && ultimoPorcento !== porcento ? ultimoPorcento / 100 : fracao,
-  );
-  const v = useRef(new Animated.Value(de.current)).current;
-  useEffect(() => {
-    const andou = Math.round(de.current * 100) !== porcento;
-    de.current = fracao;
-    ultimoPorcento = porcento;
-    if (!andou || reduzido) {
-      v.setValue(fracao);
-      return;
-    }
-    Animated.timing(v, {
-      toValue: fracao,
-      duration: 900,
-      delay: 250,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [fracao, porcento, reduzido, v]);
-  return (
-    <View style={{ width: LADO, height: LADO, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={LADO} height={LADO} style={{ position: "absolute" }}>
-        <Defs>
-          <Degrade id="anel-do-amanhecer" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={amanhecer[0]} />
-            <Stop offset="0.5" stopColor={amanhecer[1]} />
-            <Stop offset="1" stopColor={amanhecer[2]} />
-          </Degrade>
-        </Defs>
-        <Circle
-          cx={LADO / 2}
-          cy={LADO / 2}
-          r={RAIO}
-          fill="none"
-          stroke={cor.trilho}
-          strokeWidth={TRACO}
-        />
-        <CirculoAnimado
-          cx={LADO / 2}
-          cy={LADO / 2}
-          r={RAIO}
-          fill="none"
-          stroke="url(#anel-do-amanhecer)"
-          strokeWidth={TRACO}
-          strokeLinecap="round"
-          strokeDasharray={`${VOLTA} ${VOLTA}`}
-          strokeDashoffset={v.interpolate({ inputRange: [0, 1], outputRange: [VOLTA, 0] })}
-          transform={`rotate(-90 ${LADO / 2} ${LADO / 2})`}
-        />
-      </Svg>
-      <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-        <Text
-          maxFontSizeMultiplier={1.15}
-          style={{
-            ...fonteDoNumero,
-            fontSize: 38,
-            lineHeight: 42,
-            letterSpacing: -1.2,
-            color: cor.texto,
-          }}
-        >
-          {porcento}
-        </Text>
-        <Text
-          maxFontSizeMultiplier={1.15}
-          style={{ marginTop: 6, ...fonte.titulo, fontSize: 16, color: cor.textoApagado }}
-        >
-          %
-        </Text>
-      </View>
-      <Text
-        maxFontSizeMultiplier={1.15}
-        style={{ ...fonte.media, ...escala.nota, color: cor.textoApagado }}
-      >
-        da gestação
-      </Text>
-    </View>
   );
 }

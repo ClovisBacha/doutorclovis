@@ -4,11 +4,9 @@ import { Redirect, useIsFocused, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Check from "lucide-react-native/icons/check";
 import Dices from "lucide-react-native/icons/dices";
-import Eye from "lucide-react-native/icons/eye";
-import EyeOff from "lucide-react-native/icons/eye-off";
 import Gift from "lucide-react-native/icons/gift";
-import Heart from "lucide-react-native/icons/heart";
 import Lock from "lucide-react-native/icons/lock";
+import Armchair from "lucide-react-native/icons/armchair";
 import IconeDeCompartilhar from "lucide-react-native/icons/share";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import {
@@ -46,9 +44,9 @@ import Svg, {
   Rect,
   Stop,
 } from "react-native-svg";
+import { BOLHA_DA_CASA } from "~/componentes/artes";
 import { selecao, sucesso, toque, useFolgaDaBarra } from "~/componentes/base";
 import { FolhaDeCompartilhar } from "~/componentes/jornada/compartilhar";
-import { corJornada } from "~/componentes/jornada/cores";
 import { useJornada } from "~/componentes/jornada/usarJornada";
 import {
   ArteDaBolha,
@@ -63,7 +61,11 @@ import {
   lerOCantinho,
   type CantinhoOk,
 } from "~/componentes/recompensas/economia-do-cantinho";
+import { BotaoDoPerfil } from "~/componentes/botao-do-perfil";
+import { corCaminho } from "~/componentes/caminho/cores";
+import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { CartaoDoQuartinho, LARGURA_DO_CARTAO } from "~/componentes/quartinho/cartao-do-quartinho";
+import { MaozinhaQueArrasta } from "~/componentes/quartinho/dica-de-arrastar";
 import { LuzesDasCoisas, PortasECortinas, ToquesDasCoisas } from "~/componentes/quartinho/coisas";
 import {
   FundoDaArrumacao,
@@ -111,6 +113,8 @@ import {
   foiMexido,
   gestoNoItem,
   itemNoPonto,
+  ladoDaBolha,
+  type LadoDaBolha,
   limitarEscala,
   lugarNoQuarto,
   mudarOrdem,
@@ -130,6 +134,7 @@ import {
   type Lugares,
   escolherAcabamento,
   ITEM_POR_ID,
+  itemSugerido,
   itensDoComodo,
   lerQuartinho,
   missaoDoDia,
@@ -170,7 +175,8 @@ import {
 } from "~/lib/quartinho/coisas";
 import { gravarJson, lerJson } from "~/lib/armazem";
 import { useSessao } from "~/lib/sessao";
-import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
+import { ALVO_MINIMO, cor, curva, escala, espaco, fonte, margem } from "~/tema";
+import { comAlfa } from "~/lib/cor";
 
 /**
  * O QUARTINHO DO BEBÊ (23/11/2026) — a aba da Casa, à direita da barra.
@@ -197,6 +203,13 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  * O VIDRO: tudo o que flutua sobre o quarto (a fala da Bolha, o
  * saldo, o presente, a bandeja) é vidro LILÁS em degradê (`VidroLilas`): o
  * Liquid Glass do sistema com a tinta lilás por cima, e nunca um bloco branco.
+ * Desde 16/12/2026 ele é mais leve (o lilás quase só um véu, o fio fino), com a
+ * tinta e a framboesa das outras abas: a Casa parecia de outro app.
+ *
+ * O QUARTO PRIMEIRO (16/12/2026): a tela abre com a bandeja FECHADA, só os
+ * cômodos e o "Decorar" embaixo; "Decorar" sobe a bandeja, com o desfazer, o
+ * dado e o "Pronto" na linha de cima. Saiu o olhinho (24/11), que escondia o
+ * que agora já nasce escondido.
  *
  * A PROFUNDIDADE: cada item projeta sombra (de contato, no chão; projetada, na
  * parede), e os cantos do quarto escurecem de leve.
@@ -225,6 +238,7 @@ import { ALVO_MINIMO, cor, curva, espaco, fonte } from "~/tema";
  *          [&comprar=luminaria|ar:bolhas (abre a compra)] [&saldo=N] [&semana=N]
  *          [&aba=ar|luzes|comodo|… (a aba da bandeja)] [&ar=bolhas (o ar ligado)]
  *          [&comodo=banho&acabamentos=chao,parede,janela (os que estão no "b")]
+ *          [&decorar=1 (a bandeja aberta; `&aba=` também a abre)]
  *          [&cartao=1 (o cartão de compartilhar aberto)]
  */
 
@@ -476,9 +490,9 @@ const NO_LUGAR: Record<Comodo, string> = {
   cozinha: "Na cozinha",
 };
 
-const ROXO = corJornada.roxo;
+const ROXO = cor.primaria;
 /** A tinta sobre o vidro lilás (11:1 sobre ele). */
-const TINTA = corJornada.roxoEscuro;
+const TINTA = cor.texto;
 const OURO = "#f5c451";
 /** A sombra de cada item à noite: a forma dele, em azul-noite, por cima. */
 const SOMBRA_DA_NOITE = "#1c1466";
@@ -491,6 +505,26 @@ const comodoDaBancada = (): Comodo => {
   const c = parametroDaBancada("comodo");
   return c === "cozinha" || c === "banho" ? c : "quarto";
 };
+/**
+ * O PÉ DA TELA, atrás da barra (16/12/2026): a cor do chão já com a sombra dos
+ * cantos (`Cantos`), onde a pintura se dissolve. Com a cor crua do chão, havia
+ * uma faixa marrom, de borda reta, atrás da barra.
+ */
+const PE_DA_TELA: Record<Comodo, { dia: string; noite: string }> = {
+  quarto: { dia: "#d48c50", noite: "#2e232c" },
+  cozinha: { dia: "#c88756", noite: "#2c1f2b" },
+  banho: { dia: "#c1887c", noite: "#291b37" },
+};
+const ALTURA_DO_PE = 120;
+/** A fala que vem com o próximo item (a arte dele do lado): um toque o põe. */
+const FALA_DA_SUGESTAO = "Que tal este?";
+/** O que ela diz quando a mãe toca nela, no chão do cômodo. */
+const FALAS_AO_TOCAR_NELA = [
+  "Oi! Que bom ter você em casa.",
+  "Eu adoro este cantinho.",
+  "Está ficando a nossa cara!",
+  "Fica um pouquinho aqui comigo?",
+];
 
 /** A cortina deste cômodo está fechada? */
 const cortinaFechada = (estado: EstadoDasCoisas, comodo: Comodo) =>
@@ -498,6 +532,8 @@ const cortinaFechada = (estado: EstadoDasCoisas, comodo: Comodo) =>
 
 /** As coisas tocadas do quartinho, no aparelho, por conta. */
 const chaveDasCoisas = (uid: string) => `dc-quartinho-coisas:${uid}`;
+/** Ela já viu a mãozinha que arrasta? (no aparelho, por conta) */
+const chaveDaDica = (uid: string) => `dc-quartinho-dica:${uid}`;
 
 function horaDaTela(): number {
   const h = Number(parametroDaBancada("hora"));
@@ -602,10 +638,14 @@ function Quartinho() {
       : comodoDaBancada() === "banho"
         ? "Hora do banho!"
         : noite
-          ? "Boa noite! Que quartinho gostoso."
+          ? "Que quartinho gostoso!"
           : "Seu quarto, do seu jeito!",
   );
   const [pose, setPose] = useState<HumorDaArte>(noite ? "dormindo" : "feliz");
+  /* À noite ela dorme CALADA (16/12/2026: ela sugeria um item de olhos
+     fechados). Tocar nela ou mexer na casa a acorda, e ela fica acordada até a
+     mãe sair da aba. */
+  const dormindo = pose === "dormindo";
   const [novo, setNovo] = useState<IdDoItem | null>(null);
   const [cumprida, setCumprida] = useState<IdDaMissao | null>(null);
   /* O cartão da missão abre no presente (o mockup 2): fechado, ele não cobre
@@ -624,9 +664,12 @@ function Quartinho() {
   const [alturaDoPainel, setAlturaDoPainel] = useState(140);
   const dicaDeMover = useRef(false);
   const falas = useRef(0);
-  /* O quarto limpo: a bandeja escondida (na bancada, `&limpo=1`). */
-  const [limpo, setLimpo] = useState(() => parametroDaBancada("limpo") === "1");
-  const sumir = useRef(new Animated.Value(limpo ? 1 : 0)).current;
+  /* DECORANDO (16/12/2026): a bandeja aberta. A tela nasce com ela fechada, e
+     o quarto aparece quase inteiro (na bancada, `&decorar=1` ou `&aba=`). */
+  const [decorando, setDecorando] = useState(
+    () => parametroDaBancada("decorar") === "1" || !!parametroDaBancada("aba"),
+  );
+  const sumir = useRef(new Animated.Value(decorando ? 0 : 1)).current;
   const [alturaDaBandeja, setAlturaDaBandeja] = useState(200);
   const reduzido = useMovimentoReduzido();
 
@@ -707,7 +750,10 @@ function Quartinho() {
   useEffect(() => {
     if (quarto || !loja.pronto) return;
     const q = lerQuartinho(loja.blob[CHAVE_DO_QUARTINHO]);
-    setQuarto(ehBancada() ? quartoDaBancada(q) : q);
+    const dela = ehBancada() ? quartoDaBancada(q) : q;
+    setQuarto(dela);
+    /* Quarto vazio e bandeja fechada: a Bolha diz por onde começar. */
+    if (!dela.postos.length) setFala("Toque em Decorar e escolha o primeiro item!");
   }, [loja.pronto, loja.blob, quarto]);
 
   /* A posse e o saldo são os da lojinha (o servidor; na bancada, os de exemplo). */
@@ -737,6 +783,44 @@ function Quartinho() {
   const saldo = cantinho && cantinho !== "lendo" ? cantinho.balance : null;
   /* A missão de hoje olha a lojinha: primeiro a que ela cumpre com o que tem. */
   const paraAMissao = lendo ? null : vitrine;
+
+  /* O PRÓXIMO ITEM (16/12/2026): num cômodo ainda vazio, a Bolha sugere um que
+     já é dela, com a arte do lado; um toque na fala o põe. Só ao chegar. */
+  const sugestao = useMemo(
+    () => (quarto && !lendo ? itemSugerido(quarto, comodo, hoje, vitrine) : null),
+    [quarto, lendo, comodo, hoje, vitrine],
+  );
+  const jaSugeriu = useRef(false);
+  useEffect(() => {
+    if (jaSugeriu.current || lendo || !quarto) return;
+    jaSugeriu.current = true;
+    if (sugestao) setFala(FALA_DA_SUGESTAO);
+  }, [lendo, quarto, sugestao]);
+
+  /* A MÃOZINHA (16/12/2026): a primeira vez que há o que mover no cômodo, ela
+     mostra o gesto em cima do item. Uma vez por conta, no aparelho (na bancada,
+     `&dica=1`). Com "reduzir movimento", fica só a frase da Bolha. */
+  const [dicaPorVer, setDicaPorVer] = useState(() => parametroDaBancada("dica") === "1");
+  useEffect(() => {
+    if (!uid || ehBancada()) return;
+    let vivo = true;
+    void lerJson<boolean>(chaveDaDica(uid), false).then((viu) => {
+      if (vivo && !viu) setDicaPorVer(true);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [uid]);
+  const dicaVista = useCallback(() => {
+    setDicaPorVer(false);
+    if (uid && !ehBancada()) void gravarJson(chaveDaDica(uid), true);
+  }, [uid]);
+  const itemDaDica = useMemo(() => {
+    if (!dicaPorVer || reduzido || !acesa || !aVista || !quarto) return null;
+    const meus = quarto.postos.filter((id) => ITEM_POR_ID[id].comodo === comodo);
+    /* O último que ela pôs e que anda: o que ela está olhando. */
+    return meus.reverse().find((id) => podeMover(ITEM_POR_ID[id])) ?? null;
+  }, [dicaPorVer, reduzido, acesa, aVista, quarto, comodo]);
 
   const mudar = useCallback(
     (proximo: Quartinho, de: Quartinho) => {
@@ -809,7 +893,7 @@ function Quartinho() {
       const m = mudar(alternar(quarto, item.id), quarto);
       if (!tinha) setNovo(item.id);
       if (!m) {
-        setPose(noite ? "dormindo" : tinha ? "feliz" : "apaixonado");
+        setPose(tinha ? "feliz" : "apaixonado");
         setFala(
           tinha
             ? "Tirei. Quer pôr outra coisa?"
@@ -820,7 +904,7 @@ function Quartinho() {
         );
       }
     },
-    [quarto, mudar, noite, cantinho],
+    [quarto, mudar, cantinho],
   );
 
   /** O ar do quarto: liga um (e desliga o outro), ou compra, como o item. */
@@ -848,10 +932,10 @@ function Quartinho() {
       const q = alternarAr(quarto, a);
       setQuarto(q);
       guardar(q);
-      setPose(q.ar ? "apaixonado" : noite ? "dormindo" : "feliz");
+      setPose(q.ar ? "apaixonado" : "feliz");
       setFala(q.ar ? `${nome} no ar. Que delícia!` : "Desliguei o ar do quarto.");
     },
-    [quarto, cantinho, guardar, noite],
+    [quarto, cantinho, guardar],
   );
   /* O CHÃO, A PAREDE E A JANELA DO BANHO (27/11/2026): de graça, um toque troca. */
   const aoEscolherAcabamento = useCallback(
@@ -942,9 +1026,9 @@ function Quartinho() {
     setQuarto(q);
     guardar(q);
     setNovo(null);
-    setPose(noite ? "dormindo" : "feliz");
+    setPose("feliz");
     setFala("Voltei como estava.");
-  }, [quarto, antes, noite, hoje, guardar]);
+  }, [quarto, antes, hoje, guardar]);
 
   const aoAcaso = useCallback(() => {
     if (!quarto) return;
@@ -955,10 +1039,10 @@ function Quartinho() {
     const m = mudar(decorarAoAcaso(quarto, livres, Math.random, comodo), quarto);
     setNovo(null);
     if (!m) {
-      setPose(noite ? "dormindo" : "apaixonado");
+      setPose("apaixonado");
       setFala("Arrumei do meu jeito. Gostou?");
     }
-  }, [quarto, vitrine, mudar, noite, comodo]);
+  }, [quarto, vitrine, mudar, comodo]);
 
   /**
    * OS CÔMODOS (25/11/2026): arrastar para o lado leva à cozinha, e o
@@ -972,7 +1056,8 @@ function Quartinho() {
       setComodo(c);
       setCategoria((a) => (a === "ar" ? a : CATEGORIAS[c][0]!.id));
       setNovo(null);
-      setPose(noite ? "dormindo" : "feliz");
+      /* Andar pela casa não a acorda. */
+      setPose((p) => (p === "dormindo" ? p : "feliz"));
       const vazia = !quarto?.postos.some((id) => ITEM_POR_ID[id].comodo === c);
       setFala(
         c === "cozinha"
@@ -986,7 +1071,7 @@ function Quartinho() {
             : "De volta ao quarto.",
       );
     },
-    [comodo, noite, quarto],
+    [comodo, quarto],
   );
   const irPara = useCallback(
     (c: Comodo) => {
@@ -1059,22 +1144,70 @@ function Quartinho() {
   }, [H, folga, alturaDaBandeja, alturaDoPainel, escolhido, pintura]);
   const origem = useMemo(() => [pintura.left, pintura.top] as const, [pintura]);
 
-  /* O QUARTO LIMPO (o dono, 24/11/2026: "esconder os elementos de baixo [...]
-     deixando a imagem mais clean se a pessoa quiser ver"): o olhinho esconde a
-     bandeja, o desfazer, o dado e o cartão da missão; tocar de novo os traz. */
-  const alternarLimpo = useCallback(() => {
-    const agora = !limpo;
-    setLimpo(agora);
-    if (agora) setMissaoAberta(false);
-    Animated.timing(sumir, {
-      toValue: agora ? 1 : 0,
-      duration: reduzido ? 0 : 280,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [limpo, sumir, reduzido]);
+  /* A BOLHA NO CHÃO (16/12/2026): ela mora na casa. Senta na faixa da frente,
+     acima dos botões, onde nenhum item chega com a bandeja aberta, e fala dali.
+     Decorando ou arrumando, ela sai da frente, e a fala volta para o alto. */
+  const chaoDaBolha = useMemo(() => {
+    const pe = H - folga - espaco.xs - espaco.sm - (LADO_DO_BOTAO + 4) - espaco.sm;
+    const livre = pe - (pintura.top + 0.62 * pintura.altura);
+    const alto = Math.round(Math.max(92, Math.min(128, livre)));
+    const caixa = (x: number) =>
+      [
+        (x - pintura.left) / pintura.largura,
+        (pe - alto - pintura.top) / pintura.altura,
+        (x + alto * 0.9 - pintura.left) / pintura.largura,
+        (pe - pintura.top) / pintura.altura,
+      ] as const;
+    const borda = espaco.sm;
+    return {
+      pe,
+      alto,
+      borda,
+      lados: { esquerda: caixa(borda), direita: caixa(L - borda - alto * 0.9) },
+    };
+  }, [H, L, folga, pintura]);
+  const ladoDela = useMemo(
+    () =>
+      Object.fromEntries(
+        COMODOS.map((c) => [c.id, quarto ? ladoDaBolha(quarto, c.id, chaoDaBolha.lados) : null]),
+      ) as Record<Comodo, LadoDaBolha | null>,
+    [quarto, chaoDaBolha],
+  );
+  const noChao = !decorando && !escolhido && ladoDela[comodo] != null;
+  const tocouNela = useRef(0);
+  const aoTocarNela = useCallback(() => {
+    toque();
+    setPose("feliz");
+    /* Acordada com o cômodo ainda vazio, ela diz o que tinha para dizer. */
+    if (dormindo && sugestao) return setFala(FALA_DA_SUGESTAO);
+    setFala(FALAS_AO_TOCAR_NELA[tocouNela.current++ % FALAS_AO_TOCAR_NELA.length]!);
+  }, [dormindo, sugestao]);
+  /* Saiu da aba, à noite ela volta a dormir. */
+  useEffect(() => (aVista && noite ? () => setPose("dormindo") : undefined), [aVista, noite]);
+
+  /* DECORAR E PRONTO (16/12/2026; em 24/11 o dono já pedia "esconder os
+     elementos de baixo [...] deixando a imagem mais clean"): o quarto aparece
+     inteiro, e a bandeja só sobe quando ela quer decorar. */
+  const abrirABandeja = useCallback(
+    (sim: boolean) => {
+      setDecorando(sim);
+      setMissaoAberta(false);
+      if (sim) setPose((p) => (p === "dormindo" ? "feliz" : p));
+      Animated.timing(sumir, {
+        toValue: sim ? 0 : 1,
+        duration: reduzido ? 0 : 280,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    },
+    [sumir, reduzido],
+  );
   const aparecer = useMemo(
     () => sumir.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }),
+    [sumir],
+  );
+  const aparecerFechada = useMemo(
+    () => sumir.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }),
     [sumir],
   );
 
@@ -1115,14 +1248,19 @@ function Quartinho() {
   );
 
   /* Estável: a Cena é `memo`, e uma seta nova a cada fala a redesenhava inteira. */
-  const aoEscolher = useCallback((id: IdDoItem) => {
-    setEscolhido((antes) => {
-      if (antes !== id) selecao();
-      return id;
-    });
-    setCategoria(ITEM_POR_ID[id].categoria);
-    setMissaoAberta(false);
-  }, []);
+  const aoEscolher = useCallback(
+    (id: IdDoItem) => {
+      /* Ela já sabe: a mãozinha não precisa mais aparecer. */
+      dicaVista();
+      setEscolhido((antes) => {
+        if (antes !== id) selecao();
+        return id;
+      });
+      setCategoria(ITEM_POR_ID[id].categoria);
+      setMissaoAberta(false);
+    },
+    [dicaVista],
+  );
   const terminarDeArrumar = useCallback(() => setEscolhido(null), []);
   const tirarDoQuarto = useCallback(
     (id: IdDoItem) => {
@@ -1133,6 +1271,15 @@ function Quartinho() {
     },
     [quarto, mudar],
   );
+  const missao = useMemo<MissaoDoDia>(
+    () => (quarto ? missaoDoDia(quarto, hoje, vitrine) : { estado: "nenhuma" }),
+    [quarto, hoje, vitrine],
+  );
+  const compartilhar = useCallback(() => {
+    setEscolhido(null);
+    setMissaoAberta(false);
+    setCartaoAberto(true);
+  }, []);
   const agir = useCallback(
     (a: AcaoDeArrumar) => {
       if (!quarto || !escolhido) return;
@@ -1194,7 +1341,7 @@ function Quartinho() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: CHAO[comodo][noite ? "noite" : "dia"] }}>
+    <View style={{ flex: 1, backgroundColor: PE_DA_TELA[comodo][noite ? "noite" : "dia"] }}>
       {aVista ? <StatusBar style={noite ? "light" : "dark"} animated /> : null}
       {/* OS CÔMODOS, lado a lado: arrastar para a esquerda leva do quarto à
           cozinha (como toda página do iPhone). Cada um é a pintura cobrindo a
@@ -1215,7 +1362,15 @@ function Quartinho() {
         style={StyleSheet.absoluteFill}
       >
         {COMODOS.map((c) => (
-          <View key={c.id} style={{ width: L, height: H, overflow: "hidden" }}>
+          <View
+            key={c.id}
+            style={{
+              width: L,
+              height: H,
+              overflow: "hidden",
+              backgroundColor: PE_DA_TELA[c.id][noite ? "noite" : "dia"],
+            }}
+          >
             <View
               style={{
                 position: "absolute",
@@ -1265,12 +1420,53 @@ function Quartinho() {
                   frente={frente}
                 />
               </ComodoPintado>
+              {itemDaDica && c.id === comodo && !escolhido ? (
+                <MaozinhaQueArrasta
+                  key={itemDaDica}
+                  {...pousoDaMao(itemDaDica, quarto!, pintura.largura, pintura.altura)}
+                  aoTerminar={dicaVista}
+                />
+              ) : null}
             </View>
+            {/* O chão se dissolve no pé da tela, atrás da barra. */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={[
+                comAlfa(PE_DA_TELA[c.id][noite ? "noite" : "dia"], 0),
+                PE_DA_TELA[c.id][noite ? "noite" : "dia"],
+              ]}
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: alturaDaCena - ALTURA_DO_PE,
+                height: ALTURA_DO_PE + 1,
+              }}
+            />
+            {quarto && ladoDela[c.id] ? (
+              <BolhaDaCasa
+                comodo={c.id}
+                lado={ladoDela[c.id]!}
+                pe={chaoDaBolha.pe}
+                alto={chaoDaBolha.alto}
+                borda={chaoDaBolha.borda}
+                largura={L}
+                noite={noite}
+                dormindo={dormindo}
+                aVista={!decorando && !escolhido}
+                fala={c.id === comodo && !dormindo ? fala : null}
+                sugestao={fala === FALA_DA_SUGESTAO ? sugestao : null}
+                aoPor={(item) => aoTocarNoItem(item, { tipo: "livre" })}
+                aoTocar={aoTocarNela}
+              />
+            ) : null}
           </View>
         ))}
       </PaginasDosComodos>
 
-      {/* O alto: a Bolha falando, o saldo e a missão de hoje (é uma aba: sem voltar). */}
+      {/* O alto, igual ao das outras abas (16/12/2026): o nome da tela na
+          serifada, o cômodo e o bebê embaixo, o saldo e o perfil à direita. Na
+          linha de baixo, a Bolha falando, o compartilhar e a missão. */}
       <View
         pointerEvents="box-none"
         style={{ position: "absolute", top: area.top + espaco.xs, left: 0, right: 0 }}
@@ -1281,58 +1477,119 @@ function Quartinho() {
             flexDirection: "row",
             alignItems: "center",
             gap: espaco.sm,
-            paddingHorizontal: espaco.md,
+            paddingHorizontal: margem.tela,
           }}
         >
-          <FalaDaBolha fala={fala} pose={pose} />
+          <View pointerEvents="none" style={{ flex: 1 }}>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{
+                ...fonte.display,
+                ...escala.grande,
+                letterSpacing: -0.2,
+                color: noite ? cor.branco : TINTA,
+                ...(noite ? SOMBRA_DO_TITULO : null),
+              }}
+            >
+              Sua casa
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                ...fonte.media,
+                ...escala.legenda,
+                color: noite ? "rgba(255,255,255,0.86)" : TINTA,
+                ...(noite ? SOMBRA_DO_TITULO : null),
+              }}
+            >
+              {[COMODOS.find((c) => c.id === comodo)!.nome, perfil?.baby_name?.trim()]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
           <Saldo cantinho={cantinho} />
+          <BotaoDoPerfil />
         </View>
         {quarto ? (
           <View
             pointerEvents="box-none"
-            style={{
-              alignItems: "flex-end",
-              gap: espaco.sm,
-              marginTop: espaco.sm,
-              paddingHorizontal: espaco.md,
-            }}
+            style={{ gap: espaco.sm, marginTop: espaco.sm, paddingHorizontal: margem.tela }}
           >
-            <View pointerEvents="box-none" style={{ flexDirection: "row", gap: espaco.sm }}>
-              {/* Compartilhar o cômodo (15/12/2026): sempre à vista, no alto. */}
-              <BotaoRedondo
-                rotulo={`Compartilhar ${O_COMODO[comodo]}`}
-                aoTocar={() => {
-                  setEscolhido(null);
-                  setCartaoAberto(true);
-                }}
-              >
-                <IconeDeCompartilhar size={21} color={ROXO} strokeWidth={2.3} />
-              </BotaoRedondo>
-              {lendo ? null : (
+            <View
+              pointerEvents="box-none"
+              style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}
+            >
+              <View pointerEvents="box-none" style={{ flex: 1, alignItems: "flex-start" }}>
+                {noChao || dormindo ? null : (
+                  <FalaDaBolha
+                    fala={fala}
+                    pose={pose}
+                    sugestao={fala === FALA_DA_SUGESTAO ? sugestao : null}
+                    aoPor={(item) => aoTocarNoItem(item, { tipo: "livre" })}
+                  />
+                )}
+              </View>
+              {/* Um botão só (16/12/2026; eram dois, e um dizia "presente" e o
+                  outro "enviar"): o presente abre a missão, com o compartilhar
+                  embaixo dela. Sem missão nenhuma, o botão é o de compartilhar. */}
+              {lendo ? null : missao.estado === "nenhuma" ? (
+                <BotaoRedondo rotulo={`Compartilhar ${O_COMODO[comodo]}`} aoTocar={compartilhar}>
+                  <IconeDeCompartilhar size={21} color={ROXO} strokeWidth={2.3} />
+                </BotaoRedondo>
+              ) : (
                 <BotaoDaMissao
-                  missao={missaoDoDia(quarto, hoje, vitrine)}
+                  missao={missao}
                   aberta={missaoAberta}
                   aoTocar={() => setMissaoAberta((a) => !a)}
                 />
               )}
             </View>
-            {missaoAberta && !lendo ? (
-              <CartaoDaMissao
-                missao={missaoDoDia(quarto, hoje, vitrine)}
-                quarto={quarto}
-                vitrine={vitrine}
-                acabouDeCumprir={cumprida}
-                comodo={comodo}
-                aoIr={irPara}
-              />
+            {missaoAberta && !lendo && missao.estado !== "nenhuma" ? (
+              <View pointerEvents="box-none" style={{ alignItems: "flex-end", gap: espaco.sm }}>
+                <CartaoDaMissao
+                  missao={missao}
+                  quarto={quarto}
+                  vitrine={vitrine}
+                  acabouDeCumprir={cumprida}
+                  comodo={comodo}
+                  aoIr={irPara}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Compartilhar ${O_COMODO[comodo]}`}
+                  onPress={() => {
+                    toque();
+                    compartilhar();
+                  }}
+                  style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
+                >
+                  <VidroLilas
+                    estilo={{
+                      minHeight: ALVO_MINIMO,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 8,
+                      paddingHorizontal: 16,
+                    }}
+                  >
+                    <View>
+                      <IconeDeCompartilhar size={18} color={ROXO} strokeWidth={2.4} />
+                    </View>
+                    <Text style={{ ...fonte.forte, fontSize: 15, color: TINTA }}>
+                      Compartilhar {O_COMODO[comodo]}
+                    </Text>
+                  </VidroLilas>
+                </Pressable>
+              </View>
             ) : null}
           </View>
         ) : null}
       </View>
 
-      {/* A bandeja: o olhinho à esquerda; desfazer e o dado soltos à direita;
-          as abas e os itens. O quarto se guarda sozinho: o "Salvar meu
-          quarto" saiu (o dono, 24/11/2026). */}
+      {/* Embaixo: fechada, os cômodos e o "Decorar"; aberta, o desfazer, o dado
+          e o "Pronto" sobre as abas e os itens. O quarto se guarda sozinho: o
+          "Salvar meu quarto" saiu (o dono, 24/11/2026). */}
       <Animated.View
         pointerEvents={arrumando ? "none" : "box-none"}
         accessibilityElementsHidden={arrumando}
@@ -1346,63 +1603,63 @@ function Quartinho() {
           paddingHorizontal: espaco.sm,
           gap: espaco.sm,
           opacity: troca.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }),
-          /* Limpo, tudo desce a altura da bandeja: o olhinho pousa onde ela
-             estava, e ela some por baixo da tela. */
+          /* Fechada, tudo desce a altura da bandeja: a linha de cima pousa onde
+             ela estava, e ela some por baixo da tela. */
           transform: [
             {
               translateY: sumir.interpolate({
                 inputRange: [0, 1],
-                outputRange: [0, alturaDaBandeja + espaco.sm],
+                /* Um respiro acima da barra. */
+                outputRange: [0, alturaDaBandeja],
               }),
             },
             { translateY: troca.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) },
           ],
         }}
       >
-        <View
-          pointerEvents="box-none"
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: espaco.sm,
-            paddingHorizontal: espaco.xs,
-          }}
-        >
-          <BotaoRedondo
-            rotulo={limpo ? "Mostrar a bandeja" : "Esconder a bandeja para ver o quarto"}
-            aoTocar={alternarLimpo}
-          >
-            {limpo ? (
-              <Eye size={22} color={TINTA} strokeWidth={2.4} />
-            ) : (
-              <EyeOff size={22} color={TINTA} strokeWidth={2.4} />
-            )}
-          </BotaoRedondo>
-          {/* ⚠️ Os mockups não têm este seletor: sem ele, ninguém descobre que
-              a cozinha existe (arrastar não se vê). É o quarto e a cozinha, e
-              tocar leva até lá, como arrastar. */}
+        {/* As duas linhas no mesmo lugar: uma some enquanto a outra chega. */}
+        <View pointerEvents="box-none" style={{ height: LADO_DO_BOTAO + 4 }}>
+          {/* ⚠️ Os mockups não têm o seletor dos cômodos: sem ele, ninguém
+              descobre que o banho e a cozinha existem (arrastar não se vê). */}
           <Animated.View
-            pointerEvents={limpo ? "none" : "box-none"}
-            style={{ flex: 1, alignItems: "center", opacity: aparecer }}
+            pointerEvents={decorando ? "none" : "box-none"}
+            accessibilityElementsHidden={decorando}
+            importantForAccessibility={decorando ? "no-hide-descendants" : "auto"}
+            style={[LINHA_DE_BAIXO, { opacity: aparecerFechada }]}
           >
             <SeletorDeComodo ativo={comodo} aoEscolher={irPara} />
+            <BotaoDeAgir
+              nome="Decorar"
+              rotulo={`Decorar ${O_COMODO[comodo]}`}
+              icone={<Armchair size={20} color={cor.branco} strokeWidth={2.3} />}
+              aoTocar={() => abrirABandeja(true)}
+            />
           </Animated.View>
           <Animated.View
-            pointerEvents={limpo ? "none" : "box-none"}
-            style={{ flexDirection: "row", gap: espaco.sm, opacity: aparecer }}
+            pointerEvents={decorando ? "box-none" : "none"}
+            accessibilityElementsHidden={!decorando}
+            importantForAccessibility={decorando ? "auto" : "no-hide-descendants"}
+            style={[LINHA_DE_BAIXO, { opacity: aparecer }]}
           >
-            <BotaoRedondo rotulo="Desfazer" aoTocar={desfazer} apagado={!antes.length}>
-              <Undo2 size={22} color={TINTA} strokeWidth={2.6} />
-            </BotaoRedondo>
-            <BotaoRedondo rotulo="Decorar aleatoriamente" aoTocar={aoAcaso} apagado={!quarto}>
-              <Dices size={22} color={TINTA} strokeWidth={2.4} />
-            </BotaoRedondo>
+            <View pointerEvents="box-none" style={{ flexDirection: "row", gap: espaco.sm }}>
+              <BotaoRedondo rotulo="Desfazer" aoTocar={desfazer} apagado={!antes.length}>
+                <Undo2 size={22} color={TINTA} strokeWidth={2.4} />
+              </BotaoRedondo>
+              <BotaoRedondo rotulo="Decorar aleatoriamente" aoTocar={aoAcaso} apagado={!quarto}>
+                <Dices size={22} color={TINTA} strokeWidth={2.2} />
+              </BotaoRedondo>
+            </View>
+            <BotaoDeAgir
+              nome="Pronto"
+              rotulo="Pronto, fechar a bandeja"
+              aoTocar={() => abrirABandeja(false)}
+            />
           </Animated.View>
         </View>
         <Animated.View
-          pointerEvents={limpo ? "none" : "auto"}
-          accessibilityElementsHidden={limpo}
-          importantForAccessibility={limpo ? "no-hide-descendants" : "auto"}
+          pointerEvents={decorando ? "auto" : "none"}
+          accessibilityElementsHidden={!decorando}
+          importantForAccessibility={decorando ? "auto" : "no-hide-descendants"}
           onLayout={(e) => setAlturaDaBandeja(Math.round(e.nativeEvent.layout.height))}
           style={{ opacity: aparecer }}
         >
@@ -1686,11 +1943,11 @@ function VidroLilas({
       estilo={[
         {
           overflow: "hidden",
-          borderWidth: 1.5,
-          borderColor: "rgba(255,255,255,0.72)",
+          borderWidth: 1,
+          borderColor: "rgba(255,255,255,0.62)",
           /* Uma camada só: são sete vidros na tela, e cada camada de sombra é
              uma passada fora da tela (24/11/2026). */
-          boxShadow: "0px 10px 26px -10px rgba(76,29,149,0.6)",
+          boxShadow: "0px 10px 24px -12px rgba(35,25,66,0.5)",
         },
         estilo,
       ]}
@@ -1699,17 +1956,11 @@ function VidroLilas({
         pointerEvents="none"
         colors={
           TEM_VIDRO_DO_SISTEMA
-            ? ["rgba(250,246,255,0.74)", "rgba(226,214,255,0.6)", "rgba(206,190,250,0.62)"]
-            : ["rgba(251,248,255,0.96)", "rgba(232,222,255,0.93)", "rgba(214,200,250,0.93)"]
+            ? ["rgba(250,246,255,0.76)", "rgba(236,228,254,0.66)", "rgba(219,206,250,0.68)"]
+            : ["rgba(251,248,255,0.95)", "rgba(238,231,254,0.93)", "rgba(222,210,251,0.93)"]
         }
         locations={[0, 0.55, 1]}
         style={StyleSheet.absoluteFill}
-      />
-      {/* O brilho do alto: a luz que o vidro pega em cima. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={["rgba(255,255,255,0.7)", "rgba(255,255,255,0)"]}
-        style={{ position: "absolute", left: 0, right: 0, top: 0, height: "46%" }}
       />
       {children}
     </Vidro>
@@ -1746,8 +1997,59 @@ function BotaoRedondo({
       <VidroLilas
         estilo={{ width: lado, height: lado, alignItems: "center", justifyContent: "center" }}
       >
-        {children}
+        {/* Numa vista: solto, na prévia da web o desenho ficava por baixo do degradê. */}
+        <View>{children}</View>
       </VidroLilas>
+    </Pressable>
+  );
+}
+
+/** A linha de baixo: uma ponta em cada lado. */
+const LINHA_DE_BAIXO: ViewStyle = {
+  ...StyleSheet.absoluteFill,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  paddingHorizontal: espaco.xs,
+};
+
+/** O botão de agir da Casa ("Decorar", "Pronto"): a framboesa do app inteiro. */
+function BotaoDeAgir({
+  nome,
+  rotulo,
+  icone,
+  aoTocar,
+}: {
+  nome: string;
+  rotulo: string;
+  icone?: ReactNode;
+  aoTocar: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={() => {
+        toque();
+        aoTocar();
+      }}
+      style={({ pressed }) => ({
+        height: LADO_DO_BOTAO,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 7,
+        paddingHorizontal: 16,
+        borderRadius: 999,
+        backgroundColor: pressed ? cor.primariaEscura : cor.primaria,
+        boxShadow: "0px 10px 22px -10px rgba(35,25,66,0.7)",
+        transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}
+    >
+      {icone}
+      <Text maxFontSizeMultiplier={1.2} style={{ ...fonte.forte, fontSize: 16, color: cor.branco }}>
+        {nome}
+      </Text>
     </Pressable>
   );
 }
@@ -1851,9 +2153,7 @@ function FolhaDeCompra({
                 accessibilityLabel={`${s.preco} sementinhas`}
                 style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
               >
-                <Text allowFontScaling={false} style={{ fontSize: 16 }}>
-                  🌱
-                </Text>
+                <IconeSementinha cor={corCaminho.sementinhas} tamanho={22} />
                 <Text
                   style={{
                     ...fonte.titulo,
@@ -1913,23 +2213,18 @@ function FolhaDeCompra({
                 transform: [{ scale: pressed ? 0.97 : 1 }],
               })}
             >
-              <LinearGradient
-                colors={["#a487fb", "#7c4fe8", "#6431d6"]}
-                locations={[0, 0.55, 1]}
+              <View
                 style={{
                   height: ALVO_MINIMO + 8,
                   alignItems: "center",
                   justifyContent: "center",
                   borderRadius: 999,
                   ...curva,
-                  borderWidth: 2,
-                  borderColor: "rgba(226,214,255,0.85)",
-                  boxShadow:
-                    "0px 10px 24px -8px rgba(100,49,214,0.8), 0px 0px 14px rgba(164,135,251,0.45)",
+                  backgroundColor: cor.primaria,
                 }}
               >
                 <Text style={{ ...fonte.forte, fontSize: 17, color: cor.branco }}>{rotulo}</Text>
-              </LinearGradient>
+              </View>
             </Pressable>
           </View>
         </VidroLilas>
@@ -2268,6 +2563,19 @@ const Cena = memo(function Cena({
       {/* As estrelinhas da parede do quarto piscam (por baixo dos itens: estão na parede). */}
       {noite && viva && comodo === "quarto" ? <EstrelasQuePiscam /> : null}
 
+      {/* O LUAR NO CHÃO (16/12/2026): de noite, sem itens, a metade de baixo da
+          tela era um breu. Uma luz larga e baixa, por baixo dos itens. */}
+      {noite && acesa && !semJanela ? (
+        <Brilho
+          cx={0.5 * L}
+          cy={0.79 * A}
+          raio={0.72 * L}
+          achatar={0.5}
+          tom="#8d86cf"
+          forca={0.42}
+        />
+      ) : null}
+
       {/* A luz das lâmpadas na parede e no chão, por baixo dos itens. */}
       {luzesPintadas.map((item) => (
         <LuzDoItem key={item.id} item={item} parte="pintura" largura={L} altura={A} />
@@ -2364,7 +2672,7 @@ const Cena = memo(function Cena({
           {luzesPintadas.map((item) => (
             <LuzDoItem key={item.id} item={item} parte="ar" largura={L} altura={A} />
           ))}
-          <Cantos largura={L} altura={A} tom="#070824" forca={0.5} />
+          <Cantos largura={L} altura={A} tom="#070824" forca={0.42} />
           {viva ? <Cintilas pontos={luz.cintilasDaNoite} noite largura={L} altura={A} /> : null}
         </>
       ) : (
@@ -3285,31 +3593,282 @@ function Cintila({
 
 /* ── O alto ───────────────────────────────────────────────────────────── */
 
-function FalaDaBolha({ fala, pose }: { fala: string; pose: HumorDaArte }) {
+/** O título branco sobre o teto da noite. */
+const SOMBRA_DO_TITULO = {
+  textShadowColor: "rgba(10,8,40,0.55)",
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 8,
+} as const;
+
+/** Onde a mãozinha pousa num item posto, em pontos da pintura. */
+function pousoDaMao(id: IdDoItem, q: Quartinho, L: number, A: number) {
+  const item = ITEM_POR_ID[id];
+  const c = caixaDoItem({ ...item, lugar: lugarNoQuarto(item, q.lugares, q.ajustes) }, L, A);
+  /* Do lado do meio e mais embaixo, para o item aparecer atrás dela. */
+  return { x: c.left + c.width * 0.72, y: c.top + c.height * 0.82 };
+}
+
+/**
+ * A BOLHA QUE MORA NA CASA (16/12/2026): sentada no chão do cômodo (a almofada
+ * do quarto, as toalhas do banho, o banquinho da cozinha), com a fala num balão
+ * ao lado. À noite ela dorme, e acorda quando a mãe toca nela ou mexe na casa.
+ * Tocar dá um pulinho e uma frase; com uma sugestão, o balão traz a arte do
+ * item, e tocar nele o põe. Nada atrás dela: só a sombra no chão, como a dos
+ * itens.
+ */
+const BolhaDaCasa = memo(function BolhaDaCasa({
+  comodo,
+  lado,
+  pe,
+  alto,
+  borda,
+  largura,
+  noite,
+  dormindo,
+  aVista,
+  fala,
+  sugestao,
+  aoPor,
+  aoTocar,
+}: {
+  comodo: Comodo;
+  lado: LadoDaBolha;
+  pe: number;
+  alto: number;
+  borda: number;
+  largura: number;
+  noite: boolean;
+  dormindo: boolean;
+  aVista: boolean;
+  fala: string | null;
+  sugestao: ItemDoQuarto | null;
+  aoPor: (item: ItemDoQuarto) => void;
+  aoTocar: () => void;
+}) {
+  const reduzido = useMovimentoReduzido();
+  const arte = BOLHA_DA_CASA[comodo];
+  const w = Math.round(alto / arte.altura);
+  const fonteDaArte = dormindo ? arte.dormindo : arte.acordada;
+  const caixa = { width: w, height: alto };
+  const entra = useRef(new Animated.Value(aVista ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduzido) {
+      entra.setValue(aVista ? 1 : 0);
+      return;
+    }
+    const a = Animated.timing(entra, {
+      toValue: aVista ? 1 : 0,
+      duration: aVista ? 260 : 140,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [aVista, reduzido, entra]);
+  const pulo = useRef(new Animated.Value(0)).current;
+  const pular = () => {
+    aoTocar();
+    if (reduzido) return;
+    pulo.setValue(0);
+    Animated.timing(pulo, {
+      toValue: 1,
+      duration: 520,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  };
+  const daEsquerda = lado === "esquerda";
+  const h = Math.round(w * 0.2);
   return (
-    <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
-      <VidroLilas
-        estilo={{
-          minHeight: ALVO_MINIMO + 6,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          paddingLeft: 5,
-          paddingRight: 12,
-        }}
-      >
-        <View accessible={false} importantForAccessibility="no-hide-descendants">
-          <ArteDaBolha humor={pose} tamanho={40} />
-        </View>
-        <Text
-          numberOfLines={2}
-          style={{ flex: 1, ...fonte.forte, fontSize: 13, lineHeight: 17, color: TINTA }}
+    <Animated.View
+      pointerEvents={aVista ? "box-none" : "none"}
+      accessibilityElementsHidden={!aVista}
+      importantForAccessibility={aVista ? "auto" : "no-hide-descendants"}
+      style={{
+        position: "absolute",
+        left: borda,
+        right: borda,
+        top: pe - alto,
+        height: alto,
+        flexDirection: daEsquerda ? "row" : "row-reverse",
+        opacity: entra,
+        transform: [
+          { translateY: entra.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+        ],
+      }}
+    >
+      <View pointerEvents="box-none" style={caixa}>
+        <Svg
+          pointerEvents="none"
+          width={w * 1.1}
+          height={h}
+          style={{ position: "absolute", left: -w * 0.05, bottom: -h * 0.36 }}
         >
-          {fala}
-        </Text>
-        <Heart size={14} color={ROXO} fill={ROXO} strokeWidth={2} />
-      </VidroLilas>
-    </View>
+          <Defs>
+            <RadialGradient id={`sombra-dela-${comodo}`} cx="50%" cy="50%" rx="50%" ry="50%">
+              <Stop offset="0" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.5} />
+              <Stop offset="0.6" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={noite ? "#05061c" : "#4a2412"} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse
+            cx={w * 0.55}
+            cy={h / 2}
+            rx={w * 0.55}
+            ry={h / 2}
+            fill={`url(#sombra-dela-${comodo})`}
+          />
+        </Svg>
+        <Animated.View
+          style={{
+            transform: [
+              {
+                translateY: pulo.interpolate({
+                  inputRange: [0, 0.35, 1],
+                  outputRange: [0, -12, 0],
+                }),
+              },
+            ],
+          }}
+        >
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={dormindo ? "A Bolha, dormindo" : "A Bolha"}
+            accessibilityHint="Toque para ela falar com você"
+            onPress={pular}
+          >
+            <Image
+              source={fonteDaArte}
+              contentFit="contain"
+              transition={reduzido ? 0 : 160}
+              style={caixa}
+            />
+            {noite ? (
+              <Image
+                source={fonteDaArte}
+                accessible={false}
+                contentFit="contain"
+                tintColor={SOMBRA_DA_NOITE}
+                style={[caixa, { position: "absolute", left: 0, top: 0, opacity: 0.2 }]}
+              />
+            ) : null}
+          </Pressable>
+        </Animated.View>
+      </View>
+      {fala ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            flex: 1,
+            maxWidth: Math.min(250, largura - w - borda * 2),
+            alignItems: daEsquerda ? "flex-start" : "flex-end",
+            marginHorizontal: 4,
+            paddingTop: Math.round(alto * 0.12),
+          }}
+        >
+          <FalaDaBolha fala={fala} pose={null} sugestao={sugestao} aoPor={aoPor} />
+          {/* Da boca dela ao balão, duas bolhinhas. */}
+          {[11, 6].map((d, i) => (
+            <View
+              key={d}
+              pointerEvents="none"
+              style={{
+                width: d,
+                height: d,
+                borderRadius: d,
+                marginTop: i ? 1 : 2,
+                [daEsquerda ? "marginLeft" : "marginRight"]: i ? 0 : 9,
+                backgroundColor: "rgba(232,223,253,0.95)",
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+});
+
+/**
+ * A Bolha falando, do tamanho da frase. Sem `pose`, quem fala é a do chão, e o
+ * balão é só a frase. Com uma `sugestao`, a arte do item vem
+ * do lado, e tocar na fala o põe no cômodo.
+ */
+function FalaDaBolha({
+  fala,
+  pose,
+  sugestao,
+  aoPor,
+}: {
+  fala: string;
+  pose: HumorDaArte | null;
+  sugestao: ItemDoQuarto | null;
+  aoPor: (item: ItemDoQuarto) => void;
+}) {
+  const vidro = (
+    <VidroLilas
+      raio={26}
+      estilo={{
+        minHeight: LADO_DO_BOTAO,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingLeft: pose ? 5 : 15,
+        paddingRight: sugestao ? 8 : pose ? 14 : 16,
+        paddingVertical: pose ? 4 : 8,
+      }}
+    >
+      {pose ? (
+        <View accessible={false} importantForAccessibility="no-hide-descendants">
+          <ArteDaBolha humor={pose} tamanho={38} />
+        </View>
+      ) : null}
+      <Text
+        numberOfLines={3}
+        style={{ flexShrink: 1, ...fonte.forte, fontSize: 15, lineHeight: 18, color: TINTA }}
+      >
+        {fala}
+      </Text>
+      {sugestao ? (
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            padding: 4,
+            borderRadius: 20,
+            backgroundColor: cor.branco,
+          }}
+        >
+          <Image
+            source={ARTE[sugestao.id]}
+            accessible={false}
+            contentFit="contain"
+            style={{ flex: 1 }}
+          />
+        </View>
+      ) : null}
+    </VidroLilas>
+  );
+  /* Nunca mais larga que o lugar dela: no iPhone (na web, não) a frase de duas
+     linhas passava por baixo do botão do presente. */
+  if (!sugestao)
+    return (
+      <View accessibilityLiveRegion="polite" style={{ maxWidth: "100%" }}>
+        {vidro}
+      </View>
+    );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${fala} ${sugestao.nome}`}
+      accessibilityHint="Põe o item no cômodo"
+      onPress={() => aoPor(sugestao)}
+      style={({ pressed }) => ({
+        maxWidth: "100%",
+        transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}
+    >
+      {vidro}
+    </Pressable>
   );
 }
 
@@ -3326,9 +3885,9 @@ function Saldo({ cantinho }: { cantinho: CantinhoOk | null | "lendo" }) {
           paddingHorizontal: 11,
         }}
       >
-        <Text allowFontScaling={false} style={{ fontSize: 16 }}>
-          🌱
-        </Text>
+        <View>
+          <IconeSementinha cor={corCaminho.sementinhas} tamanho={20} />
+        </View>
         <Text style={{ ...fonte.forte, fontSize: 17, color: TINTA, fontVariant: ["tabular-nums"] }}>
           {cantinho.balance}
         </Text>
@@ -3510,7 +4069,7 @@ function CartaoDaMissao({
               gap: 8,
               borderRadius: 14,
               ...curva,
-              backgroundColor: "rgba(124,79,232,0.1)",
+              backgroundColor: "rgba(207,36,104,0.07)",
               paddingVertical: 6,
               paddingHorizontal: 8,
             }}
@@ -3568,8 +4127,10 @@ function SeletorDeComodo({
   ativo: Comodo;
   aoEscolher: (c: Comodo) => void;
 }) {
+  /* Nos iPhones de 375 pontos as três palavras encostavam no "Decorar". */
+  const estreita = useWindowDimensions().width < 385;
   return (
-    <VidroLilas estilo={{ flexDirection: "row", padding: 4, gap: 2 }}>
+    <VidroLilas estilo={{ flexDirection: "row", padding: 4, gap: estreita ? 0 : 2 }}>
       {COMODOS.map((c) => {
         const sim = c.id === ativo;
         return (
@@ -3584,13 +4145,15 @@ function SeletorDeComodo({
           >
             <View
               style={{
-                paddingHorizontal: 12,
-                paddingVertical: 7,
+                paddingHorizontal: estreita ? 8 : 11,
+                minHeight: 40,
+                justifyContent: "center",
                 borderRadius: 999,
-                backgroundColor: sim ? ROXO : "transparent",
+                /* O escolhido como na barra de abas: branco, em framboesa. */
+                backgroundColor: sim ? "rgba(255,255,255,0.92)" : "transparent",
               }}
             >
-              <Text style={{ ...fonte.forte, fontSize: 13, color: sim ? cor.branco : TINTA }}>
+              <Text style={{ ...fonte.forte, fontSize: 15, color: sim ? ROXO : TINTA }}>
                 {c.nome}
               </Text>
             </View>
@@ -3646,8 +4209,8 @@ function Abas({
             <LinearGradient
               colors={
                 sim
-                  ? ["#a487fb", "#7c4fe8", "#6431d6"]
-                  : ["rgba(255,255,255,0.86)", "rgba(240,232,255,0.7)"]
+                  ? [cor.primaria, cor.primaria]
+                  : ["rgba(255,255,255,0.86)", "rgba(255,255,255,0.6)"]
               }
               style={{
                 minWidth: 74,
@@ -3658,11 +4221,6 @@ function Abas({
                 paddingHorizontal: 8,
                 borderRadius: 18,
                 ...curva,
-                borderWidth: 1.5,
-                borderColor: sim ? "rgba(226,214,255,0.9)" : "rgba(255,255,255,0.9)",
-                boxShadow: sim
-                  ? "0px 6px 14px -4px rgba(100,49,214,0.75)"
-                  : "0px 3px 8px -4px rgba(76,29,149,0.25)",
               }}
             >
               <Image source={c.arte} style={{ width: 24, height: 24 }} contentFit="contain" />
@@ -3847,7 +4405,7 @@ function CartaoDoItem({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
     >
       <LinearGradient
-        colors={posto ? ["#fffdf6", "#fff1d6"] : ["#ffffff", "#f1e9ff"]}
+        colors={posto ? ["#fffdf6", "#fff1d6"] : ["#ffffff", "#f8f5fd"]}
         style={{
           width: 86,
           height: 96,
@@ -3856,11 +4414,11 @@ function CartaoDoItem({
           gap: 4,
           borderRadius: 20,
           ...curva,
-          borderWidth: posto ? 2.5 : 1.5,
+          borderWidth: posto ? 2 : 1,
           borderColor: posto ? OURO : "rgba(255,255,255,0.95)",
           boxShadow: posto
-            ? "0px 0px 14px rgba(245,196,81,0.85)"
-            : "0px 6px 12px -6px rgba(76,29,149,0.35)",
+            ? "0px 4px 12px -4px rgba(245,196,81,0.8)"
+            : "0px 5px 10px -6px rgba(35,25,66,0.3)",
         }}
       >
         <Image
@@ -3871,9 +4429,7 @@ function CartaoDoItem({
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 3, minHeight: 18 }}>
           {s?.tipo === "comprar" ? (
-            <Text allowFontScaling={false} style={{ fontSize: 13 }}>
-              🌱
-            </Text>
+            <IconeSementinha cor={corCaminho.sementinhas} tamanho={16} />
           ) : null}
           {s?.tipo === "missao" || s?.tipo === "em-breve" ? (
             <Lock size={13} color={cor.textoApagado} strokeWidth={2.4} />

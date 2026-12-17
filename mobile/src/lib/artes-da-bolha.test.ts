@@ -55,10 +55,11 @@ describe("as artes da Bolha", () => {
     );
     expect(daBolha.length).toBeGreaterThan(8);
     const doCeu = daBolha.filter(({ el }) => /BOLHA_DO_CEU/.test(el));
-    expect(doCeu.map((d) => d.arquivo)).toEqual([
+    expect(doCeu.map((d) => d.arquivo).sort()).toEqual([
       join("componentes", "jornada", "ceu-do-bebe.tsx"),
+      join("componentes", "jornada", "hoje-pos.tsx"),
     ]);
-    expect(doCeu[0]!.el).toContain("allowDownscaling={false}");
+    for (const d of doCeu) expect(d.el).toContain("allowDownscaling={false}");
     const outras = daBolha.filter(({ el }) => !/BOLHA_DO_CEU/.test(el));
     expect(
       outras.filter(({ el }) => el.includes("allowDownscaling={false}")).map((s) => s.arquivo),
@@ -67,7 +68,18 @@ describe("as artes da Bolha", () => {
 
   test("a Bolha do céu tem as três escalas, no tamanho exato de 212 pt", () => {
     const dir = join(RAIZ, "..", "assets", "bolha", "ceu");
-    for (const h of ["feliz", "surpresa"])
+    /* Todas as poses: ela veste a da fala (16/12/2026). */
+    for (const h of [
+      "feliz",
+      "surpresa",
+      "comemorando",
+      "dormindo",
+      "apaixonado",
+      "orgulhosa",
+      "estudiosa",
+      "exercicio",
+      "carinho",
+    ])
       for (const [suf, px] of [
         ["", 212],
         ["@2x", 424],

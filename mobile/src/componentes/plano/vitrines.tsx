@@ -16,7 +16,7 @@ import { IconeDoPlano, Sobretitulo, Superficie } from "~/componentes/plano/pecas
 import { rotuloDoTempo, type LinhaDoTempo, type MarcoDaCurva } from "~/lib/plano/numeros";
 import { MOMENTO_NA_FRASE } from "~/lib/plano/passos";
 import type { Momento } from "~/lib/plano/respostas";
-import { cor, curva, escala, espaco, fonte, fonteDoNumero, raio, veu } from "~/tema";
+import { cor, curva, escala, espaco, folgaDoNumero, fonte, fonteDoNumero, raio, veu } from "~/tema";
 
 /**
  * AS VITRINES DO FUNIL (20/11/2026): os passos que não perguntam — mostram.
@@ -170,6 +170,7 @@ export function VitrineDaSemana({ t, nome }: { t: LinhaDoTempo; nome: string }) 
             fontSize: 150,
             lineHeight: 160,
             letterSpacing: -6,
+            ...folgaDoNumero(6),
             color: cor.branco,
           }}
         >
@@ -177,7 +178,7 @@ export function VitrineDaSemana({ t, nome }: { t: LinhaDoTempo; nome: string }) 
         </Text>
         {/* Com um algarismo só, a Bolha se afasta para o lado (como no céu da
             aba do Bebê): ela nunca cobre o número. */}
-        <View style={{ position: "absolute", right: numero < 10 ? -104 : -64, bottom: -12 }}>
+        <View style={{ position: "absolute", right: numero < 10 ? -80 : -40, bottom: -12 }}>
           <BolhaViva humor="comemorando" tamanho={96} />
         </View>
       </Animated.View>

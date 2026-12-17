@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
@@ -15,9 +16,10 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { bebeDaSemana, figurinhaDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
+import { bebeDaSemana, frutaComArtigo } from "~/lib/bebe-da-semana";
 import { Botao, Cartao, Carregando, Sobrelinha, T, Tela, toque, Tocavel } from "~/componentes/base";
 import { AnelPequeno } from "~/componentes/caminho/pecas";
+import { frutaDaSemana } from "~/componentes/figuras";
 import { rota } from "~/componentes/jornada/bancada";
 import { Descolar } from "~/componentes/jornada/efeitos";
 import { BarraDoTopo, voltarParaJornada } from "~/componentes/jornada/pecas";
@@ -318,9 +320,11 @@ const PaginaDaSemana = memo(function PaginaDaSemana({
 
       <Cartao estilo={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
         <Descolar ativo={figurinha && descolar}>
-          <Text style={{ fontSize: 44, lineHeight: 52, opacity: figurinha ? 1 : 0.35 }}>
-            {figurinhaDaSemana(semana)}
-          </Text>
+          <Image
+            source={frutaDaSemana(semana)}
+            contentFit="contain"
+            style={{ width: 60, height: 60, opacity: figurinha ? 1 : 0.35 }}
+          />
         </Descolar>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...fonte.forte, ...escala.manchete, color: cor.texto }}>
@@ -360,8 +364,8 @@ function CabecalhoDaSemana({
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md, minHeight: 56 }}>
       <View
         style={{
-          width: 36,
-          height: 36,
+          width: 48,
+          height: 48,
           borderRadius: canto.icone,
           ...curva,
           alignItems: "center",
@@ -370,7 +374,11 @@ function CabecalhoDaSemana({
           ...sombra,
         }}
       >
-        <Text style={{ fontSize: 22, lineHeight: 26 }}>{figurinhaDaSemana(semana)}</Text>
+        <Image
+          source={frutaDaSemana(semana)}
+          contentFit="contain"
+          style={{ width: 36, height: 36 }}
+        />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
@@ -600,9 +608,11 @@ function MemoriaDaSemana({
         </Cartao>
       ) : null}
       <Cartao estilo={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-        <Text style={{ fontSize: 44, lineHeight: 52, opacity: figurinha ? 1 : 0.35 }}>
-          {figurinhaDaSemana(semana)}
-        </Text>
+        <Image
+          source={frutaDaSemana(semana)}
+          contentFit="contain"
+          style={{ width: 60, height: 60, opacity: figurinha ? 1 : 0.35 }}
+        />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...fonte.forte, ...escala.manchete, color: cor.texto }}>
             {figurinha ? "Figurinha guardada no álbum" : "Sem figurinha nessa semana"}

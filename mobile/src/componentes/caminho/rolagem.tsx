@@ -7,16 +7,17 @@ import {
   Animated,
   Easing,
   Text,
-  View,
   type FlatList,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tocavel } from "~/componentes/base";
 import { Vidro } from "~/componentes/vidro";
 import { parametroDaBancada } from "~/lib/bancada";
 import { comAlfa } from "~/lib/cor";
+import { ajusteDoProximoCartao, type CartaoDaTrilha } from "~/lib/jornada/caminho";
 import { ALVO_MINIMO, cor, escala, espaco, fonte } from "~/tema";
 
 /**
@@ -41,18 +42,24 @@ export function useEstavel<A extends unknown[], R>(f: (...a: A) => R): (...a: A)
   return useCallback((...a: A) => ref.current(...a), []);
 }
 
+/** Onde a trilha some, antes da barra de abas: um fio de névoa, e mais nada. */
+const NEVOA_DO_PE = 30;
+
 /** O espaço entre o pé da camada de cima e o primeiro bloco da trilha. */
 export const RESPIRO_DO_TOPO = espaco.sm;
 
 export function useAbrirEmHoje<T>({
   yDeHoje,
   indiceDeHoje,
+  proximoCartao = null,
   folga,
   reduzido,
 }: {
-  /** O centro do nó de hoje, desde o primeiro bloco. */
+  /** O meio do que se quer ver ao abrir (`meioDeHoje`), desde o primeiro bloco. */
   yDeHoje: number;
   indiceDeHoje: number;
+  /** O cartão depois da semana de hoje (ele nunca abre cortado ao meio). */
+  proximoCartao?: CartaoDaTrilha | null;
   /** A barra de abas que flutua por cima, embaixo. */
   folga: number;
   reduzido: boolean;
@@ -79,8 +86,11 @@ export function useAbrirEmHoje<T>({
   const centroDeHoje = useCallback(() => {
     if (!caixa || alturaDaCamada == null || indiceDeHoje < 0) return 0;
     const meio = (alturaDaCamada + caixa.altura - folga) / 2;
-    return Math.max(0, espacador + yDeHoje - meio);
-  }, [caixa, alturaDaCamada, indiceDeHoje, folga, espacador, yDeHoje]);
+    const y = espacador + yDeHoje - meio;
+    const fim = y + caixa.altura - folga - espacador;
+    const ajuste = proximoCartao ? ajusteDoProximoCartao(fim, proximoCartao, NEVOA_DO_PE) : 0;
+    return Math.max(0, y + ajuste);
+  }, [caixa, alturaDaCamada, indiceDeHoje, folga, espacador, yDeHoje, proximoCartao]);
 
   /* Na bancada, `&topo=1` deixa a lista no alto. */
   const [noAlto] = useState(() => parametroDaBancada("topo") === "1");
@@ -169,14 +179,46 @@ export function useAbrirEmHoje<T>({
 /**
  * O "scroll edge" do iOS: a trilha se desfaz sob a camada de cima (o placar,
  * o cabeçalho), em vez de ser cortada a seco — do tom do céu ao transparente.
+ *
+ * Cheio até o meio do placar (16/12/2026): a 85% a barra da semana aparecia
+ * como um fantasma atrás do título. E começa na altura do relógio, nascendo do
+ * céu: a trilha começa abaixo dela, e o tom fazia ali um corte seco.
  */
 export function DegradeDoTopo({ cor: tinta, altura }: { cor: string; altura: number }) {
+  const relogio = useSafeAreaInsets().top;
+  return (
+    <>
+      {relogio > 0 ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[comAlfa(tinta, 0), tinta]}
+          style={{ position: "absolute", top: -relogio, left: 0, right: 0, height: relogio }}
+        />
+      ) : null}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[tinta, tinta, comAlfa(tinta, 0)]}
+        locations={[0, 0.7, 1]}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: altura }}
+      />
+    </>
+  );
+}
+
+/**
+ * O PÉ DA TRILHA (16/12/2026): o mesmo degradê embaixo, atrás da barra de abas.
+ * Sem ele, a barra da semana seguinte aparecia cortada ao meio por ela. Ele é
+ * CURTO e fica cheio antes de a barra começar: comprido, deixava o cartão da
+ * semana que vem como um fantasma em cima dela.
+ */
+export function DegradeDoPe({ cor: tinta, folga }: { cor: string; folga: number }) {
+  const altura = folga + NEVOA_DO_PE;
   return (
     <LinearGradient
       pointerEvents="none"
-      colors={[tinta, comAlfa(tinta, 0.85), comAlfa(tinta, 0)]}
-      locations={[0, 0.5, 1]}
-      style={{ position: "absolute", top: 0, left: 0, right: 0, height: altura }}
+      colors={[comAlfa(tinta, 0), tinta]}
+      locations={[0, NEVOA_DO_PE / altura]}
+      style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: altura }}
     />
   );
 }

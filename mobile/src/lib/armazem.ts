@@ -41,6 +41,8 @@ export async function limparRastrosLocais(): Promise<void> {
      pode regravá-la no aparelho depois que ela saiu. (`import()` porque a
      loja importa este arquivo.) */
   await import("~/lib/jornada/loja").then((m) => m.fecharLoja()).catch(() => {});
+  /* O caderninho da Bolha também: ele grava com folga, e não pode voltar depois. */
+  await import("~/lib/bolha/guardar-memoria").then((m) => m.fecharMemoria()).catch(() => {});
   /* E nenhum lembrete agendado continua tocando para quem saiu. */
   await import("~/lib/lembrete-da-meditacao")
     .then((m) => m.cancelarLembretesDaMeditacao())

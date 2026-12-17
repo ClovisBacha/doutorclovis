@@ -1,33 +1,51 @@
 import { Image, type ImageSource } from "expo-image";
+import Award from "lucide-react-native/icons/award";
 import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Footprints from "lucide-react-native/icons/footprints";
+import Heart from "lucide-react-native/icons/heart";
 import Lock from "lucide-react-native/icons/lock";
+import MessageCircleHeart from "lucide-react-native/icons/message-circle-heart";
 import Play from "lucide-react-native/icons/play";
+import Smile from "lucide-react-native/icons/face-slightly-smiling";
+import Sun from "lucide-react-native/icons/sun";
 import { memo, useMemo, type ReactNode } from "react";
-import { Animated, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
-import { BOLHA } from "~/componentes/artes";
+import { BOLHA, CENA_DA_TRILHA } from "~/componentes/artes";
 import { toque } from "~/componentes/base";
 import { corCaminho } from "~/componentes/caminho/cores";
 import {
   AnelDeTarefas,
   Boiar,
-  Emoji,
   EstrelaDoDia,
   Halo,
   Moeda3D,
   useAfundar,
 } from "~/componentes/caminho/pecas";
+import { useCeuDasAbas } from "~/componentes/ceu-vivo";
+import { figuraDaFase, figuraDoDesafio } from "~/componentes/figuras";
 import { Painel } from "~/componentes/painel";
 import { clarear, comAlfa } from "~/lib/cor";
 import {
   comBranco,
   coresDaSemana,
+  tomDeHex,
   tomFuturo,
   tomPerdido,
   tracadoDoBloco,
   trimestreDaFase,
+  type Cena,
   type PontoDaTrilha,
+  type SimboloDoDia,
   type Tom,
 } from "~/lib/jornada/caminho";
 import type { PoseDaBolha } from "~/lib/bolha/conversa";
@@ -43,7 +61,20 @@ import { canto, cor, curva, escala, espaco, fonte, luz, margem, sombra, veu } fr
 
 /* ── Os tons ─────────────────────────────────────────────────────────────── */
 
-export type TonsDaSemana = { cheia: Tom; futuro: Tom; perdido: Tom };
+export type TonsDaSemana = {
+  cheia: Tom;
+  futuro: Tom;
+  perdido: Tom;
+  /** O símbolo do dia que vem, sobre a moeda pálida. */
+  simbolo: string;
+};
+
+/**
+ * O botão de HOJE (16/12/2026): a framboesa de agir, a mesma dos botões do app.
+ * Na cor da semana (na 24, verde-água), ele se confundia com os dias feitos, e
+ * a trilha parecia de outro app. Fechado o dia, ele volta à cor da semana.
+ */
+export const TOM_DE_HOJE: Tom = tomDeHex(cor.primaria, cor.primariaEscura);
 
 /* As fórmulas de cor (oklch → oklab → sRGB) rodavam para cada nó a cada
    render; agora uma vez por semana, e o MESMO objeto volta sempre (a moeda é
@@ -55,7 +86,12 @@ export function tonsDaSemana(semana: number, pos = false): TonsDaSemana {
   let t = cacheDosTons.get(chave);
   if (!t) {
     const cheia = pos ? coresDaSemanaDoPos(semana) : coresDaSemana(semana);
-    t = { cheia, futuro: tomFuturo(cheia), perdido: tomPerdido(cheia) };
+    t = {
+      cheia,
+      futuro: tomFuturo(cheia),
+      perdido: tomPerdido(cheia),
+      simbolo: comBranco(cheia, 0.72),
+    };
     cacheDosTons.set(chave, t);
   }
   return t;
@@ -71,8 +107,8 @@ export function corDaFaseDaGestacao(semanaInicial: number): string {
 
 /**
  * A FAIXA DA FASE é um painel solto sobre o céu, como os blocos das abas: o
- * nome em 22 (a serifada), "Fase 4 · semanas 22–28" embaixo e o emoji numa
- * ficha na cor da fase. Era uma faixa âmbar com o título branco (2,1:1).
+ * nome em 22 (a serifada), "Fase 4 · semanas 22–28" embaixo e a figura dela
+ * numa ficha na cor da fase. Era uma faixa âmbar com o título branco (2,1:1).
  */
 export const FaixaDaFase = memo(function FaixaDaFase({
   nome,
@@ -111,8 +147,8 @@ export const FaixaDaFase = memo(function FaixaDaFase({
         <Painel estilo={{ flexDirection: "row", alignItems: "center", paddingVertical: 12 }}>
           <View
             style={{
-              width: 44,
-              height: 44,
+              width: 54,
+              height: 54,
               borderRadius: canto.campo,
               ...curva,
               alignItems: "center",
@@ -123,7 +159,12 @@ export const FaixaDaFase = memo(function FaixaDaFase({
             {travada ? (
               <Lock size={20} color={cor.textoApagado} strokeWidth={2.2} />
             ) : (
-              <Emoji tamanho={24}>{emoji}</Emoji>
+              <Image
+                source={figuraDaFase(emoji)}
+                accessible={false}
+                contentFit="contain"
+                style={{ width: 44, height: 44 }}
+              />
             )}
           </View>
           <View
@@ -186,7 +227,7 @@ const MATERIAL_DA_BARRA: Record<EstadoDaBarra, (tom: Tom) => ViewStyle> = {
 };
 
 /**
- * A BARRA DA SEMANA: a moeda (o álbum), o título, os sete pontinhos e a seta.
+ * A BARRA DA SEMANA: a moeda (a fruta, o álbum), o título, os pontinhos e a seta.
  * A barra INTEIRA abre o álbum (antes só a moeda de 44 respondia, e o título
  * era um alvo falso); ao toque, ela encolhe um tico e a moeda afunda no lábio.
  */
@@ -197,7 +238,7 @@ export const BarraDaSemana = memo(function BarraDaSemana({
   tom,
   dias,
   figurinha,
-  moeda,
+  arte,
   rotulo,
   aoAbrir,
   agora = estado === "atual",
@@ -209,8 +250,8 @@ export const BarraDaSemana = memo(function BarraDaSemana({
   dias: readonly PontoDaBarra[];
   /** A figurinha da semana já está no álbum (o selo branco com o ✓). */
   figurinha: boolean;
-  /** O que vai dentro da moeda (no 4º trimestre, a figurinha da semana). */
-  moeda?: ReactNode;
+  /** A figura da semana na moeda: a fruta, ou a figurinha do 4º trimestre. */
+  arte: ImageSource | number;
   rotulo: string;
   aoAbrir?: () => void;
   agora?: boolean;
@@ -243,16 +284,23 @@ export const BarraDaSemana = memo(function BarraDaSemana({
       ]}
     >
       <View>
+        {/* A moeda é clara, na cor da semana, e a figura passa um tico da
+            borda: em cima da cor cheia, a fruta verde sumia na moeda verde. */}
         <Moeda3D
-          tamanho={44}
-          tom={tom}
+          tamanho={LADO_DA_MOEDA}
+          tom={estado === "futura" ? tom : tomFuturo(tom)}
           labio={4}
           claro={0.45}
           escuro={0.8}
           meio={0.62}
           descida={descida}
         >
-          {moeda}
+          <Image
+            source={arte}
+            accessible={false}
+            contentFit="contain"
+            style={{ width: 40, height: 40, opacity: estado === "futura" ? 0.5 : 1 }}
+          />
         </Moeda3D>
         {figurinha ? <SeloDaFigurinha /> : null}
       </View>
@@ -278,7 +326,9 @@ export const BarraDaSemana = memo(function BarraDaSemana({
           {sub}
         </Text>
       </View>
-      <PontosDaSemana dias={dias} tom={tom} />
+      {/* Na de agora, os sete dias estão logo abaixo: os pontinhos apertavam o
+          nome dela ("Semana…"). */}
+      {agora ? null : <PontosDaSemana dias={dias} tom={tom} />}
       {aoAbrir ? <ChevronRight size={18} color={cor.chevron} strokeWidth={2.6} /> : null}
     </Animated.View>
   );
@@ -304,6 +354,9 @@ export const BarraDaSemana = memo(function BarraDaSemana({
     </Pressable>
   );
 });
+
+/** A moeda da barra da semana. */
+const LADO_DA_MOEDA = 48;
 
 function PilulaAgora() {
   return (
@@ -408,12 +461,16 @@ export const NoDaTrilha = memo(function NoDaTrilha({
   futuro,
   anel,
   balao,
+  assunto = null,
   poseDoBalao = "feliz",
   selo = false,
   rotulo,
   aoTocar,
   arte,
   corDoBrilho,
+  simbolo = null,
+  corDoSimbolo = cor.branco,
+  emoji = null,
   arrumando = false,
   parado = false,
 }: {
@@ -429,6 +486,8 @@ export const NoDaTrilha = memo(function NoDaTrilha({
   anel?: { feitos: number; total: number } | null;
   /** A fala da Bolha em cima do nó de hoje (`falaDoNoDeHoje`). */
   balao?: string | null;
+  /** O assunto da aula de hoje, enquanto ela não a fez: o balão o diz por extenso. */
+  assunto?: string | null;
   /** A pose da Bolha no balão (texto e pose são primitivos: o nó é `memo`). */
   poseDoBalao?: PoseDaBolha;
   selo?: boolean;
@@ -438,6 +497,11 @@ export const NoDaTrilha = memo(function NoDaTrilha({
   arte?: ImageSource | number | null;
   /** A cor do halo da pele. */
   corDoBrilho?: string;
+  /** O que aquele dia traz: o símbolo do assunto (a bolinha que não é hoje nem foi fechada). */
+  simbolo?: SimboloDoDia | null;
+  corDoSimbolo?: string;
+  /** No 4º trimestre, o emoji do desafio daquele dia, que a bolinha mostra como figura. */
+  emoji?: string | null;
   arrumando?: boolean;
   parado?: boolean;
 }) {
@@ -468,7 +532,14 @@ export const NoDaTrilha = memo(function NoDaTrilha({
         style={{ width: tamanho + 24, height: tamanho, alignItems: "center" }}
       >
         {balao ? (
-          <Balao texto={balao} pose={poseDoBalao} tamanho={tamanho} parado={parado} />
+          <Balao
+            texto={balao}
+            assunto={assunto}
+            pose={poseDoBalao}
+            tamanho={tamanho}
+            x={x}
+            parado={parado}
+          />
         ) : null}
         <View style={{ width: tamanho, height: tamanho }}>
           {hoje && !fechado ? <Halo tamanho={tamanho} cor={tom.main} parado={parado} /> : null}
@@ -508,6 +579,15 @@ export const NoDaTrilha = memo(function NoDaTrilha({
                 />
               ) : fechado ? (
                 <Check size={hoje ? 38 : 30} color={cor.branco} strokeWidth={3.6} />
+              ) : simbolo ? (
+                <Simbolo qual={simbolo} tinta={corDoSimbolo} />
+              ) : emoji ? (
+                <Image
+                  source={figuraDoDesafio(emoji)}
+                  style={{ width: 34, height: 34, opacity: futuro ? 0.75 : 0.9 }}
+                  contentFit="contain"
+                  accessible={false}
+                />
               ) : null}
             </Moeda3D>
           )}
@@ -523,6 +603,25 @@ export const NoDaTrilha = memo(function NoDaTrilha({
 });
 
 /**
+ * O SÍMBOLO DO DIA (16/12/2026: as bolinhas que vinham eram todas iguais, e
+ * nada dizia o que havia pela frente). As aulas do app seguem um ritmo na
+ * semana (`simboloDoDia`), e cada dia traz o seu, no traço dos outros ícones.
+ */
+const ICONE_DO_DIA: Record<SimboloDoDia, typeof Heart> = {
+  bebe: Footprints,
+  voce: Smile,
+  dia: Sun,
+  conversa: MessageCircleHeart,
+  vinculo: Heart,
+  revisao: Award,
+};
+
+function Simbolo({ qual, tinta }: { qual: SimboloDoDia; tinta: string }) {
+  const Icone = ICONE_DO_DIA[qual];
+  return <Icone size={26} color={tinta} strokeWidth={2.4} />;
+}
+
+/**
  * O BALÃO DE CIMA DO NÓ DE HOJE — a Bolha falando (19/11/2026, "o bebê bolha
  * vai ser aquele personagem que vai conversar com a mãe"). A pílula é o vidro
  * de ameixa-noite da conversa da Bolha (25/11/2026, o dono: "vamos começar,
@@ -531,53 +630,109 @@ export const NoDaTrilha = memo(function NoDaTrilha({
  * ponta esquerda dela, maior que a pílula, e o texto é a fala, em letra de
  * frase ("Vamos começar?"), e não mais a etiqueta de botão em maiúsculas.
  * Nada atrás da Bolha: a arte fica solta sobre a pílula.
+ *
+ * 16/12/2026: a cor é a da conversa, mas CHEIA. O traço do caminho passa por
+ * baixo do balão, e pelo vidro ele riscava a frase.
  */
 function Balao({
   texto,
+  assunto,
   pose,
   tamanho,
+  x,
   parado,
 }: {
   texto: string;
+  assunto: string | null;
   pose: PoseDaBolha;
   tamanho: number;
+  /** Onde o nó está, em % da largura: perto da borda, o balão anda para dentro. */
+  x: number;
   parado: boolean;
 }) {
-  const largura = 240;
+  const tela = useWindowDimensions().width;
+  const centro = (x / 100) * tela;
+  /* A caixa onde o balão pode existir, com o nó no meio dela. */
+  const caixa = LARGURA_DO_BALAO;
+  const meia = caixa / 2;
+  const desvio = assunto
+    ? Math.max(0, margem.tela + 4 + meia - centro) -
+      Math.max(0, centro + meia - (tela - margem.tela))
+    : 0;
+  const arte = assunto ? ARTE_COM_ASSUNTO : ARTE_DO_BALAO;
+  const fundo = useCeuDasAbas()?.fase === "noite" ? veu.balaoDaTrilha : veu.balaoDaTrilhaDeDia;
   return (
     <View
       pointerEvents="none"
       style={{
         position: "absolute",
-        top: -ALTURA_DO_BALAO - 29,
-        width: largura,
-        left: (tamanho + 24 - largura) / 2,
+        bottom: tamanho + 22,
+        width: caixa,
+        left: (tamanho + 24 - caixa) / 2,
         zIndex: 2,
         alignItems: "center",
       }}
     >
       <Boiar parado={parado}>
-        <View
-          style={{
-            height: ALTURA_DO_BALAO,
-            justifyContent: "center",
-            borderRadius: canto.pilula,
-            backgroundColor: veu.vidroDaConversa,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: veu.vidroDaConversaBorda,
-            paddingLeft: ARTE_DO_BALAO - 2,
-            paddingRight: 14,
-            boxShadow: "0px 12px 26px -12px rgba(20,12,60,0.65)",
-          }}
-        >
-          {/* O rabinho: um triângulo embaixo da pílula (um quadrado girado
-              por cima do vidro translúcido escurecia onde os dois se cruzam). */}
+        <View style={{ transform: [{ translateX: desvio }] }}>
           <View
             style={{
-              position: "absolute",
-              bottom: -7,
-              left: "50%",
-              marginLeft: -7,
+              minHeight: ALTURA_DO_BALAO,
+              width: assunto ? caixa : undefined,
+              justifyContent: "center",
+              borderRadius: assunto ? canto.dentro : canto.pilula,
+              ...curva,
+              backgroundColor: fundo,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: veu.vidroDaConversaBorda,
+              paddingLeft: arte - 2,
+              paddingRight: 14,
+              paddingVertical: assunto ? 9 : 0,
+              boxShadow: "0px 12px 26px -12px rgba(20,12,60,0.65)",
+            }}
+          >
+            <Image
+              source={BOLHA[pose]}
+              accessible={false}
+              contentFit="contain"
+              style={{
+                position: "absolute",
+                left: -10,
+                top: "50%",
+                marginTop: -arte / 2 - 1,
+                width: arte,
+                height: arte,
+              }}
+            />
+            {assunto ? (
+              <>
+                <Text style={{ ...fonte.media, ...escala.nota, color: veu.textoNoVeu }}>
+                  Aula de hoje
+                </Text>
+                <Text
+                  numberOfLines={2}
+                  style={{ ...fonte.forte, ...escala.legenda, color: cor.branco }}
+                >
+                  {assunto}
+                </Text>
+              </>
+            ) : (
+              <Text
+                numberOfLines={1}
+                style={{ ...fonte.forte, ...escala.legenda, color: cor.branco }}
+              >
+                {texto}
+              </Text>
+            )}
+          </View>
+        </View>
+        {/* O rabinho: um triângulo embaixo do balão (um quadrado girado por
+            cima do vidro translúcido escurecia onde os dois se cruzam).
+            ⚠️ Centrado pela caixa inteira, que tem o nó no meio, e nunca pelo
+            balão: ele aponta para o botão mesmo quando o balão anda de lado. */}
+        <View style={{ alignItems: "center" }}>
+          <View
+            style={{
               width: 0,
               height: 0,
               borderLeftWidth: 7,
@@ -585,24 +740,9 @@ function Balao({
               borderTopWidth: 7,
               borderLeftColor: "transparent",
               borderRightColor: "transparent",
-              borderTopColor: veu.vidroDaConversa,
+              borderTopColor: fundo,
             }}
           />
-          <Image
-            source={BOLHA[pose]}
-            accessible={false}
-            contentFit="contain"
-            style={{
-              position: "absolute",
-              left: -8,
-              top: (ALTURA_DO_BALAO - ARTE_DO_BALAO) / 2 - 1,
-              width: ARTE_DO_BALAO,
-              height: ARTE_DO_BALAO,
-            }}
-          />
-          <Text numberOfLines={1} style={{ ...fonte.forte, ...escala.legenda, color: cor.branco }}>
-            {texto}
-          </Text>
         </View>
       </Boiar>
     </View>
@@ -612,6 +752,9 @@ function Balao({
 /** A pílula da fala e a Bolha que a segura (maior que ela, de propósito). */
 const ALTURA_DO_BALAO = 32;
 const ARTE_DO_BALAO = 46;
+/** O balão com o assunto da aula: mais largo, e com a Bolha maior. */
+const LARGURA_DO_BALAO = 280;
+const ARTE_COM_ASSUNTO = 64;
 
 /**
  * O `drop-shadow(0 6px 10px <cor>55)` que o site põe na arte da pele: um halo
@@ -645,6 +788,56 @@ function BrilhoDaPele({ caixa, cor: tinta }: { caixa: number; cor: string }) {
     </Svg>
   );
 }
+
+/* ── A Bolha pelo caminho ───────────────────────────────────────────────── */
+
+/**
+ * A CENA DA SEMANA (16/12/2026): a Bolha fazendo alguma coisa na beira do
+ * caminho. É paisagem: não responde ao toque e o leitor de tela passa por ela.
+ * A da semana que ainda vem fica como que na neblina. À noite, uma cópia
+ * tingida da própria arte a escurece (nunca `filter: brightness`, que no iOS
+ * pinta névoa). Só a da semana atual boia, três vezes, e descansa.
+ */
+export const CenaDaSemana = memo(function CenaDaSemana({
+  cena,
+  left,
+  top,
+  lado,
+  estado,
+  parado,
+}: {
+  cena: Cena;
+  left: number;
+  top: number;
+  lado: number;
+  estado: EstadoDaBarra;
+  parado: boolean;
+}) {
+  const noite = useCeuDasAbas()?.fase === "noite";
+  const arte = CENA_DA_TRILHA[cena];
+  const caixa = { width: lado, height: lado };
+  return (
+    <View
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", left, top, opacity: estado === "futura" ? 0.55 : 1 }}
+    >
+      <Boiar parado={parado || estado !== "atual"}>
+        <Image source={arte} contentFit="contain" style={caixa} />
+        {noite ? (
+          <Image
+            source={arte}
+            contentFit="contain"
+            tintColor={veu.fundoDoVeu}
+            style={[caixa, { position: "absolute", left: 0, top: 0, opacity: 0.22 }]}
+          />
+        ) : null}
+      </Boiar>
+    </View>
+  );
+});
 
 /* ── O traço do caminho ──────────────────────────────────────────────────── */
 

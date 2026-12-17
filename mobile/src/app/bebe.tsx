@@ -116,9 +116,7 @@ export default function Bebe() {
           ceu={ceu}
           semana={hoje}
           inicial={inicial}
-          dias={gest?.days ?? 0}
           nomeDoBebe={nome}
-          faltam={null}
           rolagem={rolagem}
           x={x}
           y={y}

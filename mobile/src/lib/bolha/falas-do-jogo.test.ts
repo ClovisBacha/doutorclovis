@@ -6,7 +6,6 @@ import {
   falaDaLicao,
   falaDoFimDaAula,
   falaDoNoDeHoje,
-  reacaoAoHumor,
   todasAsFalasDoJogo,
   tituloDoVeredito,
 } from "~/lib/bolha/falas-do-jogo";
@@ -102,14 +101,6 @@ describe("a voz da Bolha no jogo", () => {
       expect(falaDoNoDeHoje({ feitos, total: 5, fechado: false }).texto.length).toBeLessThan(18);
   });
 
-  test("a reação ao humor é curta e nunca interpreta o que ela sente", () => {
-    for (const h of ["Ótima", "Bem", "Normal", "Cansada", "Enjoada"]) {
-      const r = reacaoAoHumor(h).texto;
-      expect(r.length).toBeLessThanOrEqual(36);
-      expect(r).toMatch(/Anot/);
-    }
-  });
-
   test("a lição avisa as regras da aula, com o número certo de perguntas", () => {
     for (let D = 0; D < 3; D++) {
       expect(falaDaLicao({ D, total: 5, semana: 24 })).toContain("5 perguntas");
@@ -149,9 +140,9 @@ describe("a voz da Bolha nos lembretes", () => {
   test("a Bolha assina o lembrete do dia na gestação, e nunca no Modo Cuidado", () => {
     const dias = Array.from({ length: 6 }, (_, mais) => textoDoCuidado(ctx(), mais));
     expect(dias.some((t) => /Bolha/.test(t.titulo))).toBe(true);
-    expect(dias.every((t) => /\b(eu|comigo|te espero)\b/i.test(`${t.titulo} ${t.corpo}`))).toBe(
-      true,
-    );
+    /* Todo aviso é ela falando: assina pelo nome, ou fala em primeira pessoa. */
+    const DELA = /Bolha|\b(eu|comigo|te|passei|pensei|guardei)\b/i;
+    expect(dias.filter((t) => !DELA.test(`${t.titulo} ${t.corpo}`))).toEqual([]);
     for (let mais = 0; mais < 6; mais++) {
       const t = textoDoCuidado(ctx({ modo: "cuidado", nomeDoBebe: null }), mais);
       expect(`${t.titulo} ${t.corpo}`).not.toMatch(/Bolha/);
@@ -163,11 +154,11 @@ describe("a Bolha nas telas do jogo (catraca do fonte)", () => {
   const RAIZ = join(import.meta.dir, "..", "..");
   const fonte = (...p: string[]) => semComentarios(readFileSync(join(RAIZ, ...p), "utf8"));
 
-  test("a trilha: o nó de hoje e a pergunta do humor falam pela Bolha", () => {
+  test("a trilha: o nó de hoje fala pela Bolha, e o humor se pergunta só na aba do Bebê", () => {
     const caminho = fonte("componentes", "caminho", "caminho.tsx");
     expect(caminho).toMatch(/falaDoNoDeHoje\(/);
-    expect(caminho).toMatch(/PERGUNTA_DO_HUMOR/);
-    expect(caminho).toMatch(/reacaoAoHumor\(/);
+    /* 16/12/2026: a pergunta repetia a da conversa e cobria o caminho. */
+    expect(caminho).not.toMatch(/aoMarcarHumor|FaixaDoHumor/);
     expect(caminho).not.toMatch(/"Começar"|"Continuar"|"Dia completo"/);
     expect(fonte("componentes", "caminho", "caminho-pos.tsx")).toMatch(/falaDoNoDeHoje\(/);
     /* O balão do nó é a Bolha falando: a arte dela mora nele. */

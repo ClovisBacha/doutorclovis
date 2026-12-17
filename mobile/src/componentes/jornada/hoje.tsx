@@ -25,13 +25,18 @@ import {
   Tocavel,
   toque,
   useFimDaRolagem,
-  useFolgaDaBarra,
 } from "~/componentes/base";
 import { Vidro } from "~/componentes/vidro";
 import { Brilho } from "~/componentes/jornada/atividade";
 import { CEUS, ceuDaHora, CeuVivo, useCeuDasAbas, type Ceu } from "~/componentes/ceu-vivo";
 import { Painel, RAIO_DENTRO_DO_PAINEL } from "~/componentes/painel";
-import { CeuDoBebe, SaudacaoNoCeu, useAlturaDoCeu } from "~/componentes/jornada/ceu-do-bebe";
+import {
+  ALTURA_DO_CEU_NA_ABA,
+  AltoDoBebe,
+  CeuDoBebe,
+  desvioDaBolha,
+  semanasEDias,
+} from "~/componentes/jornada/ceu-do-bebe";
 import { GrupoDeAtalhos } from "~/componentes/jornada/atalhos";
 import { corJornada, corDaAtividade } from "~/componentes/jornada/cores";
 import { ArteDaBolha, useMovimentoReduzido, useParalaxe } from "~/componentes/movimento";
@@ -43,6 +48,7 @@ import { clarear, comAlfa, escurecer } from "~/lib/cor";
 import type { ChaveDoCuidado, Cuidado } from "~/lib/jornada/hoje";
 import { cor, curva, escala, espaco, fonte, luz, margem, ouro, sombra } from "~/tema";
 import { PainelDaBolha } from "~/componentes/bolha/conversa";
+import { PalcoDaBolha, usePalcoDaBolha } from "~/componentes/bolha/palco";
 
 export { Selo } from "~/componentes/jornada/ceu-do-bebe";
 /* O céu da hora mora em `ceu-vivo.tsx` (é também o fundo da entrada); o
@@ -61,8 +67,8 @@ export { CEUS, ceuDaHora } from "~/componentes/ceu-vivo";
  * um anel de cinco partes se fecha ao longo do dia.
  *
  * 18/11/2026 (a vistoria): um produto só do começo ao fim. O céu fica com a
- * emoção e a chama (que abre a Trilha); o acompanhamento e o cuidado do dia
- * vêm em painéis; e a metade de baixo, que eram cinco cartões soltos de cinco
+ * emoção e a chama (que abre a Trilha); a Bolha, o cuidado do dia e o
+ * acompanhamento, nesta ordem (16/12/2026), vêm em painéis; e a metade de baixo, que eram cinco cartões soltos de cinco
  * cores, vira UM grupo de atalhos no material do app (`atalhos.tsx`).
  *
  * ⚠️ Nunca "a Helena"/"o Theo": o nome do bebê vai sem artigo, para a tela não
@@ -211,15 +217,10 @@ export function Entrar({ atraso = 0, children }: { atraso?: number; children: Re
   );
 }
 
-/** O que cobre o pé da tela nas abas (a barra flutuante), no mínimo. */
-const PE_DAS_ABAS = 96;
-
 export function TelaDeHoje({
   D,
   pronto = true,
   cartao,
-  saudacao,
-  data,
   nomeDoBebe,
   semana,
   dias,
@@ -228,7 +229,6 @@ export function TelaDeHoje({
   cuidados,
   bolha,
   chama,
-  reguaUsada = false,
   avisos,
   nascimento,
   acompanhamento,
@@ -244,8 +244,6 @@ export function TelaDeHoje({
   pronto?: boolean;
   /** O cartão da semana para os Stories. */
   cartao: DadosDoCartao;
-  saudacao: string;
-  data: string;
   nomeDoBebe: string | null;
   semana: number;
   dias: number;
@@ -255,18 +253,16 @@ export function TelaDeHoje({
   /** A Bolha guia (`ConversaComABolha`): o primeiro painel, logo abaixo do céu. */
   bolha?: ReactNode;
   chama: number;
-  /** Ela já arrastou a régua do céu: a dica não aparece mais. */
-  reguaUsada?: boolean;
   /** Os avisos do momento (presente, conquista nova, carteira que falhou). */
   avisos?: ReactNode;
   /** A partir da semana 37: a porta para contar o nascimento (a primeira linha do grupo). */
   nascimento?: ReactNode;
   /** O acompanhamento da semana (peso, frase, data provável, semana a semana,
-   * movimentos), logo abaixo do céu: o bebê é o centro da tela (13/11/2026). */
+   * movimentos), logo depois do cuidado de hoje (16/12/2026). */
   acompanhamento?: ReactNode;
   /** O convite para o lembrete do cuidado (um cartão, acima do grupo). */
   lembrete?: ReactNode;
-  /** As amigas: uma LINHA do grupo de atalhos. */
+  /** A novidade das amigas (o bônus da dupla que acabou de entrar): uma LINHA, ou nada. */
   amigas?: ReactNode;
   /** A próxima consulta da agenda: uma LINHA do grupo de atalhos. */
   agenda?: ReactNode;
@@ -278,7 +274,7 @@ export function TelaDeHoje({
   direita?: ReactNode;
 }) {
   const topo = useSafeAreaInsets().top;
-  const altura = useAlturaDoCeu(topo, Math.max(PE_DAS_ABAS, useFolgaDaBarra()));
+  const altura = ALTURA_DO_CEU_NA_ABA;
   /* Dentro das abas o céu é o delas (um só, atrás de todas): a tela fica
      transparente e lê dele a fase e a inclinação do celular. Fora, o seu. */
   const dasAbas = useCeuDasAbas();
@@ -323,25 +319,30 @@ export function TelaDeHoje({
     [topo],
   );
 
-  /* Tocar na Bolha do céu: um pulinho. De 23/11 a 09/12/2026 ele abria o
-     quartinho; agora o quartinho é a aba da Casa (o dono: "você não vai
-     precisar clicar no bebê bolha para entrar na casa"). */
-  const yDaBolha = useRef(0);
+  /* A Bolha do céu é quem fala (16/12/2026): ela veste a pose da fala, e tocar
+     nela dá um pulinho e muda de assunto. Ela não abre mais o quartinho, que é a
+     aba da Casa (o dono, 09/12: "você não vai precisar clicar no bebê bolha para
+     entrar na casa"). */
+  const { pose, palco, tocar } = usePalcoDaBolha();
 
   /* O alto do céu não muda a cada leitura que chega: o herói não se redesenha. */
   const cabecalho = useMemo(
     () => (
-      <SaudacaoNoCeu
+      <AltoDoBebe
         topo={topo}
         ceu={ceu}
-        data={data}
-        saudacao={saudacao}
+        titulo={nomeDoBebe ?? "Seu bebê"}
+        sub={`${semanasEDias(semana, dias)}${
+          faltam != null && faltam > 0
+            ? ` · ${faltam === 1 ? "falta 1 dia" : `faltam ${faltam} dias`}`
+            : ""
+        }`}
         chama={chama}
         aoVerTrilha={aoVerTrilha}
         direita={direita}
       />
     ),
-    [topo, ceu, data, saudacao, chama, aoVerTrilha, direita],
+    [topo, ceu, nomeDoBebe, semana, dias, faltam, chama, aoVerTrilha, direita],
   );
 
   return (
@@ -357,6 +358,9 @@ export function TelaDeHoje({
         showsVerticalScrollIndicator={false}
         onScroll={aoRolar}
         scrollEventThrottle={16}
+        /* A pergunta da Bolha se responde escrevendo. */
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {/* O bebê da semana no céu — o herói da tela. */}
         <CeuDoBebe
@@ -364,14 +368,13 @@ export function TelaDeHoje({
           altura={altura}
           ceu={ceu}
           semana={semana}
-          dias={dias}
           nomeDoBebe={nomeDoBebe}
-          faltam={faltam}
           rolagem={rolagem}
           x={x}
           y={y}
-          reguaUsada={reguaUsada}
           cabecalho={cabecalho}
+          pose={pose}
+          aoTocarNela={tocar}
         />
 
         {/* Os painéis, soltos sobre o céu, na margem da saudação. */}
@@ -379,34 +382,25 @@ export function TelaDeHoje({
           onLayout={(e: LayoutChangeEvent) => {
             yDosPaineis.current = e.nativeEvent.layout.y;
           }}
-          style={{ paddingHorizontal: margem.tela, paddingTop: 6, gap: 14 }}
+          style={{ paddingHorizontal: margem.tela, gap: 14 }}
         >
-          {avisos}
           {/* A Bolha guia: a primeira coisa depois do céu (19/11/2026, o dono:
-              "o bebê bolha será esse guia neste caminho"). */}
+              "o bebê bolha será esse guia neste caminho"). O painel é o balão da
+              Bolha grande, com o bico nela: nada entra entre os dois. */}
           {bolha ? (
-            <View
-              onLayout={(e: LayoutChangeEvent) => {
-                yDaBolha.current = e.nativeEvent.layout.y;
-              }}
-            >
-              <Entrar atraso={40}>
-                <PainelDaBolha>{bolha}</PainelDaBolha>
-              </Entrar>
-            </View>
-          ) : null}
-          {acompanhamento ? (
-            <Entrar atraso={80}>
-              <Painel>{acompanhamento}</Painel>
+            <Entrar atraso={40}>
+              <PalcoDaBolha.Provider value={palco}>
+                <PainelDaBolha bico={desvioDaBolha(semana)}>{bolha}</PainelDaBolha>
+              </PalcoDaBolha.Provider>
             </Entrar>
           ) : null}
-
+          {avisos}
           <View
             onLayout={(e: LayoutChangeEvent) => {
               yDoCuidado.current = e.nativeEvent.layout.y;
             }}
           >
-            <Entrar atraso={160}>
+            <Entrar atraso={80}>
               <Painel>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
                   <View style={{ flex: 1, gap: 2 }}>
@@ -444,6 +438,14 @@ export function TelaDeHoje({
               </Painel>
             </Entrar>
           </View>
+
+          {/* O acompanhamento da semana, depois do cuidado (16/12/2026): o que ela
+              veio fazer hoje não fica mais duas telas para baixo. */}
+          {acompanhamento ? (
+            <Entrar atraso={160}>
+              <Painel>{acompanhamento}</Painel>
+            </Entrar>
+          ) : null}
 
           {/* A metade de baixo num grupo só: o convite do lembrete e as portas. */}
           <Entrar atraso={240}>
@@ -633,35 +635,37 @@ export function AnelDoDia({
   cor?: string;
   vazio?: string;
 }) {
-  const R = 30;
+  const LADO = 60;
+  const meio = LADO / 2;
+  const R = 25;
   const C = 2 * Math.PI * R;
   const seg = C / total;
-  const folga = total > 4 ? 5 : 7;
+  const folga = total > 4 ? 9 : 11;
   return (
     <View accessible accessibilityLabel={`${feitos} de ${total} cuidados feitos hoje`}>
-      <Svg width={80} height={80}>
+      <Svg width={LADO} height={LADO}>
         {Array.from({ length: total }, (_, i) => (
           <Circle
             key={i}
-            cx={40}
-            cy={40}
+            cx={meio}
+            cy={meio}
             r={R}
             fill="none"
             stroke={i < feitos ? tinta : vazio}
-            strokeWidth={9}
+            strokeWidth={6}
             strokeLinecap="round"
             strokeDasharray={`${seg - folga} ${C - seg + folga}`}
-            strokeDashoffset={-i * seg}
-            transform="rotate(-90 40 40)"
+            strokeDashoffset={-i * seg - folga / 2}
+            transform={`rotate(-90 ${meio} ${meio})`}
           />
         ))}
         <SvgText
-          x={40}
-          y={47}
+          x={meio}
+          y={meio + 6}
           textAnchor="middle"
           fontFamily={fonte.titulo.fontFamily}
           fontWeight={fonte.titulo.fontWeight}
-          fontSize={20}
+          fontSize={escala.corpo.fontSize}
           fill={cor.texto}
         >
           {`${feitos}/${total}`}

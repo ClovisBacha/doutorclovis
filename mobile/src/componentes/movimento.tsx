@@ -157,6 +157,7 @@ const ARTES = {
   exercicio: BOLHA.exercicio,
   apaixonado: BOLHA.apaixonado,
   orgulhosa: BOLHA.orgulhosa,
+  carinho: BOLHA.carinho,
   /* Os três da gamificação usam a arte mais próxima, com o enfeite por cima
      (as estrelas em órbita, o presente, a chama): ver `EnfeiteDoHumor`. */
   estrelas: BOLHA.comemorando,
