@@ -7,6 +7,7 @@ import {
   faixaDoAnual,
   formatarComoALoja,
   letraPequena,
+  notaDoVitalicio,
   ofertaIntrodutoria,
   planoPadrao,
   porPeriodo,
@@ -44,6 +45,37 @@ const SETE_DIAS: OfertaIntro = {
   periodo: { unidade: "dia", quantidade: 7 },
   repeticoes: 1,
 };
+
+describe("o vitalício, em anos do anual", () => {
+  test("249,90 com o anual a 99,90 (a decisão do dono): 'o preço de 2 anos e meio'", () => {
+    expect(notaDoVitalicio([ANUAL, MENSAL, VITALICIO])).toBe(
+      "O preço de 2 anos e meio do anual. Depois, é seu.",
+    );
+  });
+
+  test("a conta é dos preços da loja: se mudarem, a frase muda junto", () => {
+    expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 299,90", 299.9)])).toBe(
+      "O preço de 3 anos do anual. Depois, é seu.",
+    );
+    expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 229,90", 229.9)])).toBe(
+      "Menos que o preço de 3 anos do anual. Depois, é seu.",
+    );
+    expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 149,90", 149.9)])).toBe(
+      "O preço de 1 ano e meio do anual. Depois, é seu.",
+    );
+    expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 399,90", 399.9)])).toBe(
+      "O preço de 4 anos do anual. Depois, é seu.",
+    );
+  });
+
+  test("sem os dois preços, ou em outra moeda, não há conta", () => {
+    expect(notaDoVitalicio([VITALICIO])).toBeNull();
+    expect(notaDoVitalicio([ANUAL, MENSAL])).toBeNull();
+    expect(notaDoVitalicio([ANUAL, { ...VITALICIO, preco: null }])).toBeNull();
+    expect(notaDoVitalicio([ANUAL, { ...VITALICIO, moeda: "USD" }])).toBeNull();
+    expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 49,90", 49.9)])).toBeNull();
+  });
+});
 
 describe("a economia do anual", () => {
   test("99,90 por ano contra 12 × 34,90 economiza 76% (arredondado para baixo)", () => {
@@ -111,8 +143,8 @@ describe("o plano escolhido e o botão", () => {
   });
 
   test("o texto do botão por plano", () => {
-    expect(textoDoBotao("anual")).toBe("Assinar plano anual");
-    expect(textoDoBotao("mensal")).toBe("Assinar plano mensal");
+    expect(textoDoBotao("anual")).toBe("Assinar o anual");
+    expect(textoDoBotao("mensal")).toBe("Assinar o mensal");
     expect(textoDoBotao("vitalicio")).toBe("Comprar o vitalício");
     expect(porPeriodo("anual")).toBe("por ano");
     expect(porPeriodo("vitalicio")).toBe("uma vez");

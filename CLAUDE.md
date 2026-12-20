@@ -87,19 +87,37 @@ O aplicativo demonstra informações ali, validando que o aplicativo é bom".
   Apple (2.3.1, 5.6). `plano.test.ts` proíbe nas telas do funil.
 - O que ela sente e o que a preocupa ficam SÓ no aparelho (`dc-plano:<uid>`,
   apagado no sair). Para o perfil vão só o nome, a data e o bebê.
-- **A assinatura (o plano completo: anual, mensal e vitalício) está pronta e
-  DESLIGADA** pela chave `ASSINATURA_NO_APP` em `mobile/src/config.ts`. Com
-  ela ligada, a venda aparece no fim do funil (depois de "o que muda"), nos
-  portões das atividades pagas (meditar, sons, Mexer, ler para o bebê, "Para
-  vocês dois": o default export de cada tela) e no Perfil. O que é grátis e o
-  que é pago mora numa lista só, `lib/assinatura/plano.ts`. Contrato:
-  `router.replace({ pathname: "/assinatura", params: { depois, origem } })`.
-  Só `lib/assinatura/loja.ts` fala com o StoreKit (`expo-iap` 6.4.3, exato);
-  preço só do StoreKit, nunca escrito à mão (`loja-da-apple.test.ts`); nunca
-  venda no Modo Cuidado. Ligar pede os produtos no App Store Connect, a
-  `VERSAO_DOS_TERMOS` nova e o passo a passo de `docs/loja-textos.md`,
-  "Quando a assinatura ligar". O direito vem do StoreKit no aparelho (sem
-  servidor): o plano segue a conta da Apple, não a do app.
+- **A assinatura se chama "Mãe Esperta Plus" (20/12/2026; antes, "plano
+  completo") e está pronta e DESLIGADA** pela chave `ASSINATURA_NO_APP` em
+  `mobile/src/config.ts`. Com ela ligada, a venda aparece no fim do funil
+  (depois de "o que muda"), nos cadeados das atividades e no Perfil. O que é
+  grátis e o que é pago mora numa lista só, `lib/assinatura/plano.ts` (o nome
+  também). Contrato: `/assinatura` com `depois`, `origem` e `foco` (a atividade
+  em que o carrossel abre; `rotaDaOferta`). Só `lib/assinatura/loja.ts` fala com
+  o StoreKit (`expo-iap` 6.4.3, exato); preço só do StoreKit, nunca escrito à mão
+  (`loja-da-apple.test.ts`); nunca venda no Modo Cuidado. Ligar pede os produtos
+  no App Store Connect, a `VERSAO_DOS_TERMOS` nova e o passo a passo de
+  `docs/loja-textos.md`, "Quando a assinatura ligar". O direito vem do StoreKit
+  no aparelho (sem servidor): o plano segue a conta da Apple, não a do app.
+- ⚠️ **A TELA DO PLUS MOSTRA O APP FUNCIONANDO (pedido do dono, 20/12/2026)**:
+  ele gostou do checkout do outro app dele ("lá a gente deixou ainda mais
+  interativo, mostrando ainda mais as funções"). Um carrossel de iPhones com as
+  cinco atividades VIVAS (`componentes/assinatura/cenas.tsx`), a amostra que ela
+  experimenta ali (`experimentar.tsx`), a tabela Grátis × Plus e os três planos.
+  As cenas são as peças das próprias atividades (`CartaoDeSom`,
+  `PalcoDoMovimento`, `FiguraDoCasal`, `LinhaQueTroca`, `FlorDeBolhas`), nunca um
+  desenho à parte; todo número da tela se conta do conteúdo (`vitrine.ts`). No
+  carrossel nada toca som: só na amostra, com o dedo dela (`vitrine.test.ts`).
+- ⚠️ **CADA CUIDADO TEM UMA PARTE GRÁTIS (20/12/2026)**: a pausa "Só respirar" de
+  1 ou 2 min, três sons, o Mexer de 2 min e a carta de hoje. Antes as cinco
+  atividades eram pagas inteiras: quem não assinava não fechava o dia da trilha.
+  O resto aparece com o cadeado, e o toque leva ao Plus naquela atividade
+  (`useAcessoCompleto`, `Cadeado`, `irParaAOferta`). Só "Para vocês dois" fecha
+  na porta. A carta das coisas boas que ela anotou é dela: nunca tem cadeado.
+- **Os preços (decisão do dono)**: anual R$ 99,90, mensal R$ 34,90 e vitalício
+  **R$ 249,90** (20/12/2026: ele pediu três vezes o anual, 299,90, e no mesmo dia
+  voltou: "pode deixar o vitalício por 249,90"). A frase "O preço de 2 anos e
+  meio do anual" é conta dos preços da loja (`notaDoVitalicio`).
 
 ## ⚠️ O APP É UM DUOLINGO PARA GESTANTES (decisão do dono, 11/11/2026)
 

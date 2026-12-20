@@ -1,6 +1,6 @@
 import { ASSINATURA_NO_APP } from "~/config";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
-import { PRODUTOS } from "~/lib/assinatura/plano";
+import { PRODUTOS, type Plano } from "~/lib/assinatura/plano";
 import type { ProdutoDaLoja } from "~/lib/assinatura/precos";
 
 /**
@@ -12,7 +12,11 @@ import type { ProdutoDaLoja } from "~/lib/assinatura/precos";
  *   /assinatura?bancada=1&gratis=1        o anual com 7 dias grátis
  *   /assinatura?bancada=1&semprodutos=1   a App Store não devolveu os planos
  *   /assinatura?bancada=1&carregando=1    o esqueleto, parado
- *   /assinatura?bancada=1&plano=1         quem já tem o plano completo
+ *   /assinatura?bancada=1&plano=1         quem já tem o Plus (o anual)
+ *   /assinatura?bancada=1&plano=vitalicio quem já tem o vitalício
+ *   /assinatura?bancada=1&foco=sons       o carrossel aberto numa atividade
+ *   /assinatura?bancada=1&cena=mexer      a amostra de tela cheia, aberta
+ *   /assinatura?bancada=1&parte=planos    já rolada até os planos (ou `tabela`)
  *   /assinatura?bancada=1&bebe=Theo       outro nome (o perfil de exemplo)
  *   /jornada/meditar?bancada=1&portao=1   o portão de uma atividade
  *
@@ -68,9 +72,11 @@ export function produtosDaBancada(): ProdutoDaLoja[] | null {
   return [anual, MENSAL, VITALICIO];
 }
 
-/** Na bancada, ela já tem o plano? (`&plano=1`) */
-export function temPlanoNaBancada(): boolean {
-  return parametroDaBancada("plano") === "1";
+/** Na bancada, o plano que ela já tem (`&plano=1` é o anual). */
+export function planoDaBancada(): Plano | null {
+  const p = parametroDaBancada("plano");
+  if (p === "1" || p === "anual") return "anual";
+  return p === "mensal" || p === "vitalicio" ? p : null;
 }
 
 /** A tela de venda aparece: a chave ligada, ou a bancada (que a conta como ligada). */

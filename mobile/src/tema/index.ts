@@ -95,6 +95,23 @@ export const cor = {
 export const ouro = { claro: "#ffe08a", medio: "#fbbf24", escuro: "#f0a51c" } as const;
 
 /**
+ * O MÃE ESPERTA PLUS (20/12/2026): o cartão do VITALÍCIO, o único que não é
+ * nem o vidro do véu nem a framboesa. Um violeta fundo que vira ameixa (branco
+ * sobre qualquer ponto dele passa de 7:1), e o laço do infinito na luz do
+ * amanhecer, desenhado por código.
+ */
+export const plus = {
+  fundo: ["#34208a", "#4a2595", "#6d2478"],
+  borda: "rgba(255,255,255,0.28)",
+  bordaAcesa: "#ffe08a",
+  /** A linha miúda do cartão do vitalício. */
+  apoio: "#eadcff",
+  laco: ["#ffd79a", "#ff9fc6", "#b9a2ff"],
+  /** A coluna do Plus na tabela, sobre o véu. */
+  coluna: "rgba(120,84,230,0.34)",
+} as const;
+
+/**
  * A LETRA (16/11/2026, pedido do dono: "está com muita cara de feito no
  * Claude [...] precisamos de efeito Apple"). A do sistema — SF Pro no iPhone —
  * no lugar da Nunito, um degrau mais leve que ela (o SF é mais encorpado).

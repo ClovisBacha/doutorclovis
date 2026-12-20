@@ -2,10 +2,12 @@ import { useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 import { gravarJson, lerJson } from "~/lib/armazem";
 import { ehBancada } from "~/lib/bancada";
-import { portaoLigado, temPlanoNaBancada, vendaLigada } from "~/lib/assinatura/bancada";
+import { planoDaBancada, portaoLigado, vendaLigada } from "~/lib/assinatura/bancada";
+import { acessoCompleto, type Plano, type Recurso } from "~/lib/assinatura/plano";
+import { useSessao } from "~/lib/sessao";
 
 /**
- * ELA TEM O PLANO COMPLETO? — um estado só para o app inteiro.
+ * ELA TEM O PLUS? (E QUAL PLANO?) — um estado só para o app inteiro.
  *
  * - Ao abrir: primeiro o que ficou guardado no aparelho (`dc-plano`), para o
  *   portão não piscar o convite para quem assina; logo depois o StoreKit, que
@@ -19,27 +21,36 @@ import { portaoLigado, temPlanoNaBancada, vendaLigada } from "~/lib/assinatura/b
  * com um objeto novo a cada leitura já deixou este app sem abrir).
  */
 
-export type EstadoDoPlano = { readonly conhecido: boolean; readonly temPlano: boolean };
+export type EstadoDoPlano = {
+  readonly conhecido: boolean;
+  readonly temPlano: boolean;
+  /** Qual deles (o vitalício não se renova, e a tela fala diferente com cada um). */
+  readonly plano: Plano | null;
+};
 
-const DESCONHECIDO: EstadoDoPlano = Object.freeze({ conhecido: false, temPlano: false });
+const DESCONHECIDO: EstadoDoPlano = Object.freeze({
+  conhecido: false,
+  temPlano: false,
+  plano: null,
+});
 /** Fora da venda (a chave desligada): tudo liberado, e já se sabe. */
-const FORA: EstadoDoPlano = Object.freeze({ conhecido: true, temPlano: false });
+const FORA: EstadoDoPlano = Object.freeze({ conhecido: true, temPlano: false, plano: null });
 
 let atual: EstadoDoPlano = DESCONHECIDO;
 const ouvintes = new Set<() => void>();
 
-function definir(temPlano: boolean) {
-  if (atual.conhecido && atual.temPlano === temPlano) return;
-  atual = Object.freeze({ conhecido: true, temPlano });
+function definir(plano: Plano | null) {
+  if (atual.conhecido && atual.plano === plano) return;
+  atual = Object.freeze({ conhecido: true, temPlano: plano != null, plano });
   for (const f of ouvintes) f();
 }
 
 const CHAVE = "dc-plano";
 
 /** O direito que chegou da Apple: vale na tela e fica guardado no aparelho. */
-export function guardarDireito(temPlano: boolean) {
-  definir(temPlano);
-  if (!ehBancada()) void gravarJson(CHAVE, { temPlano });
+export function guardarDireito(plano: Plano | null) {
+  definir(plano);
+  if (!ehBancada()) void gravarJson(CHAVE, { plano });
 }
 
 /** O teto para "ainda não sei": o portão não fica esperando para sempre. */
@@ -50,16 +61,17 @@ const INTERVALO_DA_RELEITURA_MS = 15_000;
 let iniciado = false;
 
 async function comecar() {
-  const guardado = await lerJson<{ temPlano?: unknown } | null>(CHAVE, null);
-  if (!atual.conhecido && guardado && typeof guardado.temPlano === "boolean") {
-    definir(guardado.temPlano);
+  const guardado = await lerJson<{ plano?: unknown } | null>(CHAVE, null);
+  if (!atual.conhecido && guardado && "plano" in guardado) {
+    const p = guardado.plano;
+    definir(p === "anual" || p === "mensal" || p === "vitalicio" ? p : null);
   }
   const loja = await import("~/lib/assinatura/loja");
   loja.ouvirDireito(guardarDireito);
   const reler = async () => {
-    const tem = await loja.lerDireito();
-    if (tem != null) guardarDireito(tem);
-    else if (!atual.conhecido) definir(false);
+    const direito = await loja.lerDireito();
+    if (direito) guardarDireito(direito.plano);
+    else if (!atual.conhecido) definir(null);
   };
   await reler();
   let ultima = Date.now();
@@ -74,13 +86,13 @@ async function comecar() {
 export function iniciarPlano() {
   if (iniciado) return;
   iniciado = true;
-  if (ehBancada()) return definir(temPlanoNaBancada());
-  if (Platform.OS !== "ios") return definir(false);
+  if (ehBancada()) return definir(planoDaBancada());
+  if (Platform.OS !== "ios") return definir(null);
   setTimeout(() => {
-    if (!atual.conhecido) definir(false);
+    if (!atual.conhecido) definir(null);
   }, TETO_DA_PRIMEIRA_LEITURA_MS);
   void comecar().catch(() => {
-    if (!atual.conhecido) definir(false);
+    if (!atual.conhecido) definir(null);
   });
 }
 
@@ -104,6 +116,23 @@ export function usePlano(): EstadoDoPlano {
   }, [ligado]);
   const estado = useSyncExternalStore(assinar, ler, ler);
   return ligado ? estado : FORA;
+}
+
+/**
+ * Ela tem esta atividade INTEIRA? `false` só com a venda ligada, fora do Modo
+ * Cuidado e sabendo que ela não tem o Plus: aí a tela mostra a prova e os
+ * cadeados (`plano.ts` diz o que fica de cada lado).
+ */
+export function useAcessoCompleto(recurso: Recurso): boolean {
+  const { cuidado } = useSessao();
+  const plano = usePlano();
+  return acessoCompleto({
+    chaveLigada: portaoLigado(),
+    emCuidado: cuidado,
+    recurso,
+    conhecido: plano.conhecido,
+    temPlano: plano.temPlano,
+  });
 }
 
 /**

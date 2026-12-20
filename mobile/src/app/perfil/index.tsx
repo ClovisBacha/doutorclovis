@@ -330,7 +330,7 @@ export default function Perfil() {
         ) : null}
       </SecaoDeAjustes>
 
-      {/* O plano completo: só com a assinatura ligada, e nunca no Modo Cuidado. */}
+      {/* O Mãe Esperta Plus: só com a assinatura ligada, e nunca no Modo Cuidado. */}
       {ASSINATURA_NO_APP && !cuidadoDaSessao ? <SecaoDoPlano /> : null}
 
       {IA_NO_APP ? <CartaoDaPermissaoDeIA /> : null}

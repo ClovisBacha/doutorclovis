@@ -6,7 +6,7 @@ import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import Square from "lucide-react-native/icons/square";
 import Timer from "lucide-react-native/icons/timer";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { duracaoAproximada, pausaDepoisDo, type Historia } from "@/lib/historias-para-dormir";
@@ -32,6 +32,7 @@ import {
   TopoDaAtividade,
   VidroDaNoite,
 } from "~/componentes/jornada/atividade";
+import { ArteDaNoite, CartaoDeSom } from "~/componentes/jornada/cartao-de-som";
 import { corNoite } from "~/componentes/jornada/cores";
 import { Onda } from "~/componentes/jornada/folha-de-sons";
 import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
@@ -44,6 +45,9 @@ import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { FALA_DOS_SONS } from "~/lib/jornada/bolha-nos-cuidados";
 import { ALVO_MINIMO, canto, curva, escala, espaco, fonte, margem } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
+import { Cadeado, irParaAOferta } from "~/componentes/assinatura/cadeado";
+import { SONS_DA_PROVA, somLiberado } from "~/lib/assinatura/plano";
+import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
 
 /**
  * SÓ SONS, PARA DORMIR — o `SonsParaDormir` do app antigo, para quem acorda às
@@ -75,7 +79,8 @@ import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 /** Muitas cópias na fila: a de dormir pode tocar a noite inteira, e a fila só soluça ao se refazer. */
 const COPIAS_DA_NOITE = 120;
 
-/** O portão do plano completo (com a chave da assinatura desligada, abre direto). */
+/** O portão do Plus: abre para todas, porque há uma parte grátis; o resto tem o
+    cadeado lá dentro (com a chave da assinatura desligada, tudo abre direto). */
 export default function TelaDosSons() {
   return (
     <PortaoDoPlano recurso="sons">
@@ -100,7 +105,17 @@ function Dormir() {
   /* O que faltava quando ela pausou: volta a contar de onde parou. */
   const guardado = useRef<number | null>(null);
 
-  const familias = useMemo(() => familiasDeSom(cuidado), [cuidado]);
+  /* Grátis, três sons; com o Plus, todos, e as histórias (`assinatura/plano.ts`).
+     Com a prova, os abertos vêm primeiro, juntos, e o resto com o cadeado. */
+  const completo = useAcessoCompleto("sons");
+  const familias = useMemo(() => {
+    const todas = familiasDeSom(cuidado);
+    if (completo) return todas;
+    return todas
+      .map((f) => ({ ...f, sons: f.sons.filter((k) => !somLiberado(k, false)) }))
+      .filter((f) => f.sons.length > 0);
+  }, [cuidado, completo]);
+  const sonsDoPlus = familias.reduce((n, f) => n + f.sons.length, 0);
   const historias = HISTORIAS_NO_APP.filter((h) => !cuidado || h.noLuto);
 
   useEffect(() => () => fundo.current?.parar(150), []);
@@ -147,6 +162,7 @@ function Dormir() {
   }
 
   function escolher(k: SomKey) {
+    if (!somLiberado(k, completo)) return irParaAOferta("sons");
     /* Tocar no som que toca pausa; tocar de novo, volta — e o rótulo diz isso. */
     if (som === k) {
       pausarOuVoltar();
@@ -256,15 +272,78 @@ function Dormir() {
             Para dormir
           </Text>
 
+          {!completo ? (
+            <>
+              <Secao escuro>Abertos para você</Secao>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.md }}>
+                {SONS_DA_PROVA.map((k) => (
+                  <CartaoDeSom
+                    key={k}
+                    som={k}
+                    largura={coluna}
+                    ativo={som === k}
+                    tocando={som === k && !pausado}
+                    aoEscolher={aoEscolher}
+                  />
+                ))}
+                {/* O lugar que sobra na grade diz quantos esperam, contados. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Mais ${sonsDoPlus} sons, do Plus`}
+                  onPress={() => {
+                    toque();
+                    irParaAOferta("sons");
+                  }}
+                  style={({ pressed }) => ({
+                    width: coluna || "47%",
+                    padding: espaco.lg,
+                    borderRadius: canto.dentro + 2,
+                    ...curva,
+                    borderWidth: 1,
+                    borderStyle: "dashed",
+                    borderColor: corNoite.escolhidoBorda,
+                    justifyContent: "flex-end",
+                    opacity: pressed ? 0.8 : 1,
+                  })}
+                >
+                  <View style={{ flex: 1, minHeight: 44, justifyContent: "center" }}>
+                    <Cadeado escuro />
+                  </View>
+                  <Text
+                    style={{
+                      marginTop: espaco.sm,
+                      ...fonte.forte,
+                      ...escala.legenda,
+                      color: corNoite.texto,
+                    }}
+                  >
+                    {`Mais ${sonsDoPlus} sons`}
+                  </Text>
+                  <Text
+                    style={{
+                      marginTop: 2,
+                      ...fonte.normal,
+                      ...escala.nota,
+                      color: corNoite.textoApagado,
+                    }}
+                  >
+                    com o Plus
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+
           <Secao escuro>Histórias</Secao>
           <View style={{ gap: espaco.sm }}>
             {historias.map((h) => (
               <Pressable
                 key={h.chave}
                 accessibilityRole="button"
-                accessibilityLabel={`${h.titulo}. ${h.sub}. ${duracaoAproximada(h)} minutos`}
+                accessibilityLabel={`${h.titulo}. ${h.sub}. ${duracaoAproximada(h)} minutos${completo ? "" : ", do Plus"}`}
                 onPress={() => {
                   toque();
+                  if (!completo) return irParaAOferta("sons");
                   parar();
                   setHistoria(h);
                 }}
@@ -283,7 +362,7 @@ function Dormir() {
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
-                <Arte fonte={FIGURA_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
+                <ArteDaNoite fonte={FIGURA_DA_HISTORIA[h.chave]} emoji={h.emoji} tamanho={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...fonte.forte, ...escala.legenda, color: corNoite.texto }}>
                     {h.titulo}
@@ -292,7 +371,11 @@ function Dormir() {
                     {h.sub} · {duracaoAproximada(h)} min
                   </Text>
                 </View>
-                <ChevronRight size={18} color={corNoite.icone} strokeWidth={2.4} />
+                {completo ? (
+                  <ChevronRight size={18} color={corNoite.icone} strokeWidth={2.4} />
+                ) : (
+                  <Cadeado escuro />
+                )}
               </Pressable>
             ))}
           </View>
@@ -319,6 +402,7 @@ function Dormir() {
                       largura={coluna}
                       ativo={som === k}
                       tocando={som === k && !pausado}
+                      trancado={!completo}
                       aoEscolher={aoEscolher}
                     />
                   ))}
@@ -360,57 +444,6 @@ function Dormir() {
     </View>
   );
 }
-
-/** Um som da grade: a arte, o nome e a legenda; o escolhido, mais claro e com a onda. */
-const CartaoDeSom = memo(function CartaoDeSom({
-  som,
-  largura,
-  ativo,
-  tocando,
-  aoEscolher,
-}: {
-  som: SomKey;
-  largura: number;
-  ativo: boolean;
-  tocando: boolean;
-  aoEscolher: (k: SomKey) => void;
-}) {
-  const r = ROTULO_DO_SOM_NO_APP[som];
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
-      accessibilityLabel={`${r.label}${ativo ? (tocando ? ", tocando" : ", pausado") : ""}`}
-      onPress={() => {
-        toque();
-        aoEscolher(som);
-      }}
-      style={({ pressed }) => ({
-        width: largura || "47%",
-        padding: espaco.lg,
-        borderRadius: canto.dentro + 2,
-        ...curva,
-        borderWidth: ativo ? 1 : StyleSheet.hairlineWidth,
-        borderColor: ativo ? corNoite.escolhidoBorda : corNoite.cartaoBorda,
-        backgroundColor: ativo ? corNoite.escolhidoFundo : corNoite.cartao,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm, minHeight: 44 }}>
-        <Arte fonte={ARTE_DO_SOM[som]} emoji={r.emoji} tamanho={44} />
-        {tocando ? <Onda tinta={corNoite.onda} altura={20} voltas={6} /> : null}
-      </View>
-      <Text
-        style={{ marginTop: espaco.sm, ...fonte.forte, ...escala.legenda, color: corNoite.texto }}
-      >
-        {r.label}
-      </Text>
-      <Text style={{ marginTop: 2, ...fonte.normal, ...escala.nota, color: corNoite.textoApagado }}>
-        {r.sub}
-      </Text>
-    </Pressable>
-  );
-});
 
 /**
  * Quanto falta para desligar: o ÚNICO relógio desta tela, e só ele se
@@ -501,7 +534,7 @@ function MiniTocador({
           </View>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-          <Arte fonte={ARTE_DO_SOM[som]} emoji={r.emoji} tamanho={36} />
+          <ArteDaNoite fonte={ARTE_DO_SOM[som]} emoji={r.emoji} tamanho={36} />
           <View style={{ flex: 1 }}>
             <Text
               numberOfLines={1}
@@ -574,19 +607,6 @@ function BotaoDoTocador({
       {children}
     </Pressable>
   );
-}
-
-function Arte({ fonte: arte, emoji, tamanho }: { fonte?: number; emoji: string; tamanho: number }) {
-  if (arte)
-    return (
-      <Image
-        source={arte}
-        style={{ width: tamanho, height: tamanho }}
-        contentFit="contain"
-        accessible={false}
-      />
-    );
-  return <Text style={{ fontSize: tamanho * 0.86 }}>{emoji}</Text>;
 }
 
 /* ── A história da noite ──────────────────────────────────────────────────── */
@@ -749,7 +769,11 @@ function HistoriaDaNoite({
             paddingHorizontal: margem.foco,
           }}
         >
-          <Arte fonte={FIGURA_DA_HISTORIA[historia.chave]} emoji={historia.emoji} tamanho={96} />
+          <ArteDaNoite
+            fonte={FIGURA_DA_HISTORIA[historia.chave]}
+            emoji={historia.emoji}
+            tamanho={96}
+          />
           <Text
             accessibilityRole="header"
             style={{

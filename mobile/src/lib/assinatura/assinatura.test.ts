@@ -3,10 +3,19 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { semComentarios } from "@/lib/sem-comentarios";
 import { ASSINATURA_NO_APP } from "~/config";
-import { decidirPortao, RECURSOS, type Recurso } from "~/lib/assinatura/plano";
+import {
+  decidirPortao,
+  MINUTOS_DA_PROVA,
+  NOME_DO_PLANO,
+  RECURSOS,
+  SONS_DA_PROVA,
+  TEMA_DA_PROVA,
+  type Recurso,
+} from "~/lib/assinatura/plano";
 import { VERSAO_DOS_TERMOS } from "~/lib/juridico/aceite";
 import { PRIVACIDADE } from "~/lib/juridico/privacidade";
-import { TERMOS } from "~/lib/juridico/termos";
+import { SECAO_DO_PLUS, TERMOS } from "~/lib/juridico/termos";
+import { SEMANA_DO_CASAL } from "~/lib/jornada/casal";
 
 /**
  * A CATRACA DA ASSINATURA (20/11/2026) — ver `ASSINATURA_NO_APP`.
@@ -30,7 +39,7 @@ function arquivos(dir: string): string[] {
   return fora;
 }
 
-/** As atividades do plano completo e o recurso de cada uma. */
+/** As atividades do Plus e o recurso de cada uma. */
 const PORTOES: Record<string, Recurso> = {
   "meditar.tsx": "meditar",
   "dormir.tsx": "sons",
@@ -97,6 +106,25 @@ describe("os portões", () => {
     });
   }
 
+  test("dentro das quatro com uma parte grátis, o resto passa pela lista", () => {
+    const perguntas: Record<string, string[]> = {
+      "meditar.tsx": ['useAcessoCompleto("meditar")', "minutosLiberados(", "temaLiberado("],
+      "dormir.tsx": ['useAcessoCompleto("sons")', "somLiberado(", "SONS_DA_PROVA"],
+      "mexer.tsx": ['useAcessoCompleto("mexer")', "minutosLiberados("],
+      "bebe.tsx": ['useAcessoCompleto("ler")', 'irParaAOferta("ler")'],
+    };
+    for (const [arquivo, pedacos] of Object.entries(perguntas)) {
+      const s = ler("app", "jornada", arquivo);
+      for (const t of pedacos)
+        expect({ arquivo, t, tem: s.includes(t) }).toEqual({ arquivo, t, tem: true });
+    }
+    /* A carta feita das coisas boas que ela anotou é dela: nunca tem cadeado. */
+    const bebe = ler("app", "jornada", "bebe.tsx");
+    expect(
+      bebe.slice(bebe.indexOf("{cartaDelas ? ("), bebe.indexOf("{!lendoAsDelas ? (")),
+    ).not.toContain("completo");
+  });
+
   test("nada de socorro, documentos ou conta passa por um portão", () => {
     const livres = [
       join("app", "termos.tsx"),
@@ -126,12 +154,32 @@ describe("os portões", () => {
   });
 });
 
+describe("a seção do Plus nos Termos, antes mesmo de ligar", () => {
+  const texto = JSON.stringify(SECAO_DO_PLUS);
+
+  test("diz o nome, a renovação, o cancelamento, o reembolso e a Apple", () => {
+    expect(SECAO_DO_PLUS.titulo).toContain(NOME_DO_PLANO);
+    for (const re of [/se renovam sozinhas/, /Cancele nos Ajustes/, /Reembolsos/, /Apple/])
+      expect(texto).toMatch(re);
+  });
+
+  test("a parte grátis dos Termos é a da lista do app", () => {
+    expect(texto).toContain(
+      `a pausa ${TEMA_DA_PROVA} de até ${Math.max(...MINUTOS_DA_PROVA.meditar)} minutos`,
+    );
+    expect(texto).toContain(`o Mexer de ${Math.max(...MINUTOS_DA_PROVA.mexer)} minutos`);
+    expect(SONS_DA_PROVA.length).toBe(3);
+    expect(texto).toContain("três sons da noite");
+    expect(texto).toContain(`a partir da ${SEMANA_DO_CASAL}ª semana`);
+  });
+});
+
 describe("ligada, os documentos dizem o que se vende", () => {
   test.skipIf(!ASSINATURA_NO_APP)(
-    "os Termos falam do plano completo, da renovação e do cancelamento",
+    "os Termos falam do Mãe Esperta Plus, da renovação e do cancelamento",
     () => {
       const termos = JSON.stringify(TERMOS);
-      expect(termos).toMatch(/plano completo/i);
+      expect(termos).toMatch(/Mãe Esperta Plus/);
       expect(termos).toMatch(/renova/i);
       expect(termos).toMatch(/cancel/i);
       expect(termos).toMatch(/Apple/);
@@ -143,9 +191,9 @@ describe("ligada, os documentos dizem o que se vende", () => {
   });
 
   test.skipIf(!ASSINATURA_NO_APP)(
-    "ligar a venda muda a versão dos Termos (todas aceitam o texto com o plano completo)",
+    "ligar a venda muda a versão dos Termos (todas aceitam o texto com o Plus)",
     () => {
-      /* 2026-12-16 é a versão SEM o plano completo (o texto dele só entra
+      /* 2026-12-16 é a versão SEM o Plus (o texto dele só entra
          com a chave). Ligou? A versão sobe junto. */
       expect(VERSAO_DOS_TERMOS > "2026-12-16").toBe(true);
     },
@@ -153,8 +201,10 @@ describe("ligada, os documentos dizem o que se vende", () => {
 });
 
 describe("desligada, os documentos não falam de venda", () => {
-  test.skipIf(ASSINATURA_NO_APP)("nem os Termos nem a Privacidade citam o plano completo", () => {
-    expect(JSON.stringify(TERMOS)).not.toMatch(/plano completo|assinatura|vitalício/i);
-    expect(JSON.stringify(PRIVACIDADE)).not.toMatch(/plano completo|assinatura|vitalício/i);
+  test.skipIf(ASSINATURA_NO_APP)("nem os Termos nem a Privacidade citam o Plus", () => {
+    expect(JSON.stringify(TERMOS)).not.toMatch(/Esperta Plus|plano completo|assinatura|vitalício/i);
+    expect(JSON.stringify(PRIVACIDADE)).not.toMatch(
+      /Esperta Plus|plano completo|assinatura|vitalício/i,
+    );
   });
 });

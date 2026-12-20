@@ -1,21 +1,32 @@
 import { describe, expect, test } from "bun:test";
 import {
+  acessoCompleto,
   decidirPortao,
   destinoDepois,
   ehDoPlano,
-  itensDoPlano,
+  emOrdemDaProva,
+  minutosLiberados,
+  minutosQueValem,
+  NOME_DO_PLANO,
   origemValida,
   paraOBebe,
+  planoAtual,
   planoDoProduto,
   PRODUTOS,
   RECURSOS,
-  subtituloDaVenda,
-  temPlanoCompleto,
+  rotaDaOferta,
+  SONS_DA_PROVA,
+  somLiberado,
+  temaLiberado,
+  temaQueVale,
+  TEMA_DA_PROVA,
+  temProva,
   TEXTO_DO_CONVITE,
-  tituloDaVenda,
   tituloDoConvite,
   type Recurso,
 } from "~/lib/assinatura/plano";
+import { familiasDeSom } from "@/lib/som-receitas";
+import { temasDisponiveis } from "~/lib/jornada/meditacao";
 
 const TODOS = Object.keys(RECURSOS) as Recurso[];
 
@@ -36,13 +47,14 @@ describe("os produtos da Apple", () => {
   });
 });
 
-describe("o que é grátis e o que é do plano completo", () => {
-  test("grátis: a semana, a Bolha, a aula de hoje, a trilha, as amigas, o perfil e a gratidão", () => {
+describe("o que é grátis e o que é do Plus", () => {
+  test("grátis: a semana, a Bolha, a aula de hoje, a trilha, a Casa, as amigas, o perfil e a gratidão", () => {
     for (const r of [
       "semana",
       "bolha",
       "aulaDeHoje",
       "trilha",
+      "casa",
       "amigas",
       "perfil",
       "gratidao",
@@ -51,10 +63,22 @@ describe("o que é grátis e o que é do plano completo", () => {
     }
   });
 
-  test("do plano: respirar, os sons, mexer, ler para o bebê, para vocês dois e rever aulas", () => {
+  test("do Plus: respirar, os sons, mexer, ler para o bebê, para vocês dois e rever aulas", () => {
     for (const r of ["meditar", "sons", "mexer", "ler", "casal", "reverAulas"] as const) {
       expect({ r, doPlano: ehDoPlano(r) }).toEqual({ r, doPlano: true });
     }
+  });
+
+  test("o nome do plano é um só", () => {
+    expect(NOME_DO_PLANO).toBe("Mãe Esperta Plus");
+  });
+
+  test("as quatro atividades do dia têm uma parte grátis; só o Para vocês dois não tem", () => {
+    for (const r of ["meditar", "sons", "mexer", "ler"] as const)
+      expect({ r, prova: temProva(r) }).toEqual({ r, prova: true });
+    expect(temProva("casal")).toBe(false);
+    /* Uma prova só existe em atividade do plano. */
+    for (const r of TODOS) if (temProva(r)) expect(ehDoPlano(r)).toBe(true);
   });
 
   test("a lista não tem socorro, documentos nem a conta: esses nunca têm portão", () => {
@@ -82,12 +106,71 @@ describe("o portão", () => {
 
   test("o grátis abre; o do plano abre para quem tem e convida quem não tem", () => {
     expect(decidirPortao({ ...base, recurso: "trilha" })).toBe("liberado");
-    expect(decidirPortao({ ...base, recurso: "meditar" })).toBe("convite");
-    expect(decidirPortao({ ...base, recurso: "meditar", temPlano: true })).toBe("liberado");
+    expect(decidirPortao({ ...base, recurso: "casal" })).toBe("convite");
+    expect(decidirPortao({ ...base, recurso: "casal", temPlano: true })).toBe("liberado");
   });
 
   test("sem saber ainda, espera (não pisca o convite para quem assina)", () => {
-    expect(decidirPortao({ ...base, recurso: "mexer", conhecido: false })).toBe("esperando");
+    expect(decidirPortao({ ...base, recurso: "casal", conhecido: false })).toBe("esperando");
+  });
+
+  test("com uma parte grátis, a porta abre para todas, na hora", () => {
+    for (const recurso of ["meditar", "sons", "mexer", "ler"] as const)
+      for (const conhecido of [true, false])
+        expect(decidirPortao({ ...base, recurso, conhecido })).toBe("liberado");
+  });
+});
+
+describe("a atividade inteira, ou só a prova", () => {
+  const base = {
+    chaveLigada: true,
+    emCuidado: false,
+    conhecido: true,
+    temPlano: false,
+    recurso: "sons" as Recurso,
+  };
+
+  test("só há cadeado com a venda ligada, fora do luto, e sabendo que ela não tem", () => {
+    expect(acessoCompleto(base)).toBe(false);
+    expect(acessoCompleto({ ...base, chaveLigada: false })).toBe(true);
+    expect(acessoCompleto({ ...base, emCuidado: true })).toBe(true);
+    expect(acessoCompleto({ ...base, conhecido: false })).toBe(true);
+    expect(acessoCompleto({ ...base, temPlano: true })).toBe(true);
+    expect(acessoCompleto({ ...base, recurso: "trilha" })).toBe(true);
+  });
+
+  test("respirar: o tema sem palavras, com um ou dois minutos", () => {
+    expect(minutosLiberados("meditar", 2, false)).toBe(true);
+    expect(minutosLiberados("meditar", 5, false)).toBe(false);
+    expect(minutosLiberados("meditar", 10, true)).toBe(true);
+    /* O padrão da tela (5) vira o maior da prova, e nunca um botão trancado. */
+    expect(minutosQueValem("meditar", 5, false)).toBe(2);
+    expect(minutosQueValem("meditar", 1, false)).toBe(1);
+    expect(minutosQueValem("meditar", 5, true)).toBe(5);
+    expect(minutosQueValem("mexer", 10, false)).toBe(2);
+  });
+
+  test("o tema grátis existe na gestação, no pós-parto e no luto, e vale no lugar do trancado", () => {
+    for (const posParto of [false, true])
+      for (const cuidado of [false, true]) {
+        const temas = temasDisponiveis({ cuidado, posParto });
+        expect(temas.some((t) => t.tema === TEMA_DA_PROVA)).toBe(true);
+        for (let i = 0; i < temas.length; i++) {
+          expect(temaQueVale(temas, i, true)).toBe(i);
+          expect(temaLiberado(temas[temaQueVale(temas, i, false)]!.tema, false)).toBe(true);
+        }
+        const ordem = emOrdemDaProva(temas, false);
+        expect(ordem[0]!.tema).toBe(TEMA_DA_PROVA);
+        expect([...ordem].sort()).toEqual([...temas].sort());
+        expect(emOrdemDaProva(temas, true)).toBe(temas);
+      }
+  });
+
+  test("os sons grátis existem no catálogo, e o resto é do Plus", () => {
+    const todos = familiasDeSom(false).flatMap((f) => f.sons);
+    for (const s of SONS_DA_PROVA) expect(todos).toContain(s);
+    expect(todos.filter((s) => somLiberado(s, false)).length).toBe(SONS_DA_PROVA.length);
+    expect(todos.every((s) => somLiberado(s, true))).toBe(true);
   });
 });
 
@@ -95,20 +178,25 @@ describe("o direito", () => {
   const agora = Date.parse("2026-11-20T12:00:00-03:00");
 
   test("uma assinatura nossa valendo, ou o vitalício", () => {
-    expect(temPlanoCompleto([{ produto: PRODUTOS.anual, expiraEm: agora + 1000 }], agora)).toBe(
-      true,
-    );
-    expect(temPlanoCompleto([{ produto: PRODUTOS.mensal }], agora)).toBe(true);
-    expect(temPlanoCompleto([{ produto: PRODUTOS.vitalicio }], agora)).toBe(true);
+    expect(planoAtual([{ produto: PRODUTOS.anual, expiraEm: agora + 1000 }], agora)).toBe("anual");
+    expect(planoAtual([{ produto: PRODUTOS.mensal }], agora)).toBe("mensal");
+    expect(planoAtual([{ produto: PRODUTOS.vitalicio }], agora)).toBe("vitalicio");
+  });
+
+  test("quem assina e comprou o vitalício tem o vitalício", () => {
+    expect(
+      planoAtual(
+        [{ produto: PRODUTOS.mensal, expiraEm: agora + 9 }, { produto: PRODUTOS.vitalicio }],
+        agora,
+      ),
+    ).toBe("vitalicio");
   });
 
   test("vencida, revogada (reembolso) ou de outro produto não vale", () => {
-    expect(temPlanoCompleto([{ produto: PRODUTOS.anual, expiraEm: agora - 1 }], agora)).toBe(false);
-    expect(temPlanoCompleto([{ produto: PRODUTOS.vitalicio, revogadaEm: agora - 5 }], agora)).toBe(
-      false,
-    );
-    expect(temPlanoCompleto([{ produto: "br.com.obstetrica.app.outra" }], agora)).toBe(false);
-    expect(temPlanoCompleto([], agora)).toBe(false);
+    expect(planoAtual([{ produto: PRODUTOS.anual, expiraEm: agora - 1 }], agora)).toBeNull();
+    expect(planoAtual([{ produto: PRODUTOS.vitalicio, revogadaEm: agora - 5 }], agora)).toBeNull();
+    expect(planoAtual([{ produto: "br.com.obstetrica.app.outra" }], agora)).toBeNull();
+    expect(planoAtual([], agora)).toBeNull();
   });
 });
 
@@ -127,6 +215,10 @@ describe("a navegação da tela de venda", () => {
     expect(origemValida("perfil")).toBe("perfil");
     expect(origemValida("outra")).toBeNull();
   });
+
+  test("o cadeado abre a tela do plano na atividade dele", () => {
+    expect(rotaDaOferta("sons")).toBe("/assinatura?origem=portao&foco=sons");
+  });
 });
 
 /** As palavras que dariam gênero ao bebê, ou que prometem efeito de saúde. */
@@ -139,30 +231,11 @@ describe("o que a tela diz", () => {
     expect(paraOBebe("Helena")).toBe("Helena");
     expect(paraOBebe("  ")).toBe("o bebê");
     expect(paraOBebe(null)).toBe("o bebê");
-    expect(tituloDaVenda("Theo")).toBe("Libere o plano completo para você e Theo");
-    expect(tituloDaVenda(null)).toBe("Libere o plano completo para você e o bebê");
-  });
-
-  test("o subtítulo chama ela pelo nome quando sabe", () => {
-    expect(subtituloDaVenda("Marina")).toMatch(/^Marina, mais momentos/);
-    expect(subtituloDaVenda(null)).toMatch(/^Mais momentos/);
-  });
-
-  test("a lista só tem o que existe no app hoje", () => {
-    const itens = itensDoPlano("Helena");
-    expect(itens.length).toBe(5);
-    expect(itens.join(" ")).not.toMatch(/Rever as aulas/);
-    expect(itens).toContain("Leituras em voz alta para Helena");
   });
 
   test("nenhum texto dá gênero ao bebê nem promete efeito de saúde", () => {
     const textos = [
-      tituloDaVenda("Helena"),
-      tituloDaVenda(null),
-      subtituloDaVenda("Marina"),
-      subtituloDaVenda(null),
-      ...itensDoPlano("Helena"),
-      ...itensDoPlano(null),
+      ...TODOS.map((r) => (RECURSOS[r] as { prova?: string | null }).prova ?? ""),
       TEXTO_DO_CONVITE,
       ...TODOS.flatMap((r) => [tituloDoConvite(r, "Helena"), tituloDoConvite(r, null)]),
     ];

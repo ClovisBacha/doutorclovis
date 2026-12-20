@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
+import Lock from "lucide-react-native/icons/lock";
 import Volume2 from "lucide-react-native/icons/volume-2";
 import VolumeX from "lucide-react-native/icons/volume-x";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -26,11 +27,7 @@ import { periodoDaHora } from "@/lib/frases-do-mascote";
 import { ehGratidao, PREFIXO_GRATIDAO, textoDaGratidao, type Gratidao } from "@/lib/gratidao";
 import { paraLike } from "@/lib/like-seguro";
 import { haQuantoTempo } from "@/lib/quando-foi";
-import {
-  CORACOES_DA_CARTA,
-  FIGURA_DO_EXERCICIO,
-  figuraDaCarta,
-} from "~/componentes/figuras-dos-exercicios";
+import { FIGURA_DO_EXERCICIO, figuraDaCarta } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
   ArteDaLinha,
@@ -51,8 +48,9 @@ import {
 import { corDaAtividade } from "~/componentes/jornada/cores";
 import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
 import { FolhaDeSons, type SomEscolhido } from "~/componentes/jornada/folha-de-sons";
+import { CoracoesSubindo, LinhaQueTroca } from "~/componentes/jornada/leitura-da-carta";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
-import { Entrada, lacoQueDescansa, useMovimentoReduzido } from "~/componentes/movimento";
+import { Entrada } from "~/componentes/movimento";
 import { tocarSomDeFundo, type SomDeFundo } from "~/lib/audio/som-de-fundo";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import {
@@ -68,6 +66,8 @@ import { CHAVE_CARTAS_LIDAS } from "~/lib/jornada/momentos";
 import { supabase } from "~/servidor/supabase";
 import { ALVO_MINIMO, cor, escala, espaco, fonte, margem } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
+import { irParaAOferta } from "~/componentes/assinatura/cadeado";
+import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
 
 /**
  * A CARTA PARA O BEBÊ — o `BondingBlock` do app antigo: ela lê em voz alta,
@@ -117,7 +117,8 @@ const GRATIDOES_DA_BANCADA: Gratidao[] = [
 
 type Etapa = "intro" | "lista" | "leitura" | "fim";
 
-/** O portão do plano completo (com a chave da assinatura desligada, abre direto). */
+/** O portão do Plus: abre para todas, porque há uma parte grátis; o resto tem o
+    cadeado lá dentro (com a chave da assinatura desligada, tudo abre direto). */
 export default function TelaDaLeitura() {
   return (
     <PortaoDoPlano recurso="ler">
@@ -128,6 +129,9 @@ export default function TelaDaLeitura() {
 
 function Bebe() {
   const at = useAtividade("bonding");
+  /* Grátis, a carta de hoje (e a das coisas boas que ela anotou, que é dela);
+     com o Plus, o álbum inteiro (`assinatura/plano.ts`). */
+  const completo = useAcessoCompleto("ler");
   const loja = useLoja();
   const [etapa, setEtapa] = useState<Etapa>("intro");
   const [linha, setLinha] = useState(0);
@@ -589,7 +593,11 @@ function Bebe() {
           ) : null}
           {/* O álbum: sem ele, cada carta some no dia seguinte. */}
           {!lendoAsDelas ? (
-            <Link texto="Ver todas as cartas" aoTocar={() => setEtapa("lista")} />
+            <Link
+              texto="Ver todas as cartas"
+              trancado={!completo}
+              aoTocar={() => (completo ? setEtapa("lista") : irParaAOferta("ler"))}
+            />
           ) : null}
         </ScrollView>
       </>
@@ -616,10 +624,20 @@ function Bebe() {
   );
 }
 
-function Link({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
+function Link({
+  texto,
+  aoTocar,
+  trancado,
+}: {
+  texto: string;
+  aoTocar: () => void;
+  /** É do Plus: o cadeado ao lado do texto. */
+  trancado?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={trancado ? `${texto}, do Plus` : texto}
       onPress={() => {
         toque();
         aoTocar();
@@ -629,10 +647,14 @@ function Link({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
         alignSelf: "center",
         minHeight: ALVO_MINIMO,
         paddingHorizontal: espaco.md,
+        flexDirection: "row",
+        alignItems: "center",
         justifyContent: "center",
+        gap: 6,
         opacity: pressed ? 0.55 : 1,
       })}
     >
+      {trancado ? <Lock size={14} color={PALETA.acao} strokeWidth={2.6} /> : null}
       <Text style={{ ...fonte.forte, ...escala.legenda, color: PALETA.acao }}>{texto}</Text>
     </Pressable>
   );
@@ -668,175 +690,5 @@ function BotaoComAcoes({
     >
       {children}
     </View>
-  );
-}
-
-/**
- * A linha da carta: a velha sai (some e sobe um pouco), e só então a nova
- * entra (aparece e assenta). Antes a velha sumia seca.
- */
-function LinhaQueTroca({ texto, chave }: { texto: string; chave: string }) {
-  const reduzido = useMovimentoReduzido();
-  const [visivel, setVisivel] = useState({ texto, chave });
-  const [saindo, setSaindo] = useState(false);
-  const v = useRef(new Animated.Value(reduzido ? 1 : 0)).current;
-  const pedida = useRef({ texto, chave });
-  pedida.current = { texto, chave };
-
-  useEffect(() => {
-    if (chave === visivel.chave) return;
-    if (reduzido) setVisivel({ texto, chave });
-    else setSaindo(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave]);
-
-  useEffect(() => {
-    if (!saindo) return;
-    const a = Animated.timing(v, {
-      toValue: 0,
-      duration: 110,
-      easing: Easing.in(Easing.quad),
-      useNativeDriver: true,
-    });
-    a.start(() => {
-      setVisivel(pedida.current);
-      setSaindo(false);
-    });
-    return () => a.stop();
-  }, [saindo, v]);
-
-  useEffect(() => {
-    if (reduzido) {
-      v.setValue(1);
-      return;
-    }
-    v.setValue(0);
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [visivel.chave, reduzido, v]);
-
-  return (
-    <Animated.Text
-      accessibilityLiveRegion="polite"
-      style={{
-        maxWidth: 384,
-        textAlign: "center",
-        ...fonte.display,
-        ...escala.titulo1,
-        lineHeight: 40,
-        fontWeight: "500",
-        letterSpacing: -0.2,
-        color: cor.texto,
-        opacity: v,
-        transform: [
-          {
-            translateY: v.interpolate({
-              inputRange: [0, 1],
-              outputRange: [saindo ? -8 : 8, 0],
-            }),
-          },
-        ],
-      }}
-    >
-      {visivel.texto}
-    </Animated.Text>
-  );
-}
-
-/**
- * Os corações subindo (`dcHeartRise` do site): cinco, os do ar da Casa, em colunas
- * que mudam com o dia, cada um no seu tempo. Eles sobem algumas vezes e
- * descansam; param com a folha de sons aberta e com o app fora da tela. Com
- * "Reduzir movimento", nenhum.
- */
-function CoracoesSubindo({ dia, parados }: { dia: number; parados: boolean }) {
-  const reduzido = useMovimentoReduzido();
-  const [ativo, setAtivo] = useState(AppState.currentState === "active");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => setAtivo(s === "active"));
-    return () => sub.remove();
-  }, []);
-  const { height } = useWindowDimensions();
-  const coracoes = useMemo(
-    () =>
-      Array.from({ length: 5 }, (_, i) => ({
-        esquerda: 8 + ((i * 17 + dia * 7) % 84),
-        atraso: ((i * 1.3) % 5) * 1000,
-        duracao: (6 + (i % 3) * 2) * 1000,
-        figura: CORACOES_DA_CARTA[i % CORACOES_DA_CARTA.length]!,
-        tamanho: i % 2 === 0 ? 24 : 18,
-      })),
-    [dia],
-  );
-  if (reduzido) return null;
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false}>
-      {coracoes.map((c, i) => (
-        <Coracao key={i} {...c} subida={height * 0.64} parado={parados || !ativo} />
-      ))}
-    </View>
-  );
-}
-
-function Coracao({
-  esquerda,
-  atraso,
-  duracao,
-  figura,
-  tamanho,
-  subida,
-  parado,
-}: {
-  esquerda: number;
-  atraso: number;
-  duracao: number;
-  figura: number;
-  tamanho: number;
-  subida: number;
-  parado: boolean;
-}) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (parado) return;
-    const anim = Animated.sequence([
-      Animated.delay(atraso),
-      lacoQueDescansa(
-        Animated.timing(v, {
-          toValue: 1,
-          duration: duracao,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ),
-    ]);
-    anim.start();
-    return () => {
-      anim.stop();
-      v.setValue(0);
-    };
-  }, [v, atraso, duracao, parado]);
-  return (
-    <Animated.Image
-      source={figura}
-      resizeMode="contain"
-      style={{
-        position: "absolute",
-        left: `${esquerda}%`,
-        bottom: "6%",
-        width: tamanho,
-        height: tamanho,
-        opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.85, 0] }),
-        transform: [
-          { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [30, -subida] }) },
-          { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.2] }) },
-        ],
-      }}
-    />
   );
 }

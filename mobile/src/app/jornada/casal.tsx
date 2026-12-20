@@ -6,10 +6,9 @@ import MessageCircle from "lucide-react-native/icons/message-circle";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import Wind from "lucide-react-native/icons/wind";
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
-import { ROTULO_DO_ALVO, SESSAO_DO_CASAL, type BlocoDoCasal } from "@/lib/sessao-do-casal";
+import { useEffect, useState, type ReactNode } from "react";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ROTULO_DO_ALVO, SESSAO_DO_CASAL } from "@/lib/sessao-do-casal";
 import { VOZ_REGRAVADA } from "~/lib/audio/regravadas";
 import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
@@ -26,21 +25,18 @@ import {
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
 import { corNoite } from "~/componentes/jornada/cores";
-import { FiguraParada } from "~/componentes/jornada/figura-movimento";
+import { FiguraDoCasal } from "~/componentes/jornada/figura-do-casal";
 import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
-import { useMovimentoReduzido } from "~/componentes/movimento";
 import { pararCanal, tocarVoz } from "~/lib/audio/voz";
 import { VOZ_DA_NOITE } from "~/lib/audio/vozes";
 import {
   BLOCOS_COM_PRESSAO,
   blocosDoCasalNoApp,
   casalAberto,
+  GESTOS_DO_CASAL,
   SEMANA_DO_CASAL,
   TEXTO_SEM_VOZ_DO_CASAL,
 } from "~/lib/jornada/casal";
-import { escurecer } from "~/lib/cor";
-import { desenhoDoCasal } from "~/lib/jornada/figura-casal";
-import { coresDaFigura } from "~/lib/jornada/figura-cores";
 import { FALA_DO_CASAL } from "~/lib/jornada/bolha-nos-cuidados";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { canto, curva, escala, espaco, fonte, margem } from "~/tema";
@@ -79,14 +75,10 @@ const BLOCOS_DO_CASAL = blocosDoCasalNoApp();
 /** As duas canecas juntas, no desenho da Casa. */
 const ARTE_DO_CASAL = FIGURA_DO_EXERCICIO.casal;
 
-/** Os três gestos que eles treinam. */
-const GESTOS: readonly { icone: typeof Wind; texto: string }[] = [
-  { icone: Wind, texto: "A respiração de um seguindo a do outro" },
-  { icone: Hand, texto: "A pressão da mão na base das costas" },
-  { icone: MessageCircle, texto: "Uma palavra combinada, que vale no dia" },
-];
+/** O ícone de cada gesto que eles treinam (o texto é o de `GESTOS_DO_CASAL`). */
+const ICONE_DO_GESTO = { respirar: Wind, "mao-no-sacro": Hand, palavra: MessageCircle } as const;
 
-/** O portão do plano completo (com a chave da assinatura desligada, abre direto). */
+/** O portão do Plus (com a chave da assinatura desligada, abre direto). */
 export default function TelaDoCasal() {
   return (
     <PortaoDoPlano recurso="casal">
@@ -202,21 +194,24 @@ function Casal() {
           Vocês treinam juntos três gestos de parceria, sem pressa, e podem repetir quando quiserem.
         </Text>
         <View style={{ marginTop: espaco.xl, gap: espaco.md }}>
-          {GESTOS.map(({ icone: Icone, texto }) => (
-            <View
-              key={texto}
-              style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}
-            >
-              <Ficha fundo="rgba(185,168,255,0.2)" tamanho={32}>
-                <Icone size={16} color={corNoite.lilas} strokeWidth={2.2} />
-              </Ficha>
-              <Text
-                style={{ flex: 1, ...fonte.media, ...escala.legenda, color: corNoite.textoForte }}
+          {GESTOS_DO_CASAL.map(({ figura, texto }) => {
+            const Icone = ICONE_DO_GESTO[figura];
+            return (
+              <View
+                key={texto}
+                style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}
               >
-                {texto}
-              </Text>
-            </View>
-          ))}
+                <Ficha fundo="rgba(185,168,255,0.2)" tamanho={32}>
+                  <Icone size={16} color={corNoite.lilas} strokeWidth={2.2} />
+                </Ficha>
+                <Text
+                  style={{ flex: 1, ...fonte.media, ...escala.legenda, color: corNoite.textoForte }}
+                >
+                  {texto}
+                </Text>
+              </View>
+            );
+          })}
         </View>
         <Text
           style={{
@@ -289,7 +284,7 @@ function Casal() {
         <View
           style={{ marginTop: 28, height: 112, alignItems: "center", justifyContent: "center" }}
         >
-          <Figura tipo={bloco.figura} parado={pausado} />
+          <FiguraDoCasal tipo={bloco.figura} parado={pausado} />
         </View>
         <Text
           key={bloco.id}
@@ -427,171 +422,3 @@ function BotaoClaro({ rotulo, aoTocar }: { rotulo: string; aoTocar: () => void }
     </Pressable>
   );
 }
-
-/* A figura: 149 × 112 na tela, desenhada em 120 × 90. */
-const LARGURA = 149;
-const ALTURA = 112;
-const ESCALA_DO_DESENHO = Math.min(LARGURA / 120, ALTURA / 90);
-const DY = (ALTURA - 90 * ESCALA_DO_DESENHO) / 2;
-
-const TRACO = { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.6, fill: "none" } as const;
-
-/**
- * A personagem na noite: a blusa é o lilás da noite como ele é (no dia, a cor
- * da atividade é aberta em pastel; aqui ela já é clara), e o resto é o do
- * Mexer — a legging lilás e o cabelo castanho aparecem bem no escuro.
- */
-const CORES_DA_NOITE = {
-  ...coresDaFigura(corNoite.lilas),
-  roupa: corNoite.lilas,
-  roupaSombra: escurecer(corNoite.lilas, 0.16),
-  apoio: "rgba(255,255,255,0.24)",
-  apoioSombra: "rgba(255,255,255,0.16)",
-  alvo: corNoite.alvoDaFigura,
-};
-
-const DESENHOS_DO_CASAL = {
-  "mao-no-sacro": desenhoDoCasal("mao-no-sacro"),
-  "mao-na-barriga": desenhoDoCasal("mao-na-barriga"),
-} as const;
-
-/**
- * Uma das duas respirações (`dc-casal-respira`): 0,9 → 1,08 → 0,9 em 7 s, com
- * o `ease-in-out` do CSS, no motor nativo. A de trás segue a da frente com
- * 0,35 s. É a respiração guiada: o laço não para enquanto o bloco está na
- * tela (função, e não enfeite) — mas para na pausa e com "reduzir movimento".
- */
-function Respiro({
-  cx,
-  cy,
-  r,
-  atraso,
-  parado,
-}: {
-  cx: number;
-  cy: number;
-  r: number;
-  atraso: number;
-  parado: boolean;
-}) {
-  const reduzido = useMovimentoReduzido();
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduzido || parado) {
-      v.setValue(1);
-      return;
-    }
-    v.setValue(0.9);
-    const curva = Easing.bezier(0.42, 0, 0.58, 1);
-    const laco = Animated.sequence([
-      Animated.delay(atraso),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(v, {
-            toValue: 1.08,
-            duration: 3150,
-            easing: curva,
-            useNativeDriver: true,
-          }),
-          Animated.timing(v, {
-            toValue: 0.9,
-            duration: 3850,
-            easing: curva,
-            useNativeDriver: true,
-          }),
-        ]),
-      ),
-    ]);
-    laco.start();
-    return () => laco.stop();
-  }, [reduzido, parado, atraso, v]);
-  /* A escala em volta do centro do círculo (a vista gira em volta do próprio centro). */
-  const ox = cx * ESCALA_DO_DESENHO - LARGURA / 2;
-  const oy = cy * ESCALA_DO_DESENHO + DY - ALTURA / 2;
-  return (
-    <Animated.View
-      style={{
-        position: "absolute",
-        width: LARGURA,
-        height: ALTURA,
-        transform: [
-          { translateX: ox },
-          { translateY: oy },
-          { scale: v },
-          { translateX: -ox },
-          { translateY: -oy },
-        ],
-      }}
-    >
-      <Svg width={LARGURA} height={ALTURA} viewBox="0 0 120 90">
-        <Circle cx={cx} cy={cy} r={r} {...TRACO} />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/** Os quatro desenhos do site: o ponto âmbar é exatamente onde a mão vai. */
-const Figura = memo(function Figura({
-  tipo,
-  parado,
-}: {
-  tipo: BlocoDoCasal["figura"];
-  parado: boolean;
-}) {
-  if (!tipo) return null;
-  const alvo = corNoite.alvoDaFigura;
-  /* As duas com gente são a personagem do Mexer, de lado no banquinho. */
-  if (tipo === "mao-no-sacro" || tipo === "mao-na-barriga")
-    return (
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <FiguraParada
-          desenho={DESENHOS_DO_CASAL[tipo]}
-          cores={CORES_DA_NOITE}
-          largura={LARGURA}
-          altura={ALTURA}
-        />
-      </View>
-    );
-  return (
-    <View
-      style={{ width: LARGURA, height: ALTURA }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {tipo === "respirar" ? (
-        <>
-          {/* Duas respirações que se encontram: a de trás segue a da frente. */}
-          <Respiro cx={44} cy={45} r={20} atraso={0} parado={parado} />
-          <Respiro cx={78} cy={45} r={14} atraso={350} parado={parado} />
-        </>
-      ) : null}
-      <Svg
-        width={LARGURA}
-        height={ALTURA}
-        viewBox="0 0 120 90"
-        style={{ position: "absolute", left: 0, top: 0 }}
-      >
-        {tipo === "respirar" ? (
-          <>
-            <Circle cx={44} cy={45} r={3} fill={alvo} />
-            <Circle cx={78} cy={45} r={3} fill="rgba(255,255,255,0.45)" />
-          </>
-        ) : null}
-        {tipo === "palavra" ? (
-          <>
-            {/* Duas falas, uma palavra só no meio das duas. */}
-            <Path
-              d="M22 30h34a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H34l-8 8v-8h-4a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6Z"
-              {...TRACO}
-            />
-            <Path
-              d="M98 30H72a6 6 0 0 0-6 6v14a6 6 0 0 0 6 6h20l8 8v-8a6 6 0 0 0 6-6V36a6 6 0 0 0-6-6Z"
-              {...TRACO}
-            />
-            <Circle cx={60} cy={43} r={4} fill={alvo} />
-          </>
-        ) : null}
-      </Svg>
-    </View>
-  );
-});

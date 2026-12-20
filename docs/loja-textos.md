@@ -227,26 +227,32 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.2, build 70)
+**Novidades desta versão** (1.0.3, build 71)
 
 ```
-A Bolha agora lembra de você:
+A Bolha agora lembra de você, a aula ficou mais gostosa de fazer e a Casa cresceu.
 
-• Um recado diferente a cada dia, e conversas sobre o que você contou. Fica tudo só no seu aparelho, e você apaga quando quiser
-• A Bolha aparece pela sua trilha e mora na sua casa, com a roupa de cada cômodo
-• As telas ficaram mais simples: o cuidado de hoje vem logo depois da conversa
+A BOLHA
+• Um recado diferente a cada dia, e conversas sobre o que você contou
+• O que ela lembra fica só no seu aparelho, e você apaga quando quiser
+• Ela aparece pela sua trilha e mora na sua casa, com a roupa de cada cômodo
 
-E o quartinho do bebê cresceu:
+A AULA E AS ATIVIDADES
+• A aula vem em cartões: passe um a um, estoure a bolha do "Você sabia?" e arraste para responder verdadeiro ou falso
+• Figuras novas para respirar, mexer o corpo, ler para o bebê e desacelerar
+• Telas mais simples: o cuidado de hoje vem logo depois da conversa
 
-• 44 itens novos para o quarto, o banho e a cozinha
+A CASA
+• 65 itens novos para o quarto, o banho e a cozinha, com luminárias de teto que você troca
 • Toque num item para mudar o tamanho, girar, virar e colocar na frente ou atrás dos outros
-• 15 missões novas, cada uma com um prêmio
-• Compartilhe o seu quartinho com quem você ama
+• 23 missões novas, cada uma com um prêmio
+• Compartilhe a sua casa com quem você ama
 ```
 
-A 1.0.1 (build 69) ficou só no TestFlight: quem está na loja vai da 1.0 direto
-para a 1.0.2, e por isso o texto junta as duas. A da 1.0 foi "Primeira versão do
-Mãe Esperta."
+A 1.0.1, a 1.0.2 e os builds delas ficaram só no TestFlight: quem está na loja
+vai da 1.0 direto para a 1.0.3, e por isso o texto junta as três. Os números são
+contados do código (61 itens e 8 missões na 1.0; 126 e 31 agora). A da 1.0 foi
+"Primeira versão do Mãe Esperta."
 
 ---
 
@@ -351,9 +357,8 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
-BUILD 68 - WHAT CHANGED (guidelines 2.5.4 and 2.3.6)
-2.5.4: we removed "audio" from UIBackgroundModes. The app no longer plays audio in the background; the sleep sounds keep the screen on and dimmed while they play.
-2.3.6: the Age Rating was updated, Age Assurance is now "None".
+VERSION 1.0.3 (BUILD 71) - WHAT CHANGED SINCE 1.0
+The daily lesson is now shown as cards, the guide character (Bolha) has new messages, and the decorating game (Casa) has new items and missions. No new permissions, no new SDKs, no purchases. What the character remembers stays on the device and can be deleted in the app. The app does not play audio in the background.
 
 CONTA DE DEMONSTRAÇÃO
 E-mail: (crie uma conta de teste povoada e coloque aqui)
@@ -390,29 +395,33 @@ atividades, sem valor em dinheiro.
 
 ---
 
-## Quando a assinatura ligar (o plano completo, 20/11/2026)
+## Quando a assinatura ligar (o Mãe Esperta Plus, 20/11 e 20/12/2026)
 
-O app já tem a venda pronta: a tela do plano completo (anual, mensal e
-vitalício, pela Apple), os portões nas atividades pagas e a compra pelo
-StoreKit, tudo atrás da chave `ASSINATURA_NO_APP` (desligada). Enquanto ela
-estiver desligada, valem os textos acima ("sem compras dentro do app"). No dia
-de ligar, nesta ordem:
+O app já tem a venda pronta: a tela do Mãe Esperta Plus (o carrossel que
+mostra cada atividade funcionando, a tabela Grátis × Plus e os três planos:
+anual, mensal e vitalício, pela Apple), os cadeados nas atividades e a compra
+pelo StoreKit, tudo atrás da chave `ASSINATURA_NO_APP` (desligada). Enquanto
+ela estiver desligada, valem os textos acima ("sem compras dentro do app"). No
+dia de ligar, nesta ordem:
 
 1. **No App Store Connect** (Negócios): aceitar o **Contrato de Apps Pagos** e
    preencher os dados bancários e fiscais.
 2. **Os produtos** (Monetização):
-   - grupo de assinaturas **"Plano Mãe Esperta"**, com
-     `br.com.obstetrica.app.plano.anual` (1 ano, R$ 99,90) e
-     `br.com.obstetrica.app.plano.mensal` (1 mês, R$ 34,90); o anual no nível
-     mais alto do grupo;
-   - não consumível `br.com.obstetrica.app.plano.vitalicio` (R$ 249,90);
+   - grupo de assinaturas **"Mãe Esperta Plus"**, com
+     `br.com.obstetrica.app.plano.anual` ("Plus anual", 1 ano, R$ 99,90) e
+     `br.com.obstetrica.app.plano.mensal` ("Plus mensal", 1 mês, R$ 34,90); o
+     anual no nível mais alto do grupo;
+   - não consumível `br.com.obstetrica.app.plano.vitalicio` ("Plus vitalício",
+     **R$ 249,90**, decisão do dono em 20/12/2026). A tela faz a conta com os
+     preços da loja ("O preço de 2 anos e meio do anual"): mudou um, a frase
+     muda junto;
    - em cada um, o nome e a descrição em português e uma captura da tela de
      venda para a revisão;
    - se quiser, a oferta introdutória do anual (Teste gratuito, 1 semana): a
      tela mostra sozinha, e só para quem tem direito.
 3. **No código**: `ASSINATURA_NO_APP = true` em `mobile/src/config.ts`,
    `VERSAO_DOS_TERMOS` nova (a catraca cobra), `bun mobile/scripts/gerar-juridico.ts`
-   e um build novo. Os Termos ganham sozinhos a seção "O plano completo", e a
+   e um build novo. Os Termos ganham sozinhos a seção "O Mãe Esperta Plus", e a
    Privacidade, a compra pela Apple.
 4. **Os produtos vão JUNTO com esse build** na primeira revisão.
 5. **Os textos da loja**:
@@ -420,11 +429,11 @@ de ligar, nesta ordem:
    - Na descrição, antes de "IMPORTANTE":
 
 ```
-GRÁTIS PARA COMEÇAR
-A semana do bebê, a Bolha, a aula do dia, a trilha, a gratidão e as amigas.
+GRÁTIS PARA SEMPRE
+A semana do bebê, a Bolha, a aula do dia, a trilha, a Casa, a gratidão e as amigas. E um pouco de cada cuidado, todos os dias: uma pausa para respirar, três sons para a noite, dois minutos de movimento e a carta de hoje para o bebê.
 
-O PLANO COMPLETO
-Libera as pausas para respirar e meditar, os sons da noite, o Mexer, as leituras para o bebê e o Para vocês dois. Anual, mensal ou vitalício, pela Apple. As assinaturas se renovam sozinhas até você cancelar, nos Ajustes do iPhone, até 24 horas antes da renovação.
+MÃE ESPERTA PLUS
+Abre tudo: todas as pausas, com até 10 minutos e o programa de 7 dias, todos os sons e as histórias para dormir, o Mexer completo, todas as cartas para o bebê e o Para vocês dois. Anual, mensal ou vitalício, pela Apple. As assinaturas se renovam sozinhas até você cancelar, nos Ajustes do iPhone, até 24 horas antes da renovação.
 
 Termos de uso: https://clovisbacha.github.io/doutorclovis/termos.html
 Privacidade: https://clovisbacha.github.io/doutorclovis/privacidade.html
@@ -434,18 +443,18 @@ Privacidade: https://clovisbacha.github.io/doutorclovis/privacidade.html
 
 ```
 COMPRAS
-O plano completo é vendido pela Apple: br.com.obstetrica.app.plano.anual e br.com.obstetrica.app.plano.mensal (assinaturas do grupo "Plano Mãe Esperta") e br.com.obstetrica.app.plano.vitalicio (compra única). A tela de venda aparece no fim do cadastro e ao tocar em Respirar, Sons, Mexer, Ler para o bebê ou "Para vocês dois"; também pelo Perfil, em "Plano completo". "Restaurar compras" fica na própria tela. As sementinhas continuam sendo pontos do jogo, sem valor em dinheiro.
+O Mãe Esperta Plus é vendido pela Apple: br.com.obstetrica.app.plano.anual e br.com.obstetrica.app.plano.mensal (assinaturas do grupo "Mãe Esperta Plus") e br.com.obstetrica.app.plano.vitalicio (compra única). A tela de venda aparece no fim do cadastro, ao tocar em qualquer item com cadeado em Respirar, Sons, Mexer ou Ler para o bebê, ao abrir "Para vocês dois" e no Perfil, em "Mãe Esperta Plus". Cada atividade tem uma parte grátis, sem compra. "Restaurar compras" fica na própria tela. As sementinhas continuam sendo pontos do jogo, sem valor em dinheiro.
 ```
 
 - O questionário de privacidade não muda: a compra é processada pela
-  Apple, e o app guarda no aparelho só a marca de que o plano está ativo.
+  Apple, e o app guarda no aparelho só qual é o plano dela.
 
-**Para decidir antes de ligar** (o diário, "20/11 (noite)", tem o porquê):
-quem já usa o app perde respirar, sons e Mexer no dia em que a chave ligar
-(vale um período de cortesia); sem o plano, ela faz 2 dos 5 cuidados do dia
-(a aula e a gratidão) e não fecha o dia; o lembrete "Vamos respirar?" cai no
-convite para quem não assina; e o plano segue a conta da Apple, não a do app,
-até existir a validação da compra no servidor.
+**Para decidir antes de ligar** (o diário, "20/11 (noite)" e "20/12"): quem já
+usa o app perde a parte do Plus no dia em que a chave ligar (vale um período de
+cortesia), e o plano segue a conta da Apple, não a do app, até existir a
+validação da compra no servidor. Os outros dois pontos de 20/11 se resolveram
+em 20/12: com a parte grátis, ela fecha os cinco cuidados do dia sem assinar, e
+o lembrete "Vamos respirar?" abre a pausa grátis, e não um convite.
 
 ## Antes de apertar "enviar" (o que só o dono destrava)
 

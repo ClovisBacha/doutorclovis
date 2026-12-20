@@ -11,7 +11,7 @@ import {
   ASSINATURAS,
   PRODUTOS,
   planoDoProduto,
-  temPlanoCompleto,
+  planoAtual,
   type Plano,
 } from "~/lib/assinatura/plano";
 import { ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/assinatura/precos";
@@ -23,7 +23,7 @@ import { ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/assinatura/precos"
  * - o módulo nativo só é carregado aqui, por `import()`, e só no iPhone: com a
  *   chave desligada (`ASSINATURA_NO_APP`) ninguém chama nada daqui, e a web
  *   (a bancada) nunca o carrega;
- * - o DIREITO (ela tem o plano completo?) vem do StoreKit NO APARELHO: uma
+ * - o DIREITO (ela tem o Plus, e qual?) vem do StoreKit NO APARELHO: uma
  *   assinatura nossa ativa, ou o vitalício. O servidor do app é o do site,
  *   congelado. PRÓXIMO PASSO (quando houver servidor do app): validar a
  *   compra na App Store Server API e ligar a compra à conta com o
@@ -49,7 +49,7 @@ export type ResultadoDaCompra =
   | { tipo: "erro"; frase: string };
 
 export type ResultadoDaRestauracao =
-  | { tipo: "restaurou" }
+  | { tipo: "restaurou"; plano: Plano }
   | { tipo: "nada" }
   | { tipo: "erro"; frase: string };
 
@@ -59,8 +59,8 @@ export type ResultadoDaRestauracao =
 let esperando: { sku: string; responder: (r: ResultadoDaCompra) => void } | null = null;
 
 /** Quem quer saber que o direito mudou (o `usar-plano`). */
-const aoMudarDireito = new Set<(temPlano: boolean) => void>();
-export function ouvirDireito(f: (temPlano: boolean) => void): () => void {
+const aoMudarDireito = new Set<(plano: Plano | null) => void>();
+export function ouvirDireito(f: (plano: Plano | null) => void): () => void {
   aoMudarDireito.add(f);
   return () => aoMudarDireito.delete(f);
 }
@@ -76,8 +76,8 @@ function responder(r: ResultadoDaCompra, sku?: string) {
 }
 
 async function aoReceberCompra(compra: Purchase) {
-  const nossa = planoDoProduto(compra.productId) != null;
-  if (!nossa) return;
+  const comprado = planoDoProduto(compra.productId);
+  if (!comprado) return;
   if (compra.purchaseState === "pending") {
     responder({ tipo: "esperando" }, compra.productId);
     return;
@@ -97,13 +97,21 @@ async function aoReceberCompra(compra: Purchase) {
     if (chave) tratadas.delete(chave);
   }
   const revogada = "revocationDateIOS" in compra && (compra.revocationDateIOS ?? 0) > 0;
-  const tem = await lerDireito();
+  const direito = await lerDireito();
   /* A compra que ela ACABOU de fazer vale na hora (mesmo que o StoreKit ainda
      não a liste); uma entregue depois (renovação, aprovação, reembolso) vale
      pelo que o StoreKit diz agora. */
   const acabouDeComprar = esperando?.sku === compra.productId && !revogada;
-  const valeu = acabouDeComprar ? true : (tem ?? !revogada);
-  for (const f of aoMudarDireito) f(valeu);
+  const vale = acabouDeComprar
+    ? direito?.plano === "vitalicio"
+      ? "vitalicio"
+      : comprado
+    : direito
+      ? direito.plano
+      : revogada
+        ? null
+        : comprado;
+  for (const f of aoMudarDireito) f(vale);
   responder({ tipo: "comprou" }, compra.productId);
 }
 
@@ -142,15 +150,16 @@ export function abrirConexao(): Promise<boolean> {
 /* ── O direito ────────────────────────────────────────────────────────── */
 
 /**
- * Ela tem o plano completo NESTE aparelho (na conta da Apple dele)? Nulo:
- * não deu para perguntar (sem StoreKit) — quem chama fica com o que sabia.
+ * O plano dela NESTE aparelho (na conta da Apple dele), ou `plano: null` se
+ * não tem. Nulo: não deu para perguntar (sem StoreKit) — quem chama fica com o
+ * que sabia.
  */
-export async function lerDireito(): Promise<boolean | null> {
+export async function lerDireito(): Promise<{ plano: Plano | null } | null> {
   try {
     if (!(await abrirConexao())) return null;
     const m = await iap();
     const compras = await m.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
-    return temPlanoCompleto(
+    const plano = planoAtual(
       compras.map((c) => ({
         produto: c.productId,
         expiraEm: "expirationDateIOS" in c ? (c.expirationDateIOS ?? null) : null,
@@ -158,6 +167,7 @@ export async function lerDireito(): Promise<boolean | null> {
       })),
       Date.now(),
     );
+    return { plano };
   } catch {
     return null;
   }
@@ -285,8 +295,8 @@ export async function restaurar(): Promise<ResultadoDaRestauracao> {
     if (foiCancelado(codigo)) return { tipo: "nada" };
     return { tipo: "erro", frase: fraseDoErro(codigo) ?? "" };
   }
-  const tem = await lerDireito();
-  if (tem == null) return { tipo: "erro", frase: fraseDoErro("network-error")! };
-  for (const f of aoMudarDireito) f(tem);
-  return tem ? { tipo: "restaurou" } : { tipo: "nada" };
+  const direito = await lerDireito();
+  if (!direito) return { tipo: "erro", frase: fraseDoErro("network-error")! };
+  for (const f of aoMudarDireito) f(direito.plano);
+  return direito.plano ? { tipo: "restaurou", plano: direito.plano } : { tipo: "nada" };
 }

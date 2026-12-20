@@ -92,11 +92,17 @@ export default function Raiz() {
           {/* Folha (pageSheet), como a Central de Emergência do site: a tela
               de trás aparece escurecida em cima, e arrastar para baixo fecha. */}
           <Stack.Screen name="sos" options={{ presentation: "modal" }} />
-          {/* O plano completo sobe de baixo e só sai pelos botões dele (o
-              voltar e o "Agora não" levam ao destino combinado, `depois`). */}
+          {/* A tela do Plus sobe de baixo e só sai pelos botões dele (o
+              voltar e o "Agora não" levam ao destino combinado, `depois`).
+              Em tela cheia: aberta do cadeado de uma atividade (que já é um
+              modal), sem isto ela virava uma folha, com um vão no alto. */}
           <Stack.Screen
             name="assinatura"
-            options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+            options={{
+              presentation: "fullScreenModal",
+              animation: "slide_from_bottom",
+              gestureEnabled: false,
+            }}
           />
         </Stack>
       </ProvedorDeSessao>
@@ -146,7 +152,7 @@ function SegurarAbertura() {
  * SOS fica fora de propósito: ele funciona sem conta e sem rede. Os Termos e a
  * Privacidade também: o cadastro pede que ela os leia ANTES de ter conta, e
  * mandá-la ao login no meio do cadastro apagava o que ela já tinha escrito.
- * E o plano completo (`/assinatura`): o funil de perguntas termina nele, antes
+ * E a tela do Plus (`/assinatura`): o funil de perguntas termina nele, antes
  * do cadastro — a compra é da conta da Apple, e não precisa da nossa.
  */
 const ABERTAS = new Set(["(entrada)", "sos", "termos", "privacidade", "assinatura"]);

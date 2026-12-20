@@ -58,7 +58,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             "O que a Bolha lembra para conversar com você: as respostas que você dá às perguntas dela, como você disse que estava nos últimos dias, o que você costuma aceitar ou deixar para depois, uma cópia das coisas boas que você guardou no diário, os itens que já viu no quartinho e as frases que ela já usou. Fica só no aparelho, nunca vai para o servidor e não entra nos avisos da tela bloqueada. Você vê e apaga tudo em Perfil, “O que a Bolha sabe de você”. No Modo Cuidado, a Bolha não usa nada disso.",
             ...(ASSINATURA_NO_APP
               ? [
-                  "Se você tem o plano completo, uma marca de que ele está ativo, para o app abrir sem esperar a Apple.",
+                  "Se você tem o Mãe Esperta Plus, qual é o seu plano (anual, mensal ou vitalício), para o app abrir sem esperar a Apple.",
                 ]
               : []),
           ],
@@ -95,7 +95,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             "Se a sua conta foi vinculada a um médico pelo site (o app não faz esse vínculo): esse médico vê os movimentos do bebê e o que você registrou nos últimos dias, para o acompanhamento.",
             "A nossa equipe: pessoas autorizadas podem acessar dados para suporte e segurança, e esse acesso fica registrado.",
             ASSINATURA_NO_APP
-              ? "Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple, e as compras e assinaturas do plano completo, que são feitas e cobradas por ela: o app não recebe dados do seu cartão)."
+              ? "Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple, e as compras e assinaturas do Mãe Esperta Plus, que são feitas e cobradas por ela: o app não recebe dados do seu cartão)."
               : "Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple).",
             "Autoridades, quando a lei ou uma ordem judicial exigir.",
           ],

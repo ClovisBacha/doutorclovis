@@ -162,6 +162,33 @@ export function formatarComoALoja(modelo: string, valor: number): string | null 
   return modelo.slice(0, achado.index) + novo + modelo.slice(achado.index + numero.length);
 }
 
+/**
+ * O VITALÍCIO EM ANOS DO ANUAL, para ela comparar sem fazer conta: com 99,90 e
+ * 249,90, "O preço de 2 anos e meio do anual. Depois, é seu." A conta é dos
+ * dois preços que a Apple devolveu, e por isso nunca mente se um deles mudar:
+ * perto (5 centésimos de ano) de um número inteiro de anos, ou de um e meio,
+ * diz esse número; fora disso, "menos que" o inteiro de cima. Sem os dois
+ * preços, ou em moedas diferentes, nada.
+ */
+export function notaDoVitalicio(produtos: readonly ProdutoDaLoja[]): string | null {
+  const anual = produtos.find((p) => p.plano === "anual");
+  const vita = produtos.find((p) => p.plano === "vitalicio");
+  if (!anual?.preco || !vita?.preco || anual.preco <= 0 || vita.preco <= anual.preco) return null;
+  if (anual.moeda && vita.moeda && anual.moeda !== vita.moeda) return null;
+  const anos = vita.preco / anual.preco;
+  if (Math.abs(anos - Math.round(anos)) <= 0.05) {
+    return `O preço de ${emAnos(Math.round(anos))} do anual. Depois, é seu.`;
+  }
+  if (Math.abs(anos - (Math.floor(anos) + 0.5)) <= 0.05) {
+    return `O preço de ${emAnos(Math.floor(anos))} e meio do anual. Depois, é seu.`;
+  }
+  return `Menos que o preço de ${emAnos(Math.ceil(anos))} do anual. Depois, é seu.`;
+}
+
+function emAnos(n: number): string {
+  return n === 1 ? "1 ano" : `${n} anos`;
+}
+
 /* ── O que cada plano diz ─────────────────────────────────────────────── */
 
 /** Os produtos na ordem da tela (anual, mensal, vitalício), só os que vieram. */
@@ -188,9 +215,9 @@ export function porPeriodo(plano: Plano): string {
 /** O texto do botão grande. */
 export function textoDoBotao(plano: Plano): string {
   return plano === "anual"
-    ? "Assinar plano anual"
+    ? "Assinar o anual"
     : plano === "mensal"
-      ? "Assinar plano mensal"
+      ? "Assinar o mensal"
       : "Comprar o vitalício";
 }
 

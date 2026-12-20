@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import Lock from "lucide-react-native/icons/lock";
 import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -895,6 +896,7 @@ export function Escolha({
   ativa,
   aoTocar,
   centro,
+  trancada,
   estilo,
   children,
 }: {
@@ -903,6 +905,8 @@ export function Escolha({
   ativa: boolean;
   aoTocar: () => void;
   centro?: boolean;
+  /** É do Plus: o cadeado num selo no canto, e quem chama leva à tela do plano. */
+  trancada?: boolean;
   estilo?: { width?: `${number}%`; flex?: number };
   children?: ReactNode;
 }) {
@@ -911,7 +915,7 @@ export function Escolha({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: ativa }}
-      accessibilityLabel={rotulo}
+      accessibilityLabel={trancada ? `${rotulo}, do Plus` : rotulo}
       onPress={() => {
         toque();
         aoTocar();
@@ -955,6 +959,28 @@ export function Escolha({
           {rotulo}
         </Text>
       </View>
+      {trancada ? (
+        /* Um selo no canto, meio para fora: ao lado do texto, "10 min" encostava
+           nas bordas num iPhone estreito. */
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: -7,
+            right: -4,
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: paleta.acao,
+            borderWidth: 2,
+            borderColor: cor.branco,
+          }}
+        >
+          <Lock size={11} color={cor.branco} strokeWidth={3} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }

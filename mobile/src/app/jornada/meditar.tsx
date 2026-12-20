@@ -142,6 +142,15 @@ import {
   sombra,
 } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
+import { Cadeado, irParaAOferta } from "~/componentes/assinatura/cadeado";
+import {
+  emOrdemDaProva,
+  minutosLiberados,
+  minutosQueValem,
+  temaLiberado,
+  temaQueVale,
+} from "~/lib/assinatura/plano";
+import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
 
 /**
  * MEDITAR — a meditação guiada do app antigo (`MeditationBlock` do site).
@@ -195,7 +204,8 @@ const rotuloDoSom = (k: Som) => (k === "silencio" ? "Sem som" : ROTULO_DO_SOM_NO
 
 const chaveDeSemSegurar = (uid: string) => `dc-meditar-sem-segurar:${uid}`;
 
-/** O portão do plano completo (com a chave da assinatura desligada, abre direto). */
+/** O portão do Plus: abre para todas, porque há uma parte grátis; o resto tem o
+    cadeado lá dentro (com a chave da assinatura desligada, tudo abre direto). */
 export default function TelaDoMeditar() {
   return (
     <PortaoDoPlano recurso="meditar">
@@ -216,9 +226,14 @@ function Meditar() {
     semanas: at.semana,
     hora: new Date().getHours(),
   });
+  /* Grátis, o "Só respirar" de um ou dois minutos; com o Plus, todos os temas,
+     os dez minutos e o programa (`assinatura/plano.ts`). */
+  const completo = useAcessoCompleto("meditar");
+  const casalCompleto = useAcessoCompleto("casal");
   const [temaIdx, setTemaIdx] = useState<number | null>(null);
-  const tema = temas[Math.min(temaIdx ?? sugerida, temas.length - 1)];
-  const [minutos, setMinutos] = useState<DuracaoMeditar>(DURACAO_PADRAO_MEDITAR);
+  const tema = temas[temaQueVale(temas, temaIdx ?? sugerida, completo)]!;
+  const [minutosDela, setMinutos] = useState<DuracaoMeditar>(DURACAO_PADRAO_MEDITAR);
+  const minutos = minutosQueValem("meditar", minutosDela, completo);
   const [som, setSom] = useState<Som>("pad");
   const [voz, setVoz] = useState(true);
   /* A vibração no ritmo (23/11/2026): ligada, como no Respirar da Apple. */
@@ -258,7 +273,7 @@ function Meditar() {
 
   const registro = lerRegistro(loja.blob[CHAVE_LOG_MEDITACAO]);
   const feitosDoPrograma = progFeitos ?? (Number(loja.blob[CHAVE_DO_PROGRAMA] ?? 0) || 0);
-  const diaAtual = at.cuidado ? null : diaDoPrograma(feitosDoPrograma);
+  const diaAtual = at.cuidado || !completo ? null : diaDoPrograma(feitosDoPrograma);
 
   /* Sair da tela cala tudo: o som de fundo, a amostra e a voz. */
   useEffect(
@@ -577,7 +592,12 @@ function Meditar() {
                     paleta={PALETA}
                     rotulo={`${m} min`}
                     ativa={minutos === m}
-                    aoTocar={() => setMinutos(m)}
+                    trancada={!minutosLiberados("meditar", m, completo)}
+                    aoTocar={() =>
+                      minutosLiberados("meditar", m, completo)
+                        ? setMinutos(m)
+                        : irParaAOferta("meditar")
+                    }
                     centro
                     estilo={{ flex: 1 }}
                   />
@@ -586,18 +606,26 @@ function Meditar() {
 
               <Secao>O que você precisa agora?</Secao>
               <View style={{ gap: espaco.sm }}>
-                {temas.map((t, i) => {
+                {emOrdemDaProva(temas, completo).map((t) => {
                   const ativa = t === tema;
+                  const i = temas.indexOf(t);
+                  const aberto = temaLiberado(t.tema, completo);
                   return (
                     <EscolhaComLegenda
                       key={t.tema}
                       paleta={PALETA}
                       titulo={t.precisa}
-                      legenda={t.tema}
+                      legenda={aberto ? t.tema : `${t.tema} · Plus`}
                       ativa={ativa}
-                      aoTocar={() => setTemaIdx(i)}
+                      aoTocar={() => (aberto ? setTemaIdx(i) : irParaAOferta("meditar"))}
                       antes={<ArteDaLinha fonte={FIGURA_DO_TEMA[t.tema]!} tamanho={44} />}
-                      depois={i === sugerida ? <SeloDoDia ativa={ativa} /> : null}
+                      depois={
+                        !aberto ? (
+                          <Cadeado />
+                        ) : completo && i === sugerida ? (
+                          <SeloDoDia ativa={ativa} />
+                        ) : null
+                      }
                     />
                   );
                 })}
@@ -646,11 +674,21 @@ function Meditar() {
               "Para vocês dois" é preparação para o parto: só na gestação,
               fora do Modo Cuidado, da 28ª semana em diante (`casalAberto`). */}
           <View style={{ marginTop: espaco.xl, gap: espaco.md }}>
+            {!completo ? (
+              <LinhaDaAtividade
+                arte={<ArteDaLinha fonte={FIGURA_DO_EXERCICIO.meditar} tamanho={44} />}
+                titulo={`O programa de ${PROGRAMA.length} dias`}
+                legenda="Um passo por dia, com a voz guiando · Plus"
+                direita={<Cadeado />}
+                aoTocar={() => irParaAOferta("meditar")}
+              />
+            ) : null}
             {casalAberto({ cuidado: at.cuidado, posParto: at.pos, semana: at.semana }) ? (
               <LinhaDaAtividade
                 arte={<ArteDaLinha fonte={ARTE_DO_CASAL} tamanho={44} />}
                 titulo="Para vocês dois"
                 legenda="10 min com quem vai estar com você no parto"
+                direita={casalCompleto ? undefined : <Cadeado />}
                 aoTocar={() => {
                   pararAmostra();
                   router.push("/jornada/casal");

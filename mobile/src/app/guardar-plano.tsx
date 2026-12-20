@@ -135,7 +135,7 @@ export default function GuardarOPlano() {
 
   function depoisDoQueMuda() {
     /* A venda no fim do funil (20/11/2026): com a assinatura ligada
-       (`vendaLigada`, a chave `ASSINATURA_NO_APP`), o plano completo vem
+       (`vendaLigada`, a chave `ASSINATURA_NO_APP`), a tela do Plus vem
        aqui, e fechar ou comprar volta para a revelação da semana. A tela de
        venda se cala sozinha no Modo Cuidado. */
     if (vendaLigada())

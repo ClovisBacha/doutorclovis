@@ -52,5 +52,12 @@ export const TEXTO_SEM_VOZ_DO_CASAL: Readonly<Record<string, { site: string; app
   },
 };
 
+/** Os três gestos que eles treinam (a abertura da sessão e a amostra do Plus). */
+export const GESTOS_DO_CASAL = [
+  { figura: "respirar", texto: "A respiração de um seguindo a do outro" },
+  { figura: "mao-no-sacro", texto: "A pressão da mão na base das costas" },
+  { figura: "palavra", texto: "Uma palavra combinada, que vale no dia" },
+] as const satisfies readonly { figura: NonNullable<BlocoDoCasal["figura"]>; texto: string }[];
+
 /** Os blocos em que se pede pressão: ela pode pedir mais leve, ou parar. */
 export const BLOCOS_COM_PRESSAO: ReadonlySet<string> = new Set(["casal-07", "casal-08"]);

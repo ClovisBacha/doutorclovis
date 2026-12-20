@@ -64,7 +64,7 @@ describe("os erros da Apple viram frase calma", () => {
     expect(estaEsperandoAprovacao("deferred-payment")).toBe(true);
     expect(estaEsperandoAprovacao("pending")).toBe(true);
     expect(estaEsperandoAprovacao("network-error")).toBe(false);
-    expect(FRASE_ESPERANDO_APROVACAO).toMatch(/libera sozinho/);
+    expect(FRASE_ESPERANDO_APROVACAO).toMatch(/abre sozinho/);
     expect(FRASE_NADA_A_RESTAURAR).toMatch(/Não encontramos/);
   });
 

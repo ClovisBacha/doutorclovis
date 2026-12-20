@@ -8,12 +8,12 @@ import { useSessao } from "~/lib/sessao";
 import { veu } from "~/tema";
 
 /**
- * O PLANO COMPLETO — a tela de venda (anual, mensal e vitalício, pela Apple).
+ * O MÃE ESPERTA PLUS — a tela do plano (anual, mensal e vitalício, pela Apple).
  * O desenho e as regras moram em `componentes/assinatura/tela.tsx`.
  *
  * O CONTRATO com quem abre (o funil antes do cadastro, um portão, o Perfil):
  *
- *   router.replace({ pathname: "/assinatura", params: { depois: "<rota>", origem: "plano" | "portao" | "perfil" } })
+ *   router.replace({ pathname: "/assinatura", params: { depois: "<rota>", origem: "plano" | "portao" | "perfil", foco: "<atividade>" } })
  *
  * Fechar ("Agora não", o voltar) ou comprar → `router.replace(depois)`; sem
  * `depois` (ou um `depois` que não é rota do app), volta para quem abriu, e

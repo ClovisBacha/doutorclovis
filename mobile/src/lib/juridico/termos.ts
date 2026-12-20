@@ -16,27 +16,27 @@ import { numerarSecoes, type DocumentoJuridico, type Secao } from "~/lib/juridic
  * antes da loja (ver `docs/juridico/LEIA-ME.md`).
  */
 /**
- * O PLANO COMPLETO (a assinatura, 20/11/2026): esta seção só entra com a venda
+ * O MÃE ESPERTA PLUS (a assinatura, 20/11/2026; o nome é de 20/12): esta seção só entra com a venda
  * ligada (`ASSINATURA_NO_APP`). Ligou a chave? `VERSAO_DOS_TERMOS` muda junto
  * (a catraca `assinatura.test.ts` cobra), para todas aceitarem o texto novo.
  * O que é grátis e o que é do plano mora em `lib/assinatura/plano.ts`.
  */
-const SECAO_DO_PLANO_COMPLETO: Secao = {
-  titulo: "O plano completo",
+export const SECAO_DO_PLUS: Secao = {
+  titulo: "O Mãe Esperta Plus",
   blocos: [
-    "O app tem uma parte grátis (a semana do bebê, a Bolha, a aula de hoje, a trilha, as Amigas e a gratidão) e o plano completo (as pausas para respirar e meditar, os sons e as histórias da noite, o Mexer, as leituras para o bebê e o momento Para vocês dois). O plano completo é vendido pela Apple, como assinatura anual ou mensal, ou como compra única (o vitalício).",
+    "O app tem uma parte grátis, que continua grátis: a semana do bebê, a Bolha, a aula de hoje, a trilha, a Casa, as Amigas, a gratidão e uma parte de cada cuidado (a pausa Só respirar de até 2 minutos, três sons da noite, o Mexer de 2 minutos e a carta de hoje para o bebê). O Mãe Esperta Plus é o plano pago, e abre o resto: todas as pausas para respirar e meditar, com até 10 minutos, e o programa de 7 dias; todos os sons e as histórias da noite; o Mexer de até 10 minutos; todas as cartas para o bebê; e o momento Para vocês dois, a partir da 28ª semana. O Plus é vendido pela Apple, como assinatura anual ou mensal, ou como compra única (o vitalício).",
     {
       lista: [
-        "O preço, a duração e o que o plano traz aparecem na tela antes da compra. A cobrança é feita na sua conta da Apple, na confirmação da compra e a cada renovação.",
-        "As assinaturas se renovam sozinhas pelo mesmo período e pelo mesmo preço, até você cancelar. Cancele nos Ajustes do iPhone (o seu nome > Assinaturas) até 24 horas antes da renovação: o plano continua até o fim do período já pago.",
+        "O preço, a duração e o que o Plus traz aparecem na tela antes da compra. A cobrança é feita na sua conta da Apple, na confirmação da compra e a cada renovação.",
+        "As assinaturas se renovam sozinhas pelo mesmo período e pelo mesmo preço, até você cancelar. Cancele nos Ajustes do iPhone (o seu nome > Assinaturas) até 24 horas antes da renovação: o Plus continua até o fim do período já pago.",
         "Se houver um período grátis, a cobrança começa no fim dele, a não ser que você cancele antes; o que não for usado do período grátis se perde ao assinar.",
-        "O vitalício é pago uma vez, não se renova e vale enquanto o app existir.",
+        "O vitalício é pago uma vez, não se renova e vale enquanto o app existir. Se você tinha uma assinatura e comprou o vitalício, cancele a assinatura nos Ajustes do iPhone: a Apple não faz isso sozinha.",
         "A compra fica ligada à sua conta da Apple: em outro aparelho com a mesma conta, use “Restaurar compras”. Excluir a conta do app não cancela a assinatura: cancele também nos Ajustes do iPhone.",
         "Reembolsos são pedidos à Apple (reportaproblem.apple.com), pelas regras dela. Nada aqui afasta os direitos que o Código de Defesa do Consumidor garante a você.",
         "Valem também os termos de uso padrão da Apple para apps (o EULA da App Store).",
       ],
     },
-    "Nada no plano completo é orientação médica.",
+    "Nada no Mãe Esperta Plus é orientação médica.",
   ],
 };
 
@@ -99,7 +99,7 @@ export const TERMOS: DocumentoJuridico = {
         "As regras do jogo (quanto cada atividade vale, os limites por dia, as conquistas) podem mudar para mantê-lo justo. Abusos — contas falsas, automação, combinação para ganhar pontos — podem zerar o saldo e levar à suspensão da conta.",
       ],
     },
-    ...(ASSINATURA_NO_APP ? [SECAO_DO_PLANO_COMPLETO] : []),
+    ...(ASSINATURA_NO_APP ? [SECAO_DO_PLUS] : []),
     {
       titulo: "O que não é permitido",
       blocos: [

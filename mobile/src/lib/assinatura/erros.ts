@@ -74,8 +74,8 @@ export function fraseDoErro(codigo: string | null): string | null {
 
 /** O que a tela diz quando a compra espera aprovação. */
 export const FRASE_ESPERANDO_APROVACAO =
-  "A compra está esperando a aprovação de quem organiza a Família no iPhone. Quando for aprovada, o plano completo libera sozinho.";
+  "A compra está esperando a aprovação de quem organiza a Família no iPhone. Quando for aprovada, o Plus abre sozinho.";
 
 /** O que a tela diz quando restaurar não encontra nada. */
 export const FRASE_NADA_A_RESTAURAR =
-  "Não encontramos o plano completo nesta conta da Apple. Se você comprou com outra conta, entre com ela nos Ajustes do iPhone e tente de novo.";
+  "Não encontramos o Plus nesta conta da Apple. Se você comprou com outra conta, entre com ela nos Ajustes do iPhone e tente de novo.";

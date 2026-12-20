@@ -73,13 +73,13 @@ export const SOS_NO_APP = false;
 export const COMUNIDADE_NO_APP = false;
 
 /**
- * A ASSINATURA NO APP — DESLIGADA (20/11/2026, o dono: o plano completo, com
- * anual, mensal e vitalício, vendido pela Apple).
+ * A ASSINATURA NO APP — DESLIGADA (20/11/2026: o Mãe Esperta Plus, com anual,
+ * mensal e vitalício, vendido pela Apple).
  *
  * Desligada, nada muda para quem usa o app: todas as atividades abrem, nenhum
  * portão aparece, a rota `/assinatura` segue para o destino seguinte, o Perfil
  * não mostra o plano e o StoreKit nunca é chamado. O que é grátis e o que é do
- * plano completo mora numa lista só (`lib/assinatura/plano.ts`).
+ * Plus mora numa lista só (`lib/assinatura/plano.ts`).
  *
  * O código fica todo no lugar. Para ligar: `true` aqui — DEPOIS de criar os
  * três produtos no App Store Connect (os IDs em `lib/assinatura/plano.ts`) e

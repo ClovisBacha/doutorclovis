@@ -8,7 +8,7 @@ import { letraPequena, type ProdutoDaLoja } from "~/lib/assinatura/precos";
  * A CATRACA DA LOJA DA APPLE (diretrizes 3.1.1, 3.1.2, 2.3.1 e 5.6).
  *
  * Até 20/11/2026 o app não vendia nada, e esta catraca recusava toda palavra
- * de venda. Agora o plano completo é vendido PELA APPLE (StoreKit, ver
+ * de venda. Agora o Mãe Esperta Plus é vendido PELA APPLE (StoreKit, ver
  * `lib/assinatura/`), e a catraca mudou junto — sem se afrouxar:
  *
  * - as palavras de venda só moram na tela do plano (`app/assinatura.tsx`) e
@@ -47,7 +47,7 @@ function ehDaVenda(f: string): boolean {
 
 /** Proibidos em toda tela, inclusive na do plano. */
 const PROIBIDOS_EM_TODA_PARTE: { re: RegExp; por: string }[] = [
-  { re: /\bPremium\b/, por: "o app vende o plano completo, e não um Premium" },
+  { re: /\bPremium\b/, por: "o plano se chama Mãe Esperta Plus, e não Premium" },
   { re: /R\$\s?\d/, por: "preço escrito à mão: o preço vem só do StoreKit" },
   { re: /\bStripe\b/i, por: "pagamento fora da Apple" },
   { re: /Loja de Sementinhas|pacotes? de [Ss]ementinhas/, por: "a loja paga de sementinhas" },
@@ -107,7 +107,7 @@ describe("a tela do plano é honesta (3.1.2, 2.3.1, 5.6 e o CDC)", () => {
   test("a letra pequena do plano escolhido aparece antes do botão", () => {
     const tela = ler(join(RAIZ, "componentes", "assinatura", "tela.tsx"));
     const letra = tela.indexOf("{letraPequena(produto)}");
-    const botao = tela.indexOf("textoDoBotao(escolhido)");
+    const botao = tela.indexOf("textoDoBotao(produto.plano)");
     expect(letra).toBeGreaterThan(-1);
     expect(botao).toBeGreaterThan(letra);
   });

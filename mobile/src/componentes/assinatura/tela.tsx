@@ -1,14 +1,28 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import ArrowDown from "lucide-react-native/icons/arrow-down";
 import AlertCircle from "lucide-react-native/icons/circle-alert";
-import Check from "lucide-react-native/icons/check";
 import Info from "lucide-react-native/icons/info";
-import X from "lucide-react-native/icons/x";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Animated,
+  Platform,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollView,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Botao, Sobrelinha, sucesso, toque } from "~/componentes/base";
-import { CartaoDoPlano, EsqueletoDosPlanos } from "~/componentes/assinatura/cartao-do-plano";
+import { cartaComNome } from "@/lib/cartas-do-bebe";
+import type { DadosDaCena } from "~/componentes/assinatura/cenas";
+import { Experimentar } from "~/componentes/assinatura/experimentar";
+import { FecharDeVidro } from "~/componentes/assinatura/fechar";
+import { CartaoVitalicio, EsqueletoDosPlanos, OsPlanos } from "~/componentes/assinatura/planos";
+import { TabelaDoPlano } from "~/componentes/assinatura/tabela";
+import { VitrineDoPlus } from "~/componentes/assinatura/vitrine";
+import { Botao, Sobrelinha, sucesso } from "~/componentes/base";
 import {
   ColunaDaEntrada,
   FundoDaEntrada,
@@ -16,10 +30,9 @@ import {
   TextoNoVeu,
   TituloNoVeu,
 } from "~/componentes/entrada";
-import { Vidro } from "~/componentes/vidro";
 import { rota } from "~/componentes/jornada/bancada";
+import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
 import { BolhaViva, useMovimentoReduzido } from "~/componentes/movimento";
-import { ehBancada } from "~/lib/bancada";
 import { produtosDaBancada } from "~/lib/assinatura/bancada";
 import {
   FRASE_ESPERANDO_APROVACAO,
@@ -27,35 +40,45 @@ import {
   fraseDoErro,
 } from "~/lib/assinatura/erros";
 import {
+  ehAssinatura,
   GERENCIAR_ASSINATURAS,
-  itensDoPlano,
-  subtituloDaVenda,
-  tituloDaVenda,
+  NOME_CURTO,
+  NOME_DO_PLANO,
+  origemValida,
   type Plano,
 } from "~/lib/assinatura/plano";
 import {
   emOrdem,
-  faixaDoAnual,
   letraPequena,
+  notaDoVitalicio,
   planoPadrao,
   textoDoBotao,
   type ProdutoDaLoja,
 } from "~/lib/assinatura/precos";
 import { guardarDireito, usePlano } from "~/lib/assinatura/usar-plano";
+import {
+  cenasDaVitrine,
+  indiceDoFoco,
+  sobrelinhaDaVenda,
+  tabelaDoPlano,
+  type IdDaCena,
+} from "~/lib/assinatura/vitrine";
+import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { primeiroNome } from "~/lib/gestacao";
+import { cartaDoDiaNoApp } from "~/lib/jornada/cartas";
 import { abrir } from "~/lib/links";
 import { useSessao } from "~/lib/sessao";
-import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, margem, raio, veu } from "~/tema";
+import { canto, cor, curva, escala, espaco, fonte, margem, raio, veu } from "~/tema";
 
 /**
- * A TELA DE VENDA DO PLANO COMPLETO (20/11/2026).
+ * A TELA DO MÃE ESPERTA PLUS (refeita em 20/12/2026, a partir do plano do
+ * Marca Ponto: "ficou incrível [...] mostrando ainda mais as funções [...]
+ * para deixar em outro nível").
  *
- * A referência do dono era a de um app de enxoval (foto do iPhone no alto,
- * título serifado com o nome do bebê, dois planos, um botão dourado). Aqui é
- * o nosso desenho: o céu da entrada com o véu (a mesma noite do funil que vem
- * antes), a Bolha flutuando no alto com profundidade (anda mais devagar que a
- * rolagem e estica ao puxar), os três planos como material — o escolhido
- * acende —, e o botão grande na cor de agir.
+ * A ordem: o iPhone com a atividade viva dentro (o título muda com ela, e
+ * tocar abre a amostra em tela cheia), a tabela Grátis × Plus, os três planos,
+ * o botão, e o "Agora não". Antes era uma lista de cinco frases com os preços
+ * embaixo: dizia, e não mostrava.
  *
  * ⚠️ O QUE NÃO ENTRA, de propósito (Apple 2.3.1, 3.1.2, 5.6; CDC):
  * - preço escrito à mão: todo preço é o do StoreKit (`ProdutoDaLoja`);
@@ -63,11 +86,14 @@ import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, margem, raio, ve
  * - contagem regressiva, "só hoje", "últimas vagas";
  * - promessa de efeito de saúde.
  * A renovação automática, o preço e como cancelar ficam à vista ANTES do
- * botão (a letra pequena, no pé fixo). "Restaurar compras", Termos e
- * Privacidade no rodapé; "Agora não" sempre à mão.
+ * botão de comprar. "Restaurar compras", Termos e Privacidade no rodapé;
+ * fechar sempre no alto, e "Agora não" embaixo do botão.
  *
- * O contrato com quem abre (o funil, um portão, o Perfil):
- * `router.replace({ pathname: "/assinatura", params: { depois, origem } })`.
+ * O botão "Ver os planos", solto no pé, só leva até eles (e some quando eles
+ * chegam): quem compra é sempre o botão debaixo do preço.
+ *
+ * O contrato com quem abre (o funil, um cadeado, o Perfil):
+ * `router.replace({ pathname: "/assinatura", params: { depois, origem, foco } })`.
  * Fechar ou comprar → `router.replace(depois)`; sem `depois`, volta.
  */
 
@@ -83,18 +109,41 @@ const FESTA_MS = 2400;
 export function TelaDaAssinatura({ aoSair }: { aoSair: () => void }) {
   const { perfil } = useSessao();
   const plano = usePlano();
+  const dia = useDiaDaJornada();
   const fora = useSafeAreaInsets();
+  const { height: altura } = useWindowDimensions();
   const reduzido = useMovimentoReduzido();
-  const rolagem = useRef(new Animated.Value(0)).current;
+  const params = useLocalSearchParams<{ origem?: string; foco?: string }>();
 
   const [produtos, setProdutos] = useState<ProdutoDaLoja[] | null>(null);
   const [escolhido, setEscolhido] = useState<Plano | null>(null);
   const [acao, setAcao] = useState<"parado" | "comprando" | "restaurando">("parado");
   const [aviso, setAviso] = useState<Aviso>(null);
   const [fim, setFim] = useState<Fim>(null);
+  /* Ela já assinava quando comprou o vitalício: a Apple não cancela sozinha. */
+  const [cancelarAntiga, setCancelarAntiga] = useState(false);
 
   const nomeDoBebe = perfil?.care_mode ? null : (perfil?.baby_name ?? null);
   const nomeDela = primeiroNome(perfil?.display_name ?? perfil?.full_name ?? null);
+  const origem = origemValida(params.origem);
+
+  /* Onde ela está na jornada: a fase das cartas, e o pós-parto sem o "Para vocês dois". */
+  const posParto = dia.modo === "pos";
+  const D = dia.modo === "gestacao" || dia.modo === "pos" ? dia.D : null;
+  const semana = dia.modo === "gestacao" ? dia.semana : null;
+  const cenas = useMemo(() => cenasDaVitrine({ nomeDoBebe, posParto }), [nomeDoBebe, posParto]);
+  const linhas = useMemo(() => tabelaDoPlano({ nomeDoBebe, posParto }), [nomeDoBebe, posParto]);
+  const dados = useMemo<DadosDaCena>(() => {
+    const d = D ?? new Date().getDate();
+    const carta = cartaComNome(cartaDoDiaNoApp({ dia: d, semanas: semana, posParto }), nomeDoBebe);
+    return { carta: { titulo: carta.title, linhas: carta.lines }, dia: d };
+  }, [D, semana, posParto, nomeDoBebe]);
+  const foco = params.foco ?? parametroDaBancada("foco");
+  const inicio = indiceDoFoco(cenas, foco);
+
+  const [amostra, setAmostra] = useState<IdDaCena | null>(
+    () => (parametroDaBancada("cena") as IdDaCena | null) ?? null,
+  );
 
   /* Os produtos: da Apple, ou os de exemplo da bancada. */
   const carregar = useCallback(async () => {
@@ -121,34 +170,49 @@ export function TelaDaAssinatura({ aoSair }: { aoSair: () => void }) {
     void carregar();
   }, [carregar]);
 
-  /* Comprou (ou restaurou): a festa, e segue sozinha para o destino. */
+  /* Comprou (ou restaurou): a festa, e segue sozinha para o destino. Com a
+     assinatura antiga por cancelar, espera: ela precisa ler. */
   useEffect(() => {
-    if (fim !== "comprou" && fim !== "restaurou") return;
+    if ((fim !== "comprou" && fim !== "restaurou") || cancelarAntiga) return;
     const t = setTimeout(aoSair, FESTA_MS);
     return () => clearTimeout(t);
-  }, [fim, aoSair]);
+  }, [fim, cancelarAntiga, aoSair]);
 
-  const produto = produtos?.find((p) => p.plano === escolhido) ?? null;
+  /* O que a tela mostra: a festa, a espera da aprovação, "já é seu" ou a venda. */
+  const estado: "venda" | "ja-tem" | "festa" | "esperando" =
+    fim === "comprou" || fim === "restaurou"
+      ? "festa"
+      : fim === "esperando"
+        ? "esperando"
+        : plano.conhecido && plano.temPlano
+          ? "ja-tem"
+          : "venda";
+
+  const vitalicio = produtos?.find((p) => p.plano === "vitalicio") ?? null;
+  /* Quem já assina só pode querer uma coisa aqui: trocar pelo vitalício. */
+  const trocar = estado === "ja-tem" && plano.plano != null && ehAssinatura(plano.plano);
+  const produto = trocar ? vitalicio : (produtos?.find((p) => p.plano === escolhido) ?? null);
 
   async function comprar() {
     if (!produto || acao !== "parado") return;
+    const assinava = plano.plano != null && ehAssinatura(plano.plano);
+    const comprou = () => {
+      setCancelarAntiga(assinava && produto.plano === "vitalicio");
+      guardarDireito(produto.plano);
+      sucesso();
+      setFim("comprou");
+    };
     setAviso(null);
     setAcao("comprando");
     try {
       if (ehBancada()) {
         await new Promise((r) => setTimeout(r, 600));
-        guardarDireito(true);
-        sucesso();
-        setFim("comprou");
-        return;
+        return comprou();
       }
       const loja = await import("~/lib/assinatura/loja");
       const r = await loja.comprar(produto.plano);
-      if (r.tipo === "comprou") {
-        guardarDireito(true);
-        sucesso();
-        setFim("comprou");
-      } else if (r.tipo === "esperando") setFim("esperando");
+      if (r.tipo === "comprou") comprou();
+      else if (r.tipo === "esperando") setFim("esperando");
       else if (r.tipo === "erro") setAviso({ tipo: "erro", texto: r.frase });
       /* cancelou: ela só mudou de ideia; a tela fica como estava. */
     } catch {
@@ -171,7 +235,7 @@ export function TelaDaAssinatura({ aoSair }: { aoSair: () => void }) {
       const loja = await import("~/lib/assinatura/loja");
       const r = await loja.restaurar();
       if (r.tipo === "restaurou") {
-        guardarDireito(true);
+        guardarDireito(r.plano);
         sucesso();
         setFim("restaurou");
       } else if (r.tipo === "nada") setAviso({ tipo: "info", texto: FRASE_NADA_A_RESTAURAR });
@@ -185,234 +249,355 @@ export function TelaDaAssinatura({ aoSair }: { aoSair: () => void }) {
 
   const gerenciar = () => abrir(GERENCIAR_ASSINATURAS);
 
-  /* O que a tela mostra: a festa, a espera da aprovação, "já é seu" ou a venda. */
-  const estado: "venda" | "ja-tem" | "festa" | "esperando" =
-    fim === "comprou" || fim === "restaurou"
-      ? "festa"
-      : fim === "esperando"
-        ? "esperando"
-        : plano.conhecido && plano.temPlano
-          ? "ja-tem"
-          : "venda";
+  /* ── A rolagem: onde estão os planos, e o atalho até eles ── */
+  const lista = useRef<ScrollView>(null);
+  const yDosPlanos = useRef(0);
+  const yDaTabela = useRef(0);
+  const [vitrineNaTela, setVitrineNaTela] = useState(true);
+  const [planosNaTela, setPlanosNaTela] = useState(false);
+  const aoRolar = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    setVitrineNaTela(y < altura * 0.55);
+    if (yDosPlanos.current > 0) setPlanosNaTela(y + altura * 0.62 > yDosPlanos.current);
+  };
+  const irAosPlanos = () =>
+    lista.current?.scrollTo({
+      y: Math.max(0, yDosPlanos.current - fora.top - 64),
+      animated: !reduzido,
+    });
+  const naBancada = useRef(false);
+  const abrirNaParte = () => {
+    const parte = parametroDaBancada("parte");
+    if (naBancada.current || !parte || !yDosPlanos.current || !yDaTabela.current) return;
+    naBancada.current = true;
+    const y = parte === "tabela" ? yDaTabela.current : yDosPlanos.current;
+    setTimeout(
+      () => lista.current?.scrollTo({ y: Math.max(0, y - fora.top - 64), animated: false }),
+      300,
+    );
+  };
 
-  /* A profundidade: a Bolha sobe mais devagar que o texto e some; puxando
-     para baixo, ela cresce. Com "reduzir movimento", parada. */
-  const hero = reduzido
-    ? null
-    : {
-        opacity: rolagem.interpolate({
-          inputRange: [0, 240],
-          outputRange: [1, 0],
-          extrapolate: "clamp",
-        }),
-        transform: [
-          {
-            translateY: rolagem.interpolate({
-              inputRange: [-200, 0, 400],
-              outputRange: [-60, 0, 180],
-              extrapolateRight: "clamp",
-            }),
-          },
-          {
-            scale: rolagem.interpolate({
-              inputRange: [-200, 0],
-              outputRange: [1.3, 1],
-              extrapolate: "clamp",
-            }),
-          },
-        ],
-      };
-
-  const pe =
-    estado === "venda" ? (
-      <>
+  const botaoDeComprar =
+    produtos != null && produtos.length === 0 ? null : (
+      <View style={{ gap: espaco.md }}>
         {aviso ? <AvisoNoVeu aviso={aviso} /> : null}
         {produto ? (
-          <TextoNoVeu centro nivel="nota" estilo={{ minHeight: 54 }}>
+          <TextoNoVeu centro nivel="nota">
             {letraPequena(produto)}
           </TextoNoVeu>
         ) : null}
-        {/* Sem os planos da Apple não há botão de comprar: só a frase calma lá
-          em cima e o "Agora não". */}
-        {produtos != null && produtos.length === 0 ? null : (
-          <Botao
-            rotulo={
-              produtos == null
-                ? "Carregando os planos…"
-                : escolhido
-                  ? textoDoBotao(escolhido)
-                  : "Escolha um plano"
-            }
-            tamanho="grande"
-            carregando={acao === "comprando"}
-            desabilitado={!produto || acao === "restaurando"}
-            aoTocar={() => void comprar()}
-          />
-        )}
-        <LinkNoVeu rotulo="Agora não" apagado aoTocar={aoSair} />
-      </>
-    ) : (
-      <Botao rotulo="Continuar" tamanho="grande" aoTocar={aoSair} />
+        <Botao
+          rotulo={
+            produtos == null
+              ? "Carregando os planos…"
+              : produto
+                ? textoDoBotao(produto.plano)
+                : "Escolha um plano"
+          }
+          tamanho="grande"
+          carregando={acao === "comprando"}
+          desabilitado={!produto || acao === "restaurando"}
+          aoTocar={() => void comprar()}
+        />
+      </View>
     );
+
+  const rodape = (
+    <Rodape
+      restaurando={acao === "restaurando"}
+      aoRestaurar={estado === "venda" ? () => void restaurar() : undefined}
+      aoGerenciar={gerenciar}
+    />
+  );
 
   return (
     <FundoDaEntrada veu="inteiro">
       <Animated.ScrollView
+        ref={lista}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: rolagem } } }], {
-          useNativeDriver: Platform.OS !== "web",
-        })}
+        scrollEventThrottle={32}
+        onScroll={aoRolar}
         contentContainerStyle={{
           flexGrow: 1,
-          width: "100%",
-          maxWidth: 480 + margem.foco * 2,
-          alignSelf: "center",
-          paddingHorizontal: margem.foco,
-          paddingTop: fora.top + espaco.xl,
-          paddingBottom: espaco.xl,
-          gap: espaco.lg + 4,
+          paddingTop: fora.top + espaco.sm,
+          paddingBottom: Math.max(fora.bottom, espaco.lg),
         }}
       >
         {estado === "venda" ? (
           <>
-            <Animated.View style={[{ alignItems: "center" }, hero]}>
-              <BolhaViva humor="apaixonado" tamanho={124} />
-            </Animated.View>
-            <Cabeca
-              sobre="Plano completo"
-              titulo={tituloDaVenda(nomeDoBebe)}
-              texto={subtituloDaVenda(nomeDela)}
-            />
-            <OQueTraz itens={itensDoPlano(nomeDoBebe)} />
-            <View accessibilityRole="radiogroup" style={{ gap: espaco.md }}>
+            <View
+              style={{
+                minHeight: 44,
+                justifyContent: "center",
+                alignItems: "center",
+                paddingHorizontal: margem.foco + 52,
+              }}
+            >
+              <Sobrelinha tinta={veu.destaqueNoVeu}>
+                {sobrelinhaDaVenda(origem, nomeDela)}
+              </Sobrelinha>
+            </View>
+            <View style={{ marginTop: espaco.sm }}>
+              <VitrineDoPlus
+                key={cenas.length}
+                cenas={cenas}
+                dados={dados}
+                inicio={inicio}
+                fica={foco === cenas[inicio]?.id}
+                pausada={amostra != null || !vitrineNaTela}
+                aoExperimentar={setAmostra}
+              />
+            </View>
+
+            <Bloco
+              titulo="O que abre com o Plus"
+              texto="O coração do app continua grátis, para sempre. O Plus abre o resto, inteiro."
+              aoMedir={(y) => {
+                yDaTabela.current = y;
+                abrirNaParte();
+              }}
+            >
+              <TabelaDoPlano linhas={linhas} />
+            </Bloco>
+
+            <Bloco
+              titulo="Escolha o seu plano"
+              texto="Os três abrem tudo. Só muda como você paga."
+              aoMedir={(y) => {
+                yDosPlanos.current = y;
+                abrirNaParte();
+              }}
+            >
               {produtos == null ? (
                 <EsqueletoDosPlanos />
               ) : produtos.length === 0 ? (
                 <SemPlanos aoTentar={() => void carregar()} />
               ) : (
-                produtos.map((p) => (
-                  <CartaoDoPlano
-                    key={p.plano}
-                    produto={p}
-                    marcado={p.plano === escolhido}
-                    faixa={p.plano === "anual" ? faixaDoAnual(produtos) : null}
-                    aoEscolher={() => {
-                      setAviso(null);
-                      setEscolhido(p.plano);
-                    }}
-                  />
-                ))
+                <OsPlanos
+                  produtos={produtos}
+                  escolhido={escolhido}
+                  aoEscolher={(p) => {
+                    setAviso(null);
+                    setEscolhido(p);
+                  }}
+                />
               )}
-            </View>
+              <View style={{ marginTop: espaco.xl, gap: espaco.xs }}>
+                {botaoDeComprar}
+                <LinkNoVeu rotulo="Agora não" apagado aoTocar={aoSair} />
+              </View>
+            </Bloco>
+            <View style={{ marginTop: espaco.lg }}>{rodape}</View>
           </>
         ) : (
           /* A festa, a espera e o "já é seu": no meio da tela, com a Bolha
              comemorando (ou esperando junto). */
-          <View style={{ flex: 1, justifyContent: "center", gap: espaco.xl }}>
-            <View style={{ alignItems: "center" }}>
-              <BolhaViva humor={estado === "esperando" ? "feliz" : "comemorando"} tamanho={168} />
+          <Coluna estilo={{ flex: 1, paddingTop: 56 }}>
+            <View style={{ flex: 1, justifyContent: "center", gap: espaco.xl }}>
+              <View style={{ alignItems: "center" }}>
+                <BolhaViva
+                  humor={estado === "esperando" ? "feliz" : "comemorando"}
+                  tamanho={trocar ? 128 : 168}
+                />
+              </View>
+              {estado === "esperando" ? (
+                <Cabeca
+                  sobre="Quase lá"
+                  titulo="A compra está esperando aprovação"
+                  texto={FRASE_ESPERANDO_APROVACAO}
+                />
+              ) : estado === "festa" ? (
+                <Cabeca
+                  sobre={NOME_DO_PLANO}
+                  titulo="Pronto, está tudo aberto"
+                  texto={
+                    cancelarAntiga
+                      ? "O vitalício é seu. Falta um passo: a Apple não cancela a assinatura antiga sozinha. Cancele agora para não ser cobrada de novo."
+                      : nomeDela
+                        ? `${nomeDela}, o ${NOME_CURTO} é seu. A Bolha já está esperando por você.`
+                        : `O ${NOME_CURTO} é seu. A Bolha já está esperando por você.`
+                  }
+                />
+              ) : plano.plano === "vitalicio" ? (
+                <Cabeca
+                  sobre={NOME_DO_PLANO}
+                  titulo={`O ${NOME_CURTO} é seu, para sempre`}
+                  texto="Está tudo aberto, sem renovação e sem nova cobrança. Num iPhone novo, com a mesma conta da Apple, é só tocar em Restaurar compras."
+                />
+              ) : (
+                <Cabeca
+                  sobre={NOME_DO_PLANO}
+                  titulo={`O ${NOME_CURTO} já é seu`}
+                  texto={`Você está no plano ${plano.plano === "mensal" ? "mensal" : "anual"}, com tudo aberto. Para trocar ou cancelar, toque em Gerenciar assinatura.`}
+                />
+              )}
+              {trocar && vitalicio ? (
+                <View style={{ gap: espaco.lg }}>
+                  <CartaoVitalicio
+                    produto={vitalicio}
+                    nota={notaDoVitalicio(produtos ?? [])}
+                    marcado
+                    aoEscolher={() => {}}
+                  />
+                  <TextoNoVeu centro nivel="nota">
+                    Se preferir ficar com o vitalício, cancele depois a assinatura atual em
+                    Gerenciar assinatura: a Apple não faz isso sozinha.
+                  </TextoNoVeu>
+                  {botaoDeComprar}
+                </View>
+              ) : null}
             </View>
-            {estado === "esperando" ? (
-              <Cabeca
-                sobre="Quase lá"
-                titulo="A compra está esperando aprovação"
-                texto={FRASE_ESPERANDO_APROVACAO}
-              />
-            ) : estado === "festa" ? (
-              <Cabeca
-                sobre="Plano completo"
-                titulo="Pronto, está tudo liberado"
-                texto={
-                  nomeDela
-                    ? `${nomeDela}, o plano completo é seu. A Bolha já está esperando por você.`
-                    : "O plano completo é seu. A Bolha já está esperando por você."
-                }
-              />
-            ) : (
-              <Cabeca
-                sobre="Plano completo"
-                titulo="O plano completo já é seu"
-                texto="Está tudo liberado neste iPhone. Para trocar de plano ou cancelar, toque em Gerenciar assinatura."
-              />
-            )}
-          </View>
+            <View style={{ marginTop: espaco.xl, gap: espaco.sm }}>
+              {cancelarAntiga && estado === "festa" ? (
+                <Botao rotulo="Abrir minhas assinaturas" tamanho="grande" aoTocar={gerenciar} />
+              ) : null}
+              {trocar || cancelarAntiga ? (
+                <LinkNoVeu rotulo="Continuar" apagado aoTocar={aoSair} />
+              ) : (
+                <Botao rotulo="Continuar" tamanho="grande" aoTocar={aoSair} />
+              )}
+              {rodape}
+            </View>
+          </Coluna>
         )}
-
-        <Rodape
-          restaurando={acao === "restaurando"}
-          aoRestaurar={estado === "venda" ? () => void restaurar() : undefined}
-          aoGerenciar={gerenciar}
-        />
       </Animated.ScrollView>
 
-      {/* O alto parado: o que rola some de leve embaixo do voltar de vidro. */}
+      {/* O alto parado: o que rola some de leve embaixo do fechar de vidro. */}
       <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
-        <LinearGradient
-          pointerEvents="none"
-          colors={[veu.tinta(0.85), veu.tinta(0)]}
-          style={{ position: "absolute", top: 0, left: 0, right: 0, height: fora.top + 64 }}
-        />
+        {estado === "venda" && !vitrineNaTela ? (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[veu.tinta(0.92), veu.tinta(0)]}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, height: fora.top + 72 }}
+          />
+        ) : null}
         <View style={{ paddingTop: fora.top + espaco.sm, paddingHorizontal: margem.foco }}>
-          <ColunaDaEntrada>
-            <FecharDeVidro aoTocar={aoSair} />
-          </ColunaDaEntrada>
+          <FecharDeVidro aoTocar={aoSair} />
         </View>
       </View>
 
-      {/* O pé fixo: a letra pequena ANTES do botão, o botão, e o "Agora não". */}
-      <View>
-        <LinearGradient
-          pointerEvents="none"
-          colors={[veu.tinta(0), veu.tinta(0.85)]}
-          style={{ position: "absolute", left: 0, right: 0, top: -espaco.xl, height: espaco.xl }}
+      {estado === "venda" ? (
+        <AtalhoDosPlanos
+          visivel={!planosNaTela && amostra == null}
+          folga={Math.max(fora.bottom, espaco.lg)}
+          aoTocar={irAosPlanos}
         />
-        <View
-          style={{
-            paddingTop: espaco.sm,
-            paddingHorizontal: margem.foco,
-            paddingBottom: Math.max(fora.bottom, espaco.lg),
-            backgroundColor: veu.tinta(0.85),
-          }}
-        >
-          <ColunaDaEntrada estilo={{ gap: espaco.sm }}>{pe}</ColunaDaEntrada>
-        </View>
-      </View>
+      ) : null}
+
+      <Experimentar
+        cena={cenas.find((c) => c.id === amostra) ?? null}
+        dados={dados}
+        aoFechar={() => setAmostra(null)}
+      />
     </FundoDaEntrada>
   );
 }
 
 /* ── As peças ─────────────────────────────────────────────────────────── */
 
-/**
- * O FECHAR: um botão de vidro solto no alto (Liquid Glass, a camada que
- * flutua), com o X — a tela sobe de baixo, e fecha como as folhas do iPhone.
- */
-export function FecharDeVidro({ aoTocar }: { aoTocar: () => void }) {
+function Coluna({ children, estilo }: { children: ReactNode; estilo?: object }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Fechar"
-      hitSlop={8}
-      onPress={() => {
-        toque();
-        aoTocar();
-      }}
-      style={{ alignSelf: "flex-start" }}
+    <View
+      style={[
+        {
+          width: "100%",
+          maxWidth: 480 + margem.foco * 2,
+          alignSelf: "center",
+          paddingHorizontal: margem.foco,
+        },
+        estilo,
+      ]}
     >
-      <Vidro
-        interativo
-        estilo={{
-          width: ALVO_MINIMO,
-          height: ALVO_MINIMO,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <X size={22} color={cor.texto} strokeWidth={2.4} />
-      </Vidro>
-    </Pressable>
+      {children}
+    </View>
+  );
+}
+
+/** Uma parte da página: o título, o apoio e o conteúdo, com a altura medida. */
+function Bloco({
+  titulo,
+  texto,
+  aoMedir,
+  children,
+}: {
+  titulo: string;
+  texto: string;
+  aoMedir: (y: number) => void;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      onLayout={(e) => aoMedir(e.nativeEvent.layout.y)}
+      style={{ paddingTop: espaco.xxl + espaco.sm }}
+    >
+      <Coluna>
+        <View style={{ alignItems: "center", gap: espaco.xs, marginBottom: espaco.lg }}>
+          <TituloNoVeu centro nivel="titulo1">
+            {titulo}
+          </TituloNoVeu>
+          <TextoNoVeu centro nivel="legenda">
+            {texto}
+          </TextoNoVeu>
+        </View>
+        {children}
+      </Coluna>
+    </View>
+  );
+}
+
+/** O atalho solto no pé: leva aos planos, e some quando eles chegam. */
+function AtalhoDosPlanos({
+  visivel,
+  folga,
+  aoTocar,
+}: {
+  visivel: boolean;
+  folga: number;
+  aoTocar: () => void;
+}) {
+  const reduzido = useMovimentoReduzido();
+  const v = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(v, {
+      toValue: visivel ? 1 : 0,
+      duration: reduzido ? 0 : 220,
+      useNativeDriver: true,
+    }).start();
+  }, [visivel, reduzido, v]);
+  return (
+    <Animated.View
+      pointerEvents={visivel ? "box-none" : "none"}
+      accessibilityElementsHidden={!visivel}
+      importantForAccessibility={visivel ? "auto" : "no-hide-descendants"}
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingTop: espaco.xxl,
+        paddingBottom: folga,
+        paddingHorizontal: margem.foco,
+        opacity: v,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
+      }}
+    >
+      <LinearGradient
+        pointerEvents="none"
+        /* Cheio já na altura do botão: com menos, a frase de trás aparecia embaixo dele. */
+        colors={[veu.tinta(0), veu.tinta(0.9), veu.tinta(1)]}
+        locations={[0, 0.34, 0.6]}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+      />
+      <ColunaDaEntrada>
+        <Botao
+          rotulo="Ver os planos"
+          tamanho="grande"
+          icone={<ArrowDown size={18} color={cor.branco} strokeWidth={2.6} />}
+          aoTocar={aoTocar}
+        />
+      </ColunaDaEntrada>
+    </Animated.View>
   );
 }
 
@@ -424,50 +609,6 @@ function Cabeca({ sobre, titulo, texto }: { sobre: string; titulo: string; texto
         {titulo}
       </TituloNoVeu>
       <TextoNoVeu centro>{texto}</TextoNoVeu>
-    </View>
-  );
-}
-
-/** "O que o plano completo traz": a lista com o visto, num material escuro do véu. */
-function OQueTraz({ itens }: { itens: string[] }) {
-  return (
-    <View
-      style={{
-        borderRadius: canto.cartao,
-        ...curva,
-        borderWidth: 1,
-        borderColor: veu.campoBorda,
-        backgroundColor: veu.campo,
-        paddingVertical: espaco.md + 2,
-        paddingHorizontal: espaco.lg,
-        gap: espaco.sm + 2,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{ ...fonte.forte, ...escala.chamada, color: cor.branco }}
-      >
-        O que o plano completo traz
-      </Text>
-      {itens.map((item) => (
-        <View key={item} style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-          <View
-            style={{
-              width: 20,
-              height: 20,
-              borderRadius: canto.pilula,
-              backgroundColor: cor.primaria,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Check size={12} color={cor.branco} strokeWidth={3.2} />
-          </View>
-          <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.branco, flex: 1 }}>
-            {item}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }
@@ -580,7 +721,7 @@ function Rodape({
     />,
   ];
   return (
-    <View style={{ marginTop: "auto", alignItems: "center" }}>
+    <View style={{ alignItems: "center" }}>
       <LinhaDoRodape itens={primeira} />
       <LinhaDoRodape itens={segunda} />
     </View>
