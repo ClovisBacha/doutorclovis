@@ -8,6 +8,7 @@ import {
   formatarComoALoja,
   letraPequena,
   notaDoVitalicio,
+  numeroDoPreco,
   ofertaIntrodutoria,
   planoPadrao,
   porPeriodo,
@@ -74,6 +75,27 @@ describe("o vitalício, em anos do anual", () => {
     expect(notaDoVitalicio([ANUAL, { ...VITALICIO, preco: null }])).toBeNull();
     expect(notaDoVitalicio([ANUAL, { ...VITALICIO, moeda: "USD" }])).toBeNull();
     expect(notaDoVitalicio([ANUAL, produto("vitalicio", "R$ 49,90", 49.9)])).toBeNull();
+  });
+});
+
+describe("o número do preço", () => {
+  test("em português o StoreKit pode perder os centavos: vale o que ela lê", () => {
+    expect(numeroDoPreco("R$ 99,90", 99)).toBe(99.9);
+    expect(numeroDoPreco("R$\u00a034,90", 34)).toBe(34.9);
+    expect(numeroDoPreco("R$ 1.249,90", 1249)).toBe(1249.9);
+    const anual = produto("anual", "R$ 99,90", numeroDoPreco("R$ 99,90", 99)!);
+    const mensal = produto("mensal", "R$ 34,90", numeroDoPreco("R$ 34,90", 34)!);
+    expect(precoPorMesDoAnual(anual)).toBe(8.33);
+    expect(economiaDoAnual(anual, mensal)).toBe(76);
+  });
+
+  test("com os centavos no lugar, nada muda; o que não se entende fica com o número da Apple", () => {
+    expect(numeroDoPreco("R$ 99,90", 99.9)).toBe(99.9);
+    expect(numeroDoPreco("$99.99", 99.99)).toBe(99.99);
+    expect(numeroDoPreco("¥1,500", 1500)).toBe(1500);
+    expect(numeroDoPreco("R$ 99,90", 12)).toBe(12);
+    expect(numeroDoPreco("Grátis", 0)).toBe(0);
+    expect(numeroDoPreco("R$ 99,90", null)).toBeNull();
   });
 });
 

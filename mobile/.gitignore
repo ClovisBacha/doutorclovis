@@ -38,6 +38,7 @@ yarn-error.*
 
 # generated native folders
 /ios
+/ios-teste
 # o archive do scripts/testflight.sh
 /build
 /android

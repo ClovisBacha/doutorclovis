@@ -76,7 +76,7 @@ pessoa não o vê, e trocá-lo seria outro app na loja).
 | Categoria primária   | **[NOVO 19/11]** **Saúde e fitness** (antes, Educação)            |
 | Categoria secundária | **[NOVO 19/11]** **Educação** (antes, Saúde e fitness)            |
 | Idioma principal     | Português (Brasil)                                                |
-| Preço                | Grátis, sem compras dentro do app (as sementinhas são do jogo)    |
+| Preço                | Grátis, com compras dentro do app (o Plus, desde a 1.0.4)         |
 | URL de suporte       | `https://clovisbacha.github.io/doutorclovis/`                     |
 | URL da privacidade   | `https://clovisbacha.github.io/doutorclovis/privacidade.html`     |
 
@@ -209,6 +209,15 @@ O JOGO E AS AMIGAS
 MODO CUIDADO
 • Para quando a gestação não seguiu: o app para de falar do bebê, e o acolhimento continua
 
+GRÁTIS PARA SEMPRE
+A semana do bebê, a Bolha, a aula do dia, a trilha, a Casa, a gratidão e as amigas. E um pouco de cada cuidado, todos os dias: uma pausa para respirar, três sons para a noite, dois minutos de movimento e a carta de hoje para o bebê.
+
+MÃE ESPERTA PLUS
+Abre tudo: todas as pausas, com até 10 minutos e o programa de 7 dias, todos os sons e as histórias para dormir, o Mexer completo, todas as cartas para o bebê e o Para vocês dois. Anual, mensal ou vitalício, pela Apple. As assinaturas se renovam sozinhas até você cancelar, nos Ajustes do iPhone, até 24 horas antes da renovação.
+
+Termos de uso: https://clovisbacha.github.io/doutorclovis/termos.html
+Privacidade: https://clovisbacha.github.io/doutorclovis/privacidade.html
+
 IMPORTANTE
 O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação médica: não faz diagnóstico, não indica tratamento, exame, remédio ou dieta e não substitui consulta. Quem orienta é quem acompanha a sua gestação. Em emergência, ligue 192.
 ```
@@ -227,7 +236,23 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.3, build 71)
+**Novidades desta versão** (1.0.4, build 72)
+
+```
+Chegou o Mãe Esperta Plus, para quem quer ir além.
+
+O QUE CONTINUA GRÁTIS
+• A semana do bebê, a Bolha, a aula do dia, a trilha, a Casa e as amigas
+• Um pouco de cada cuidado, todos os dias: uma pausa para respirar, três sons para a noite, dois minutos de movimento e a carta de hoje para o bebê
+
+O QUE O PLUS ABRE
+• Todas as pausas para respirar e meditar, com até 10 minutos, e o programa de 7 dias
+• Todos os sons e as histórias da noite
+• O Mexer completo, com até 10 minutos
+• Todas as cartas para o bebê e o Para vocês dois
+```
+
+A da 1.0.3 (build 71):
 
 ```
 A Bolha agora lembra de você, a aula ficou mais gostosa de fazer e a Casa cresceu.
@@ -357,8 +382,8 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
-VERSION 1.0.3 (BUILD 71) - WHAT CHANGED SINCE 1.0
-The daily lesson is now shown as cards, the guide character (Bolha) has new messages, and the decorating game (Casa) has new items and missions. No new permissions, no new SDKs, no purchases. What the character remembers stays on the device and can be deleted in the app. The app does not play audio in the background.
+VERSION 1.0.4 (BUILD 72) - WHAT CHANGED SINCE 1.0.3
+This version introduces in-app purchases: "Mãe Esperta Plus" (two auto-renewable subscriptions in one group and one non-consumable), submitted together with this build. How to see it: Perfil (profile picture) > "Mãe Esperta Plus". Each activity keeps a free part. "Restaurar compras" (Restore Purchases), the Terms of Use and the Privacy Policy are at the bottom of the same screen. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
 
 CONTA DE DEMONSTRAÇÃO
 E-mail: (crie uma conta de teste povoada e coloque aqui)
@@ -389,13 +414,16 @@ Perfil → Baixar uma cópia dos meus dados: um arquivo com o que ela registrou.
 Sign in with Apple disponível na tela de entrada.
 
 COMPRAS
-Não há compras no app. As sementinhas são pontos do jogo, ganhos com as
-atividades, sem valor em dinheiro.
+O Mãe Esperta Plus é vendido pela Apple: br.com.obstetrica.app.plano.anual e br.com.obstetrica.app.plano.mensal (assinaturas do grupo "Mãe Esperta Plus") e br.com.obstetrica.app.plano.vitalicio (compra única). A tela de venda aparece no fim do cadastro, ao tocar em qualquer item com cadeado em Respirar, Sons, Mexer ou Ler para o bebê, ao abrir "Para vocês dois" e no Perfil, em "Mãe Esperta Plus". Cada atividade tem uma parte grátis, sem compra. "Restaurar compras" fica na própria tela. As sementinhas continuam sendo pontos do jogo, sem valor em dinheiro.
 ```
 
 ---
 
 ## Quando a assinatura ligar (o Mãe Esperta Plus, 20/11 e 20/12/2026)
+
+> **LIGADA em 22/12/2026, na 1.0.4 (build 72)**, sem período de cortesia (decisão
+> do dono). Os três produtos existem no App Store Connect desde esse dia, só no
+> Brasil, e os textos acima já são os da venda. O que segue fica como a receita.
 
 O app já tem a venda pronta: a tela do Mãe Esperta Plus (o carrossel que
 mostra cada atividade funcionando, a tabela Grátis × Plus e os três planos:

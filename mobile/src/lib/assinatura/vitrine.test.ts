@@ -161,6 +161,8 @@ describe("as cenas são as peças do app", () => {
 
   test("dedo que andou passa a cena, e nunca abre a amostra", () => {
     const vitrine = ler("componentes", "assinatura", "vitrine.tsx");
+    /* Para cima ou para baixo ela queria rolar a tela: não abre a amostra. */
+    expect(vitrine).toContain("if (subiu > FOLGA_DO_TOQUE && subiu > Math.abs(andou)) return;");
     const regra = vitrine.indexOf("if (Math.abs(andou) > FOLGA_DO_TOQUE)");
     expect(regra).toBeGreaterThan(0);
     expect(regra).toBeLessThan(vitrine.indexOf("aoExperimentar(cena.id);"));

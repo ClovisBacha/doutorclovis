@@ -14,7 +14,7 @@ import {
   planoAtual,
   type Plano,
 } from "~/lib/assinatura/plano";
-import { ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/assinatura/precos";
+import { numeroDoPreco, ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/assinatura/precos";
 
 /**
  * A LOJA DA APPLE (StoreKit 2, pelo `expo-iap` 6.4.3) — o único arquivo do app
@@ -211,7 +211,7 @@ export async function buscarProdutos(): Promise<ProdutoDaLoja[]> {
         plano,
         id: p.id,
         precoTexto: p.displayPrice,
-        preco: p.price ?? null,
+        preco: numeroDoPreco(p.displayPrice, p.price),
         moeda: p.currency || null,
         oferta: await comDireitoAOferta(m, p),
       });
@@ -228,7 +228,7 @@ export async function buscarProdutos(): Promise<ProdutoDaLoja[]> {
         plano: "vitalicio",
         id: p.id,
         precoTexto: p.displayPrice,
-        preco: p.price ?? null,
+        preco: numeroDoPreco(p.displayPrice, p.price),
         moeda: p.currency || null,
         oferta: null,
       });

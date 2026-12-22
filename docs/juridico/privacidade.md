@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Versão de 16 de dezembro de 2026._
+_Versão de 22 de dezembro de 2026._
 
 Guardamos o necessário para o app funcionar: a sua conta, a datação da gestação, os movimentos do bebê, a sua trilha e as suas amigas. Não vendemos dados, não usamos para publicidade e não rastreamos você em outros apps. Você pode baixar uma cópia dos seus dados e excluir tudo quando quiser, no Perfil.
 
@@ -28,6 +28,7 @@ O app não pede peso, altura, pressão, glicemia, exames, sintomas ou diagnósti
 - Os lembretes: são notificações agendadas no próprio aparelho. O app não registra o seu aparelho para receber avisos do servidor.
 - As respostas do “Montar o meu plano”, quando você o monta antes de criar a conta: como você tem se sentido, o que ocupa a sua cabeça, o que quer cultivar, o tempo e o momento do dia que escolheu. Ficam só no aparelho, para o app e a Bolha falarem com você, e nunca vão para o servidor. Do plano, vão para a sua conta só o nome, a datação e o nome do bebê, como no cadastro.
 - O que a Bolha lembra para conversar com você: as respostas que você dá às perguntas dela, como você disse que estava nos últimos dias, o que você costuma aceitar ou deixar para depois, uma cópia das coisas boas que você guardou no diário, os itens que já viu no quartinho e as frases que ela já usou. Fica só no aparelho, nunca vai para o servidor e não entra nos avisos da tela bloqueada. Você vê e apaga tudo em Perfil, “O que a Bolha sabe de você”. No Modo Cuidado, a Bolha não usa nada disso.
+- Se você tem o Mãe Esperta Plus, qual é o seu plano (anual, mensal ou vitalício), para o app abrir sem esperar a Apple.
 
 Ao sair da conta ou excluí-la, o app apaga essas cópias do aparelho.
 
@@ -49,7 +50,7 @@ Esses dados nunca são usados para propaganda nem compartilhados para fins comer
 - A embaixadora ou a médica, se você usar o código dela: o seu primeiro nome numa lista. Nada do seu acompanhamento.
 - Se a sua conta foi vinculada a um médico pelo site (o app não faz esse vínculo): esse médico vê os movimentos do bebê e o que você registrou nos últimos dias, para o acompanhamento.
 - A nossa equipe: pessoas autorizadas podem acessar dados para suporte e segurança, e esse acesso fica registrado.
-- Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple).
+- Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple, e as compras e assinaturas do Mãe Esperta Plus, que são feitas e cobradas por ela: o app não recebe dados do seu cartão).
 - Autoridades, quando a lei ou uma ordem judicial exigir.
 
 O seu nome passa por um filtro automático de palavras ofensivas — por regras, sem inteligência artificial e sem terceiros.

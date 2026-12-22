@@ -114,12 +114,16 @@ export function VitrineDoPlus({
 
   /* Um peteleco muito rápido acaba antes de a rolagem do iPhone começar, e
      chegava aqui como um toque: em vez de passar a cena, abria a amostra
-     (medido no simulador, 20/12/2026). O dedo andou, então passa. O leitor de
-     tela toca sem encostar antes (`null`): é sempre um toque. */
-  const ondeEncostou = useRef<number | null>(null);
-  const tocarNoAparelho = (i: number, ondeSoltou: number) => {
-    const andou = ondeEncostou.current == null ? 0 : ondeSoltou - ondeEncostou.current;
+     (medido no simulador, 20/12/2026). O dedo andou, então passa. Para cima ou
+     para baixo, ela queria rolar a tela: não abre nada (22/12/2026). O leitor
+     de tela toca sem encostar antes (`null`): é sempre um toque. */
+  const ondeEncostou = useRef<{ x: number; y: number } | null>(null);
+  const tocarNoAparelho = (i: number, soltou: { x: number; y: number }) => {
+    const encostou = ondeEncostou.current ?? soltou;
+    const andou = soltou.x - encostou.x;
+    const subiu = Math.abs(soltou.y - encostou.y);
     ondeEncostou.current = null;
+    if (subiu > FOLGA_DO_TOQUE && subiu > Math.abs(andou)) return;
     if (Math.abs(andou) > FOLGA_DO_TOQUE) return escolherPonto(atual + (andou < 0 ? 1 : -1));
     if (i !== atual) return escolherPonto(i);
     toque();
@@ -238,9 +242,11 @@ export function VitrineDoPlus({
                 accessibilityRole="button"
                 accessibilityLabel={c.convite}
                 onPressIn={(e) => {
-                  ondeEncostou.current = e.nativeEvent.pageX;
+                  ondeEncostou.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
                 }}
-                onPress={(e) => tocarNoAparelho(i, e.nativeEvent.pageX)}
+                onPress={(e) =>
+                  tocarNoAparelho(i, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })
+                }
                 style={StyleSheet.absoluteFill}
               />
             </Animated.View>

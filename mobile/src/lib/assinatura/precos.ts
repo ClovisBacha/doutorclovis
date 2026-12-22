@@ -101,6 +101,22 @@ export function ofertaIntrodutoria(p: ProdutoBruto): OfertaIntro | null {
 
 /* ── As contas ────────────────────────────────────────────────────────── */
 
+/**
+ * O NÚMERO DE UM PREÇO, com os centavos do texto que ela lê. O StoreKit devolve
+ * os dois, e em português o número pode chegar sem os centavos ("R$ 99,90" com
+ * 99): a conta do mês dava R$ 8,25, e não R$ 8,33 (visto no teste da compra,
+ * 22/12/2026). Se os dois dizem a mesma parte inteira, vale o texto; se
+ * discordam nela, o texto não foi entendido e vale o número da Apple.
+ */
+export function numeroDoPreco(texto: string, numero: number | null | undefined): number | null {
+  const n = numero != null && Number.isFinite(numero) ? numero : null;
+  const achado = /\d[\d.,\s']*[.,]\d{2}(?!\d)/.exec(texto)?.[0];
+  if (n == null || !achado) return n;
+  const digitos = achado.replace(/\D/g, "");
+  const lido = Number(digitos) / 100;
+  return Math.floor(lido) === Math.floor(n) ? lido : n;
+}
+
 const centavos = (v: number) => Math.round(v * 100);
 
 /**

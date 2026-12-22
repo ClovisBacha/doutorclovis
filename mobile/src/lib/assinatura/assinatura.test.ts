@@ -49,8 +49,8 @@ const PORTOES: Record<string, Recurso> = {
 };
 
 describe("a chave da assinatura", () => {
-  test("nasce DESLIGADA (até o dono criar os produtos no App Store Connect)", () => {
-    expect(ASSINATURA_NO_APP).toBe(false);
+  test("está LIGADA desde a 1.0.4 (o dono, 22/12/2026)", () => {
+    expect(ASSINATURA_NO_APP).toBe(true);
   });
 
   test.skipIf(ASSINATURA_NO_APP)("desligada, todo portão abre", () => {

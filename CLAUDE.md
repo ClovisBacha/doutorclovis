@@ -88,16 +88,18 @@ O aplicativo demonstra informações ali, validando que o aplicativo é bom".
 - O que ela sente e o que a preocupa ficam SÓ no aparelho (`dc-plano:<uid>`,
   apagado no sair). Para o perfil vão só o nome, a data e o bebê.
 - **A assinatura se chama "Mãe Esperta Plus" (20/12/2026; antes, "plano
-  completo") e está pronta e DESLIGADA** pela chave `ASSINATURA_NO_APP` em
-  `mobile/src/config.ts`. Com ela ligada, a venda aparece no fim do funil
+  completo") e está LIGADA desde a 1.0.4 (22/12/2026, sem cortesia para quem já
+  usava, decisão do dono)** pela chave `ASSINATURA_NO_APP` em
+  `mobile/src/config.ts`. A venda aparece no fim do funil
   (depois de "o que muda"), nos cadeados das atividades e no Perfil. O que é
   grátis e o que é pago mora numa lista só, `lib/assinatura/plano.ts` (o nome
   também). Contrato: `/assinatura` com `depois`, `origem` e `foco` (a atividade
   em que o carrossel abre; `rotaDaOferta`). Só `lib/assinatura/loja.ts` fala com
   o StoreKit (`expo-iap` 6.4.3, exato); preço só do StoreKit, nunca escrito à mão
-  (`loja-da-apple.test.ts`); nunca venda no Modo Cuidado. Ligar pede os produtos
-  no App Store Connect, a `VERSAO_DOS_TERMOS` nova e o passo a passo de
-  `docs/loja-textos.md`, "Quando a assinatura ligar". O direito vem do StoreKit
+  (`loja-da-apple.test.ts`); nunca venda no Modo Cuidado. Mudar o que é
+  vendido (ou desligar) pede juntos os produtos no App Store Connect, a
+  `VERSAO_DOS_TERMOS` nova e os textos de `docs/loja-textos.md`. A compra se
+  testa no simulador com `mobile/scripts/teste-da-compra/`. O direito vem do StoreKit
   no aparelho (sem servidor): o plano segue a conta da Apple, não a do app.
 - ⚠️ **A TELA DO PLUS MOSTRA O APP FUNCIONANDO (pedido do dono, 20/12/2026)**:
   ele gostou do checkout do outro app dele ("lá a gente deixou ainda mais
