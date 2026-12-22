@@ -400,7 +400,27 @@ const ACESA: Partial<Record<IdDoItem, readonly [string, string]>> = {
   "teto-agua-viva": ["A água-viva brilhou!", "A água-viva foi descansar."],
   "teto-sino": ["Cozinha iluminada!", "Pendente apagado."],
   "teto-xicaras": ["Xícaras de luz!", "Xícaras apagadas."],
+  /* Os raros (22/12/2026): cada um faz uma coisa. */
+  cabaninha: ["Luzinhas acesas. Cabe mais uma aí?", "Luzinhas apagadas."],
+  trenzinho: ["Piuí! Lá vai o trem.", "O trem parou na estação."],
+  "casa-de-bonecas": ["Olha, chegou gente em casa!", "Todo mundo foi dormir."],
+  "balanco-da-lua": ["A lua acendeu!", "A lua foi descansar."],
+  "dossel-de-estrelas": ["Chuva de estrelinhas!", "As estrelas foram dormir."],
+  "roda-gigante": ["Lá vai a roda-gigante!", "A roda parou para descansar."],
+  aquario: ["Bom dia, peixinhos!", "Luz apagada no aquário."],
+  "banheira-concha": ["Bolhinhas! Minhas primas.", "A concha apagou."],
+  vitrola: ["Vamos ouvir um piano?", "Silêncio de novo."],
+  "carrinho-de-pipoca": ["Ploc, ploc! Pipoca quentinha.", "Acabou a pipoca por hoje."],
 };
+/** O que ela diz quando a mãe toca na parede da floresta. */
+const NA_FLORESTA = [
+  "Os vaga-lumes acordaram!",
+  "Olha quanta luzinha na mata.",
+  "Que floresta mais calma.",
+  "Aqui dentro cabe um passeio.",
+] as const;
+export const falaDaFloresta = (vez: number): string => NA_FLORESTA[vez % NA_FLORESTA.length]!;
+
 /* Depois da frase da própria luz, uma destas: tocar de novo não repete. */
 const ACESA_DE_NOVO = [
   ["Que brilho bonito!", "Pisquei junto.", "Ficou aconchegante.", "Acendeu bonito!"],

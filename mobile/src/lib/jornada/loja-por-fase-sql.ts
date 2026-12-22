@@ -1,4 +1,5 @@
 import { conjuntosDaTabela, FASES_DA_LOJA, linhasDaTabela } from "~/lib/jornada/loja-por-fase";
+import { linhasDosRaros } from "~/lib/quartinho/raros";
 
 /**
  * O SQL da loja por fase — `mobile/supabase/APLICAR_LOJA_POR_FASE.sql` é exatamente
@@ -9,17 +10,27 @@ import { conjuntosDaTabela, FASES_DA_LOJA, linhasDaTabela } from "~/lib/jornada/
  * servidor exige assinatura (`buyCantinhoItem`, em `src/`, que não muda mais).
  * Uma função nova no banco vende SÓ os itens da tabela, só na fase certa, com
  * a mesma trava por usuária e a mesma conta do saldo da compra de lá.
+ *
+ * Desde 22/12/2026 o mesmo arquivo traz os RAROS da Casa (`raros.ts`: o dono
+ * roda um SQL só) e `minhas_sementinhas()`, o saldo somado no banco: o servidor
+ * do site lê o extrato inteiro para somar, e o Supabase corta a leitura nas
+ * primeiras mil linhas (a mãe mais dedicada chega lá em uns seis meses, e o
+ * saldo dela passaria a sair errado).
  */
+
+/** Ganho maior que isto é presente ou bônus, e não o dia a dia: fora do ritmo dela. */
+const MAIOR_GANHO_DO_DIA_A_DIA = 60;
 
 const aspas = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 export function sqlDaLojaPorFase(): string {
   const linhas = linhasDaTabela();
+  const raros = linhasDosRaros();
   const conjuntos = conjuntosDaTabela();
   const fases = FASES_DA_LOJA.map(
     (f) => `--   semana ${String(f.semana).padStart(2)}+ · ${f.nome}`,
   ).join("\n");
-  const valores = linhas
+  const valores = [...linhas, ...raros]
     .map((l) => `  (${aspas(l.item_id)}, ${l.preco}, ${l.semana_minima})`)
     .join(",\n");
   const valoresDosConjuntos = conjuntos
@@ -41,7 +52,11 @@ export function sqlDaLojaPorFase(): string {
 ${fases}
 -- O resto do Premium continua só do Premium.
 --
--- Idempotente: rodar de novo regrava as duas tabelas e a função.
+-- E os ${raros.length} RAROS da Casa (dez/2026, mobile/src/lib/quartinho/raros.ts), com o
+-- id raro-<item>, abertos desde o começo. O app que não os conhece (até a
+-- 1.0.4) ignora essas linhas.
+--
+-- Idempotente: rodar de novo regrava as duas tabelas e as duas funções.
 -- Depois de rodar, a vitrine do app mostra as fases sozinha (ela lê a tabela).
 
 CREATE TABLE IF NOT EXISTS public.cantinho_por_fase (
@@ -189,5 +204,35 @@ $$;
 
 REVOKE ALL ON FUNCTION public.comprar_item_da_fase(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.comprar_item_da_fase(text) TO authenticated;
+
+-- O saldo dela somado AQUI (o servidor do site soma linha a linha, e a leitura
+-- dele para nas primeiras mil), e o ritmo: o que ela ganhou cuidando de si nos
+-- últimos 14 dias (ou desde que chegou), sem os presentes e bônus grandes.
+-- Só lê, e só o dela.
+CREATE OR REPLACE FUNCTION public.minhas_sementinhas()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH hoje AS (
+    SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS dia
+  ), dela AS (
+    SELECT amount, (created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia
+      FROM public.sementinhas_ledger WHERE user_id = auth.uid()
+  )
+  SELECT CASE WHEN auth.uid() IS NULL THEN NULL ELSE jsonb_build_object(
+    'saldo', COALESCE((SELECT SUM(amount) FROM dela), 0),
+    'ganhou', COALESCE((
+      SELECT SUM(d.amount) FROM dela d, hoje h
+       WHERE d.amount BETWEEN 1 AND ${MAIOR_GANHO_DO_DIA_A_DIA} AND d.dia > h.dia - 14
+    ), 0),
+    'dias', LEAST(14, COALESCE((SELECT h.dia - MIN(d.dia) + 1 FROM dela d, hoje h GROUP BY h.dia), 0))
+  ) END;
+$$;
+
+REVOKE ALL ON FUNCTION public.minhas_sementinhas() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.minhas_sementinhas() TO authenticated;
 `;
 }

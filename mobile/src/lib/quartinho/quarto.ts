@@ -33,6 +33,7 @@
 import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { quandoAbre, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 import { AR_DO_QUARTO, type IdDoAr } from "./migracao";
+import { idDoRaroNaLoja, raroDaLoja, type IdDoRaro } from "./raros";
 
 export type Comodo = "quarto" | "banho" | "cozinha";
 
@@ -53,9 +54,13 @@ export type Categoria =
   | "plantas"
   | "utensilios"
   | "luzes"
-  | "banho";
+  | "banho"
+  /* OS RAROS (22/12/2026): os que se mexem, em todos os cômodos (`raros.ts`). */
+  | "raros";
 
 export type IdDoItem =
+  /* OS RAROS (22/12/2026): a arte, o preço e o que cada um faz em `raros.ts`. */
+  | IdDoRaro
   /* O QUARTO LOTE (17/12/2026, o dono: "eu queria iluminações até mais no teto
      [...] luzes, a gente poderia acrescentar mais"): as luminárias de teto, mais
      luzes, mais móveis e mais tapetes. */
@@ -334,6 +339,13 @@ export type ItemDoQuarto = {
    * joga no cômodo continua sendo a ficha `luz`.
    */
   acende?: true;
+  /**
+   * A PAREDE INTEIRA (22/12/2026, a floresta encantada): não é uma coisa no
+   * cômodo, é outra pintura dele. Não entra na cena, não se move nem se
+   * escolhe com o dedo; põe-se e tira-se pela bandeja. O `lugar` é a parede do
+   * fundo, onde o dedo a acorda.
+   */
+  mural?: true;
 };
 
 /*
@@ -1763,10 +1775,141 @@ export const ITENS: readonly ItemDoQuarto[] = [
     luz: null,
     vaga: "tapete-cozinha",
   },
+  /* ── OS RAROS (22/12/2026, o dono: "esses itens têm que ser muito bons"):
+     arte do Higgsfield com as peças que se mexem recortadas à parte
+     (`scripts/preparar-raros.mjs`), e o movimento em
+     `componentes/quartinho/raros.tsx`. ── */
+  {
+    id: "cabaninha",
+    nome: "Cabaninha",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 1024 / 843,
+    lugar: { x: 0.255, base: 0.668, largura: 0.31, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffcf86", de: [0.49, 0.6], chao: true },
+    lojinha: idDoRaroNaLoja("cabaninha"),
+    acende: true,
+  },
+  {
+    id: "trenzinho",
+    nome: "Trenzinho da vila",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 645 / 1024,
+    lugar: { x: 0.5, base: 0.672, largura: 0.36, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#ffd27a", de: [0.5, 0.42] },
+    lojinha: idDoRaroNaLoja("trenzinho"),
+    acende: true,
+  },
+  {
+    id: "casa-de-bonecas",
+    nome: "Casa de bonecas",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 1024 / 755,
+    lugar: { x: 0.775, base: 0.668, largura: 0.27, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd79a", de: [0.5, 0.56], chao: true },
+    lojinha: idDoRaroNaLoja("casa-de-bonecas"),
+    acende: true,
+  },
+  {
+    id: "balanco-da-lua",
+    nome: "Balanço da lua",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 1024 / 612,
+    /* Pende do teto: anda só de lado, como as luminárias. */
+    lugar: { x: 0.762, base: 0.395, largura: 0.22, camada: 8 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffe9b0", de: [0.45, 0.55] },
+    lojinha: idDoRaroNaLoja("balanco-da-lua"),
+    acende: true,
+  },
+  {
+    id: "dossel-de-estrelas",
+    nome: "Dossel de estrelas",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 1024 / 839,
+    /* Atrás do berço, que fica dentro dele (o pé um fio mais ao fundo). */
+    lugar: { x: 0.4, base: 0.563, largura: 0.4, camada: 2 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#fff0c4", de: [0.5, 0.3] },
+    lojinha: idDoRaroNaLoja("dossel-de-estrelas"),
+    acende: true,
+  },
+  {
+    id: "roda-gigante",
+    nome: "Roda-gigante",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 1024 / 873,
+    lugar: { x: 0.655, base: 0.668, largura: 0.37, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd884", de: [0.5, 0.37], chao: true },
+    lojinha: idDoRaroNaLoja("roda-gigante"),
+    acende: true,
+  },
+  {
+    id: "floresta-encantada",
+    nome: "Floresta encantada",
+    comodo: Q,
+    categoria: "raros",
+    proporcao: 544 / 640,
+    lugar: { x: 0.524, base: 0.54, largura: 0.56, camada: 0 },
+    luz: null,
+    lojinha: idDoRaroNaLoja("floresta-encantada"),
+    mural: true,
+  },
+  {
+    id: "aquario",
+    nome: "Aquário",
+    comodo: B,
+    categoria: "raros",
+    proporcao: 1024 / 784,
+    lugar: { x: 0.205, base: 0.668, largura: 0.22, camada: 5 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#9fe6f7", de: [0.5, 0.36], chao: true },
+    lojinha: idDoRaroNaLoja("aquario"),
+    acende: true,
+  },
+  {
+    id: "banheira-concha",
+    nome: "Banheira de concha",
+    comodo: B,
+    categoria: "raros",
+    proporcao: 1024 / 988,
+    lugar: { x: 0.5, base: 0.655, largura: 0.33, camada: 2 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd0de", de: [0.5, 0.4], chao: true },
+    lojinha: idDoRaroNaLoja("banheira-concha"),
+    vaga: "banheira",
+    acende: true,
+  },
+  {
+    id: "vitrola",
+    nome: "Vitrola",
+    comodo: C,
+    categoria: "raros",
+    proporcao: 1024 / 495,
+    lugar: { x: 0.33, base: 0.668, largura: 0.15, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzinhas, tom: "#ffcf8f", de: [0.5, 0.2] },
+    lojinha: idDoRaroNaLoja("vitrola"),
+    acende: true,
+  },
+  {
+    id: "carrinho-de-pipoca",
+    nome: "Carrinho de pipoca",
+    comodo: C,
+    categoria: "raros",
+    proporcao: 1024 / 628,
+    lugar: { x: 0.6, base: 0.67, largura: 0.2, camada: 6 },
+    luz: { potencia: REGUA_DA_LUZ.luzNoturna, tom: "#ffd07a", de: [0.44, 0.43], chao: true },
+    lojinha: idDoRaroNaLoja("carrinho-de-pipoca"),
+    acende: true,
+  },
 ];
 
 /** Pende do teto: só anda de lado, e cresce para baixo (o teto é o lugar dele). */
 export const ehDoTeto = (item: ItemDoQuarto): boolean => item.categoria === "teto";
+/** O mesmo, contando o balanço da lua: pende do teto sem ser a luz do cômodo. */
+export const pendeDoTeto = (item: ItemDoQuarto): boolean =>
+  ehDoTeto(item) || item.id === "balanco-da-lua";
 
 /**
  * A LUMINÁRIA DE TETO posta num cômodo (17/12/2026, o dono: "hoje tem as luzes
@@ -1786,9 +1929,12 @@ export const tirarDoTeto = (q: Quartinho, comodo: Comodo): Quartinho => {
   return id ? { ...q, postos: q.postos.filter((p) => p !== id) } : q;
 };
 
+/** É um dos raros (`raros.ts`)? A posse dele é do banco, e não do catálogo do site. */
+export const ehRaro = (item: ItemDoQuarto): boolean => item.categoria === "raros";
+
 /** Os itens da lojinha que o quartinho vende (os ids do catálogo do site). */
 export const ITENS_A_VENDA_NO_QUARTO: ReadonlySet<string> = new Set(
-  ITENS.flatMap((i) => (i.lojinha ? [i.lojinha] : [])),
+  ITENS.flatMap((i) => (i.lojinha && !ehRaro(i) ? [i.lojinha] : [])),
 );
 
 export const ITEM_POR_ID: Readonly<Record<IdDoItem, ItemDoQuarto>> = Object.fromEntries(
@@ -1801,6 +1947,7 @@ export const CATEGORIAS: Readonly<
 > = {
   quarto: [
     { id: "moveis", nome: "Móveis", icone: "poltrona" },
+    { id: "raros", nome: "Raros", icone: "cabaninha" },
     { id: "decoracao", nome: "Decoração", icone: "quadro-urso" },
     { id: "brinquedos", nome: "Brinquedos", icone: "ursinho" },
     { id: "tapetes", nome: "Tapetes", icone: "tapete" },
@@ -1811,6 +1958,7 @@ export const CATEGORIAS: Readonly<
   cozinha: [
     /* Os utensílios abrem a bandeja: os móveis daqui são prêmios de missão. */
     { id: "utensilios", nome: "Utensílios", icone: "cafeteira" },
+    { id: "raros", nome: "Raros", icone: "carrinho-de-pipoca" },
     { id: "moveis", nome: "Móveis", icone: "mesinha" },
     { id: "decoracao", nome: "Decoração", icone: "margaridas" },
     { id: "plantas", nome: "Plantas", icone: "hortela" },
@@ -1820,6 +1968,7 @@ export const CATEGORIAS: Readonly<
   ],
   banho: [
     { id: "banho", nome: "Banho", icone: "banheira-classica" },
+    { id: "raros", nome: "Raros", icone: "banheira-concha" },
     { id: "moveis", nome: "Móveis", icone: "banquinho" },
     { id: "decoracao", nome: "Decoração", icone: "espelho" },
     { id: "brinquedos", nome: "Brinquedos", icone: "patinho" },
@@ -2030,6 +2179,12 @@ export type Quartinho = {
   ajustes?: Ajustes;
   /** Os itens de boas-vindas do banho e da cozinha já foram postos: não voltam. */
   boasVindas?: true;
+  /**
+   * A META (22/12/2026): o item que ela está juntando para ter. Uma de cada vez,
+   * escolhida por ela na folha de compra ("Quero este"); aparece no saldo da
+   * Casa e no fim de cada exercício. Comprado, ela some.
+   */
+  meta?: IdDoItem;
 };
 
 export type Posicao = { x: number; base: number };
@@ -2137,6 +2292,7 @@ export function lerQuartinho(v: unknown): Quartinho {
     lugares?: unknown;
     ajustes?: unknown;
     boasVindas?: unknown;
+    meta?: unknown;
   };
   const postos = Array.isArray(o.postos) ? [...new Set(o.postos.filter(ehItem))] : [];
   const missoes: Quartinho["missoes"] = {};
@@ -2188,7 +2344,41 @@ export function lerQuartinho(v: unknown): Quartinho {
     ...(Object.keys(acabamentos).length ? { acabamentos } : {}),
     ...(Object.keys(lugares).length ? { lugares } : {}),
     ...(Object.keys(ajustes).length ? { ajustes } : {}),
+    /* Só o que se compra pode ser meta. */
+    ...(ehItem(o.meta) && ITEM_POR_ID[o.meta].lojinha ? { meta: o.meta } : {}),
   };
+}
+
+/**
+ * Os raros que a bandeja mostra neste cômodo: os que ela tem e os que o banco
+ * vende hoje. Sem as linhas no banco, nenhum (e a aba não aparece).
+ */
+export const rarosAVista = (comodo: Comodo, vitrine: VitrineDoQuarto): ItemDoQuarto[] =>
+  itensDoComodo(comodo).filter(
+    (i) =>
+      ehRaro(i) &&
+      !!i.lojinha &&
+      (vitrine.posse?.has(i.lojinha) || !!vitrine.porFase?.has(i.lojinha)),
+  );
+
+/** Escolhe a meta (ou desiste dela, com `null`). */
+export function comMeta(q: Quartinho, id: IdDoItem | null): Quartinho {
+  const { meta: _, ...resto } = q;
+  return id && ITEM_POR_ID[id].lojinha ? { ...resto, meta: id } : resto;
+}
+
+/**
+ * A meta dela para mostrar: o item e o preço de hoje. `null` sem meta, se ela
+ * já o tem, ou se ele não está à venda agora (nunca uma meta sem saída).
+ */
+export function metaDela(
+  q: Pick<Quartinho, "meta">,
+  vitrine: VitrineDoQuarto,
+): { item: ItemDoQuarto; preco: number } | null {
+  const item = q.meta ? ITEM_POR_ID[q.meta] : null;
+  if (!item?.lojinha || vitrine.posse?.has(item.lojinha)) return null;
+  const v = vendaNoQuarto(item.lojinha, vitrine.porFase, vitrine.semana);
+  return v.tipo === "comprar" ? { item, preco: v.preco } : null;
 }
 
 /** Guarda o quarto de hoje nas memórias (uma por dia: a de hoje é trocada). */
@@ -2234,8 +2424,10 @@ export function vendaNoQuarto(
   semana: number,
 ): Extract<Situacao, { tipo: "comprar" | "em-breve" }> {
   const i = CANTINHO_BY_ID[lojinha];
-  if (!i || i.aposentado) return { tipo: "em-breve", lojinha, quando: "Em breve" };
-  if (!i.premium) return { tipo: "comprar", preco: i.price, lojinha, daFase: false };
+  const raro = raroDaLoja(lojinha);
+  if (!raro && (!i || i.aposentado)) return { tipo: "em-breve", lojinha, quando: "Em breve" };
+  if (i && !i.premium) return { tipo: "comprar", preco: i.price, lojinha, daFase: false };
+  /* O raro e o Premium se vendem só pela tabela do banco, pelo preço dela. */
   const f = porFase?.get(lojinha);
   if (!f) return { tipo: "em-breve", lojinha, quando: "Em breve" };
   if (f.semana <= semana) return { tipo: "comprar", preco: f.preco, lojinha, daFase: true };
@@ -2271,6 +2463,7 @@ export function vendeAlgumDia(
   lojinha: string,
   porFase: ReadonlyMap<string, ItemPorFase> | null,
 ): boolean {
+  if (raroDaLoja(lojinha)) return !!porFase?.has(lojinha);
   const i = CANTINHO_BY_ID[lojinha];
   if (!i || i.aposentado) return false;
   return !i.premium || !!porFase?.has(lojinha);
@@ -2634,7 +2827,21 @@ export const APOIO: Readonly<Record<IdDoItem, Apoio>> = {
   "abajur-morango": "movel",
   "tapete-lua": "tapete",
   "tapete-margarida": "tapete",
+  cabaninha: "chao",
+  trenzinho: "chao",
+  "casa-de-bonecas": "chao",
+  "balanco-da-lua": "teto",
+  "dossel-de-estrelas": "chao",
+  "roda-gigante": "chao",
+  "floresta-encantada": "parede",
+  aquario: "chao",
+  "banheira-concha": "chao",
+  vitrola: "chao",
+  "carrinho-de-pipoca": "chao",
 };
+
+/** Quantos raros o dado põe de uma vez (o mural não conta). */
+export const RAROS_AO_ACASO = 2;
 
 /**
  * "Decorar aleatoriamente" (o botão do dado, dos mockups): sorteia entre o
@@ -2663,6 +2870,12 @@ export function decorarAoAcaso(
   escolhidos = escolhidos.filter((p) => {
     const apoio = PRECISA_DE[p];
     return !apoio || escolhidos.includes(apoio);
+  });
+  /* Os raros são grandes, e quase todos do chão: juntos, um cobriria o outro. */
+  let raros = 0;
+  escolhidos = escolhidos.filter((p) => {
+    const i = ITEM_POR_ID[p];
+    return !ehRaro(i) || i.mural || ++raros <= RAROS_AO_ACASO;
   });
   const doOutro = q.postos.filter((id) => ITEM_POR_ID[id].comodo !== comodo);
   return { ...q, postos: [...doOutro, ...escolhidos] };
@@ -2741,11 +2954,11 @@ export function escalaNaProfundidade(comodo: Comodo, de: number, para: number): 
   return Math.max(0.65, Math.min(1.5, 1 + 0.6 * (r - 1)));
 }
 
-/** A fita de LED é da bancada pintada: não sai dali, nem muda de tamanho. */
-export const podeMover = (item: ItemDoQuarto): boolean => item.id !== "fita-led";
+/** A fita de LED é da bancada pintada, e o mural é a própria parede: não saem dali. */
+export const podeMover = (item: ItemDoQuarto): boolean => item.id !== "fita-led" && !item.mural;
 /** O que pende do teto e o projetor (a luz dele é o céu inteiro) não giram nem viram. */
 export const podeGirar = (item: ItemDoQuarto): boolean =>
-  podeMover(item) && !ehDoTeto(item) && item.id !== "projetor";
+  podeMover(item) && !pendeDoTeto(item) && item.id !== "projetor";
 
 /**
  * Onde cada luz desenhada por código aparece (frações da pintura, no lugar de
@@ -2801,7 +3014,7 @@ export function ladoDaBolha(
 ): LadoDaBolha | null {
   const caixas = q.postos
     .map((id) => ITEM_POR_ID[id])
-    .filter((i) => i.comodo === comodo && APOIO[i.id] !== "tapete")
+    .filter((i) => i.comodo === comodo && APOIO[i.id] !== "tapete" && !i.mural)
     .map((i) => caixaNaPintura({ ...i, lugar: lugarNoQuarto(i, q.lugares, q.ajustes) }));
   const coberto = ([x0, y0, x1, y1]: CaixaNaPintura) =>
     caixas.reduce((soma, c) => {
@@ -2910,7 +3123,7 @@ export function limitarLugar(
   );
   let b = baseDoTeto(item, ajuste?.escala);
   /* O que pende do teto só anda de lado. */
-  if (!ehDoTeto(item)) {
+  if (!pendeDoTeto(item)) {
     const [, alto, , pe] = caixa(base);
     b = entre(base, ALTO_LIVRE + (base - alto), ate - (pe - base));
   }
@@ -2964,7 +3177,7 @@ export function lugarNoQuarto(
     l = { ...l, largura: l.largura * (a.escala ?? 1) };
   } else {
     if (!p && !a) return l;
-    const base = ehDoTeto(item) ? baseDoTeto(item, a?.escala) : (p?.base ?? l.base);
+    const base = pendeDoTeto(item) ? baseDoTeto(item, a?.escala) : (p?.base ?? l.base);
     l = { ...l, x: p?.x ?? l.x, base, largura: larguraEm(item, base, a?.escala) };
   }
   if (a?.giro) l = { ...l, giro: limitarGiro((l.giro ?? 0) + a.giro) };
@@ -3086,13 +3299,21 @@ function chaveDeDesenho(
   return 2 + lugarNoQuarto(item, lugares, ajustes).base;
 }
 
-/** Os itens na ordem de desenho, de trás para a frente, cada um no lugar em que está. */
+/** O mural posto neste cômodo (a floresta), ou `null`: a pintura de sempre. */
+export const muralDe = (postos: readonly IdDoItem[] | undefined, comodo: Comodo): IdDoItem | null =>
+  postos?.find((id) => ITEM_POR_ID[id].mural && ITEM_POR_ID[id].comodo === comodo) ?? null;
+
+/**
+ * Os itens na ordem de desenho, de trás para a frente, cada um no lugar em que
+ * está. O mural não entra: ele é a pintura, e não uma coisa por cima dela.
+ */
 export function emOrdemDeDesenho(
   postos: readonly IdDoItem[],
   lugares?: Lugares,
   ajustes?: Ajustes,
 ): ItemDoQuarto[] {
   return postos
+    .filter((id) => !ITEM_POR_ID[id].mural)
     .map((id) => {
       const i = ITEM_POR_ID[id];
       const l = lugarNoQuarto(i, lugares, ajustes);

@@ -17,6 +17,7 @@ import {
   luzesAcesas,
   TOQUE_DA_LUZ,
 } from "./coisas";
+import { ehRaro } from "./quarto";
 
 /**
  * AS COISAS QUE SE TOCAM NO QUARTINHO (25/11/2026, o dono: "onde tem luzes
@@ -90,8 +91,9 @@ describe("as coisas do quartinho", () => {
   });
 
   test("as luzes da bandeja: desenhadas, uma de cada tipo por cômodo, tocáveis à vista", () => {
+    /* Os raros também acendem, e moram na aba deles (`raros.test.ts`). */
     const porComodo = (c: string) =>
-      LUZES_DA_BANDEJA.filter((i) => i.comodo === c)
+      LUZES_DA_BANDEJA.filter((i) => i.comodo === c && !ehRaro(i))
         .map((i) => i.id)
         .sort();
     expect(porComodo("quarto")).toEqual([
@@ -128,12 +130,12 @@ describe("as coisas do quartinho", () => {
     ]);
     for (const i of LUZES_DA_BANDEJA) {
       /* As luminárias de teto têm a aba delas (17/12/2026). */
-      expect(i.categoria === "luzes" || i.categoria === "teto").toBe(true);
+      expect(i.categoria === "luzes" || i.categoria === "teto" || ehRaro(i)).toBe(true);
       /* A desenhada é presente da Bolha: a lojinha mora no servidor do site,
          que não muda, e não a tem. A pintada que acende pode ser da lojinha
          (o lampião e as velinhas, 04/12/2026), e aí é um item que existe lá. */
       if (i.desenhado) expect(i.lojinha).toBeUndefined();
-      else if (i.lojinha) expect(CANTINHO_BY_ID[i.lojinha]).toBeDefined();
+      else if (i.lojinha && !ehRaro(i)) expect(CANTINHO_BY_ID[i.lojinha]).toBeDefined();
       /* A ficha de luz vem da régua, como a de todo item. */
       expect(i.luz).not.toBeNull();
       /* O desenhado tem o toque medido; o pintado é tocado na própria arte. */

@@ -21,6 +21,7 @@ import {
   cumprirSePronta,
   decorarAoAcaso,
   ehDoTeto,
+  ehRaro,
   ehNoiteNoQuarto,
   emOrdemDeDesenho,
   ESCALA,
@@ -73,6 +74,8 @@ import { linhasDaTabela, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
 
 const RAIZ = join(import.meta.dir, "..", "..", "..");
 const preco = (id: string) => CANTINHO_BY_ID[id]?.price;
+/** Os da lojinha do site. Os raros (22/12/2026) têm as regras deles, em `raros.test.ts`. */
+const DO_CATALOGO = ITENS.filter((i) => i.lojinha && !ehRaro(i));
 /** A loja por fase como o banco a devolve (a tabela gerada do mesmo arquivo). */
 const FASES: ReadonlyMap<string, ItemPorFase> = new Map(
   linhasDaTabela().map((l) => [l.item_id, { preco: l.preco, semana: l.semana_minima }]),
@@ -107,7 +110,7 @@ describe("o quartinho: os itens", () => {
   });
 
   test("o item da lojinha é um item que existe no catálogo, com preço", () => {
-    for (const i of ITENS.filter((x) => x.lojinha)) {
+    for (const i of DO_CATALOGO) {
       expect(CANTINHO_BY_ID[i.lojinha!]).toBeDefined();
       expect(preco(i.lojinha!)).toBeGreaterThan(0);
     }
@@ -156,7 +159,9 @@ describe("o quartinho: os cômodos (o quarto e a cozinha, 25/11/2026)", () => {
   });
 
   test("os itens da lojinha que foram para a cozinha", () => {
-    const daCozinha = itensDoComodo("cozinha").flatMap((i) => (i.lojinha ? [i.lojinha] : []));
+    const daCozinha = itensDoComodo("cozinha").flatMap((i) =>
+      i.lojinha && !ehRaro(i) ? [i.lojinha] : [],
+    );
     expect(daCozinha.sort()).toEqual(
       [
         "bicho-passaro",
@@ -603,10 +608,10 @@ describe("o quartinho: pôr, tirar e ter", () => {
     const caro = new Map([["objeto-luminaria", { preco: 999, semana: 0 }]]);
     expect(vendaNoQuarto("objeto-luminaria", caro, 5)).toMatchObject({ preco: 999, daFase: true });
     /* Depois do parto, tudo aberto. */
-    for (const i of ITENS.filter((x) => x.lojinha))
+    for (const i of DO_CATALOGO)
       expect(situacaoDoItem(i, quarto([]), vitrine([], 99)).tipo).toBe("comprar");
     /* Todo item da lojinha no quarto existe na vitrine em alguma fase (ou não é Premium). */
-    for (const i of ITENS.filter((x) => x.lojinha)) {
+    for (const i of DO_CATALOGO) {
       const c = CANTINHO_BY_ID[i.lojinha!]!;
       expect({ i: i.id, vende: !c.premium || FASES.has(i.lojinha!) }).toEqual({
         i: i.id,
@@ -727,7 +732,10 @@ describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
     const tela = semComentarios(
       readFileSync(join(RAIZ, "src", "app", "(abas)", "quartinho.tsx"), "utf8"),
     );
-    expect(tela).toMatch(/const ARTE_ACESA: Partial<Record<IdDoItem, number>> = \{/);
+    const artes = readFileSync(join(RAIZ, "src", "componentes", "quartinho", "artes.ts"), "utf8");
+    expect(artes).toMatch(/const ARTE_ACESA: Partial<Record<IdDoItem, number>> = \{/);
+    for (const i of ITENS.filter((x) => x.acende))
+      expect(artes).toContain(`assets/quartinho/${i.id}-aceso.webp`);
     expect(tela).toMatch(
       /acesa=\{item\.acende \? luzDaBandejaAcesa\(coisas, item\.id\) : undefined\}/,
     );
@@ -736,7 +744,7 @@ describe("o quartinho: os modelos de uma vaga (27/11/2026)", () => {
 
 describe("o quartinho: o terceiro lote (15/12/2026)", () => {
   test("o item da lojinha do quarto se vende algum dia; o que nunca se vende é prêmio", () => {
-    for (const i of ITENS.filter((x) => x.lojinha))
+    for (const i of DO_CATALOGO)
       expect({ i: i.id, vende: vendeAlgumDia(i.lojinha!, FASES) }).toEqual({
         i: i.id,
         vende: true,

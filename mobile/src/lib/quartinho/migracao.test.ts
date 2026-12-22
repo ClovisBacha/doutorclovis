@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { CANTINHO_BY_ID } from "@/lib/cantinho";
 import { AR_DO_QUARTO, contarDestinos, DESTINO, ITENS_DO_CATALOGO } from "./migracao";
-import { ITENS, REGUA_DA_LUZ } from "./quarto";
+import { ehRaro, ITENS, REGUA_DA_LUZ } from "./quarto";
+
+/** Os do catálogo do site: os raros (22/12/2026) se vendem só pelo banco. */
+const DO_CATALOGO = ITENS.filter((i) => i.lojinha && !ehRaro(i));
 
 describe("a migração da lojinha para o quartinho (24/11/2026)", () => {
   test("todo item do catálogo tem UM destino, e todo destino é de um item que existe", () => {
@@ -12,7 +15,7 @@ describe("a migração da lojinha para o quartinho (24/11/2026)", () => {
   });
 
   test("'no quarto' é exatamente o que o quarto vende, nos dois sentidos", () => {
-    for (const i of ITENS.filter((x) => x.lojinha))
+    for (const i of DO_CATALOGO)
       expect(DESTINO[i.lojinha!]).toEqual({ tipo: "no-quarto", item: i.id });
     for (const [id, d] of Object.entries(DESTINO))
       if (d.tipo === "no-quarto") expect(ITENS.find((i) => i.id === d.item)?.lojinha).toBe(id);
@@ -41,7 +44,7 @@ describe("a migração da lojinha para o quartinho (24/11/2026)", () => {
       if (t === "fundo" || t === "trilha" || t === "tema") expect(DESTINO[id]!.tipo).toBe("fora");
     }
     const c = contarDestinos();
-    expect(c["no-quarto"]).toBe(ITENS.filter((i) => i.lojinha).length);
+    expect(c["no-quarto"]).toBe(DO_CATALOGO.length);
     expect(c["no-quarto"] + c["no-ar"] + c["vem-para-o-quarto"] + c.fora).toBe(
       ITENS_DO_CATALOGO.length,
     );

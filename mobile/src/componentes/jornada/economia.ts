@@ -10,6 +10,7 @@ import {
   type Atividade,
   type Carteira,
 } from "~/servidor/economia";
+import { lerMinhasSementinhas } from "~/servidor/loja-por-fase";
 import { RARIDADES } from "@/lib/conquistas";
 import { conquistaNoApp } from "~/lib/jornada/conquistas";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
@@ -55,7 +56,10 @@ export async function lerCarteiraDoDia(): Promise<CarteiraOk | null> {
   }
   try {
     const r = await abrirCarteiraDoDia();
-    return r && r.ok ? r : null;
+    if (!r || !r.ok) return null;
+    /* O saldo somado no banco vence: o do site para nas primeiras mil linhas. */
+    const dela = r.careMode ? null : await lerMinhasSementinhas();
+    return dela ? { ...r, balance: dela.saldo } : r;
   } catch {
     return null;
   }

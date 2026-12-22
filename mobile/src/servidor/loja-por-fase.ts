@@ -1,4 +1,5 @@
 import type { ItemPorFase } from "~/lib/jornada/loja-por-fase";
+import type { SementinhasDela } from "~/lib/quartinho/raros";
 import type { CompraDoCantinho } from "~/servidor/cantinho";
 import { supabase } from "~/servidor/supabase";
 
@@ -58,4 +59,21 @@ export async function comprarNaLojaPorFase(itemId: string): Promise<CompraDoCant
     motivo: r.error,
     balance: r.balance,
   };
+}
+
+/**
+ * O saldo somado no BANCO (`minhas_sementinhas()`, do mesmo arquivo SQL) e o
+ * ritmo dela. `null` = o dono ainda não rodou o SQL, ou a leitura falhou: quem
+ * chama fica com o saldo que o servidor do site mandou.
+ */
+export async function lerMinhasSementinhas(): Promise<SementinhasDela | null> {
+  try {
+    const { data, error } = await supabase.rpc("minhas_sementinhas");
+    if (error || !data) return null;
+    const r = data as Partial<SementinhasDela>;
+    if (typeof r.saldo !== "number") return null;
+    return { saldo: r.saldo, ganhou: Number(r.ganhou) || 0, dias: Number(r.dias) || 0 };
+  } catch {
+    return null;
+  }
 }

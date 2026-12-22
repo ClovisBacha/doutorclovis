@@ -331,6 +331,13 @@ const DE_CADA_ITEM: Readonly<Partial<Record<IdDoItem, string>>> = {
   "tapete-lua": "Pisei na lua sem sair do quarto.",
   "casinha-de-luz": "Tem luz acesa na casinha. Acho que é festa.",
   "girafa-de-luz": "A girafa vê tudo antes de mim.",
+  cabaninha: "A cabaninha é o meu esconderijo. Agora é nosso.",
+  trenzinho: "Fui de trem até a estação e voltei. Recomendo.",
+  "casa-de-bonecas": "Bati na casinha. Me convidaram para o chá.",
+  "balanco-da-lua": "Pedi à lua para me balançar também.",
+  "dossel-de-estrelas": "Passei por baixo das estrelas. Fiz um pedido.",
+  "roda-gigante": "Lá de cima da roda dá para ver o quarto inteiro.",
+  "floresta-encantada": "Hoje eu passeei na floresta sem sair do quarto.",
   /* O banho. */
   "banheira-classica": "Que banheira elegante. Entrei só para experimentar.",
   banheirinha: "A banheirinha é o meu mar particular.",
@@ -351,6 +358,8 @@ const DE_CADA_ITEM: Readonly<Partial<Record<IdDoItem, string>>> = {
   "velas-do-banho": "Com as velinhas acesas, isto virou um spa.",
   "armario-do-banho": "Tudo dobrado no armário. Menos eu.",
   banquinho: "O banquinho me deixou mais alta.",
+  aquario: "Os peixinhos acham que eu sou da família.",
+  "banheira-concha": "Essa concha guarda o barulho do mar. E o meu.",
   /* A cozinha. */
   cafeteira: "A cafeteira também faz bolhas. Somos colegas.",
   bule: "O bule chiou, eu respondi.",
@@ -374,6 +383,8 @@ const DE_CADA_ITEM: Readonly<Partial<Record<IdDoItem, string>>> = {
   cristaleira: "Na cristaleira eu ando de mansinho.",
   "carrinho-de-cha": "O carrinho passou, e eu peguei carona.",
   "tapete-margarida": "Achei uma margarida do tamanho do chão.",
+  vitrola: "A vitrola gira, eu giro. Fiquei tonta de música.",
+  "carrinho-de-pipoca": "A pipoca pula igualzinho a mim.",
 };
 
 const DOS_ITENS = (comodo: Comodo): FalaDaCasa[] =>

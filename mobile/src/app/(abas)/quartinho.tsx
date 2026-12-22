@@ -65,6 +65,18 @@ import { corCaminho } from "~/componentes/caminho/cores";
 import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { CartaoDoQuartinho, LARGURA_DO_CARTAO } from "~/componentes/quartinho/cartao-do-quartinho";
 import { ArDoQuarto, ARTE_DO_AR, BOLHINHAS } from "~/componentes/quartinho/ar";
+import { ARTE, ARTE_ACESA } from "~/componentes/quartinho/artes";
+import { EtiquetaDaRaridade, FolhaDeCompra } from "~/componentes/quartinho/compra";
+import { AnelDaMeta } from "~/componentes/quartinho/meta";
+import { useMusicaDaVitrola } from "~/componentes/quartinho/musica-da-vitrola";
+import { VidroLilas } from "~/componentes/quartinho/vidro-lilas";
+import { Pele, SOMBRA_DA_NOITE, type LuzNaPele } from "~/componentes/quartinho/pele";
+import {
+  ehVivo,
+  RaroVivo,
+  SOMBRA_DO_RARO,
+  VagaLumesDaFloresta,
+} from "~/componentes/quartinho/raros";
 import { MaozinhaQueArrasta } from "~/componentes/quartinho/dica-de-arrastar";
 import { useVozDaBolha } from "~/componentes/quartinho/voz-da-bolha";
 import { LuzesDasCoisas, PortasECortinas, ToquesDasCoisas } from "~/componentes/quartinho/coisas";
@@ -82,7 +94,6 @@ import {
   type MaoNoItem,
 } from "~/componentes/quartinho/gesto-do-item";
 import { LuzDesenhada } from "~/componentes/quartinho/luzes";
-import { TEM_VIDRO_DO_SISTEMA, Vidro } from "~/componentes/vidro";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { clarear } from "~/lib/cor";
 import { primeiroNome, ymdLocal } from "~/lib/gestacao";
@@ -94,9 +105,9 @@ import {
   APOIO,
   CATEGORIAS,
   CHAVE_DO_QUARTINHO,
+  comMeta,
   comodoDaMissao,
   COMODOS,
-  contaDaCompra,
   cumprirSePronta,
   decorarAoAcaso,
   ehNoiteNoQuarto,
@@ -115,7 +126,12 @@ import {
   gestoNoItem,
   itemNoPonto,
   ehDoTeto,
+  ehRaro,
   ladoDaBolha,
+  metaDela,
+  muralDe,
+  pendeDoTeto,
+  rarosAVista,
   type LadoDaBolha,
   luminariaDoTeto,
   tirarDoTeto,
@@ -162,6 +178,13 @@ import {
   type VitrineDoQuarto,
 } from "~/lib/quartinho/quarto";
 import { AR_DO_QUARTO, type IdDoAr } from "~/lib/quartinho/migracao";
+import {
+  emMilhares,
+  fraseDaMeta,
+  RARIDADES_DA_CASA,
+  RARO_POR_ID,
+  type Raridade,
+} from "~/lib/quartinho/raros";
 import { TEMPO_DO_CONVITE, type MomentoDaCasa } from "~/lib/quartinho/falas-da-casa";
 import { deslocamentoDasPaginas, menorVolta, paginaDepoisDoGesto } from "~/lib/quartinho/gesto";
 import {
@@ -170,6 +193,7 @@ import {
   chaveDaLuzApagada,
   coisasDoComodo,
   falaDaCoisa,
+  falaDaFloresta,
   falaDaLuzDaBandeja,
   ligada,
   lerEstadoDasCoisas,
@@ -245,171 +269,11 @@ import { comAlfa } from "~/lib/cor";
  *          [&comodo=banho&acabamentos=chao,parede,janela (os que estão no "b")]
  *          [&decorar=1 (a bandeja aberta; `&aba=` também a abre)]
  *          [&cartao=1 (o cartão de compartilhar aberto)]
+ *          [&provar=1 (com `&comprar=`: o item de prova no quarto)]
+ *          [&meta=roda-gigante (o item que ela está juntando)] [&musica=1 (a vitrola girando)]
  *          [&fica=1 (a Bolha não sai depois de falar, para a foto)]
  */
 
-/** A arte ACESA de quem acende (`item.acende`): a mesma imagem editada, alinhada. */
-const ARTE_ACESA: Partial<Record<IdDoItem, number>> = {
-  /* O quarto lote (17/12/2026). */
-  "casinha-de-luz": require("../../../assets/quartinho/casinha-de-luz-aceso.webp"),
-  "girafa-de-luz": require("../../../assets/quartinho/girafa-de-luz-aceso.webp"),
-  "velas-do-banho": require("../../../assets/quartinho/velas-do-banho-aceso.webp"),
-  "abajur-morango": require("../../../assets/quartinho/abajur-morango-aceso.webp"),
-  "teto-nuvem": require("../../../assets/quartinho/teto-nuvem-aceso.webp"),
-  "teto-lanternas": require("../../../assets/quartinho/teto-lanternas-aceso.webp"),
-  "teto-palha": require("../../../assets/quartinho/teto-palha-aceso.webp"),
-  "teto-lustre": require("../../../assets/quartinho/teto-lustre-aceso.webp"),
-  "teto-bolhas": require("../../../assets/quartinho/teto-bolhas-aceso.webp"),
-  "teto-agua-viva": require("../../../assets/quartinho/teto-agua-viva-aceso.webp"),
-  "teto-sino": require("../../../assets/quartinho/teto-sino-aceso.webp"),
-  "teto-xicaras": require("../../../assets/quartinho/teto-xicaras-aceso.webp"),
-  arandela: require("../../../assets/quartinho/arandela-aceso.webp"),
-  "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo-aceso.webp"),
-  lampiao: require("../../../assets/quartinho/lampiao-aceso.webp"),
-  velinhas: require("../../../assets/quartinho/velinhas-aceso.webp"),
-  cogumelos: require("../../../assets/quartinho/cogumelos-aceso.webp"),
-  "lua-de-parede": require("../../../assets/quartinho/lua-de-parede-aceso.webp"),
-  "vaga-lumes": require("../../../assets/quartinho/vaga-lumes-aceso.webp"),
-  "cordao-de-luzes": require("../../../assets/quartinho/cordao-de-luzes-aceso.webp"),
-};
-
-const ARTE: Record<IdDoItem, number> = {
-  /* O quarto lote (17/12/2026): as luminárias de teto, mais luzes, móveis e tapetes. */
-  "teto-nuvem": require("../../../assets/quartinho/teto-nuvem.webp"),
-  "teto-lanternas": require("../../../assets/quartinho/teto-lanternas.webp"),
-  "teto-palha": require("../../../assets/quartinho/teto-palha.webp"),
-  "teto-lustre": require("../../../assets/quartinho/teto-lustre.webp"),
-  "teto-bolhas": require("../../../assets/quartinho/teto-bolhas.webp"),
-  "teto-agua-viva": require("../../../assets/quartinho/teto-agua-viva.webp"),
-  "teto-sino": require("../../../assets/quartinho/teto-sino.webp"),
-  "teto-xicaras": require("../../../assets/quartinho/teto-xicaras.webp"),
-  "casinha-de-luz": require("../../../assets/quartinho/casinha-de-luz.webp"),
-  "girafa-de-luz": require("../../../assets/quartinho/girafa-de-luz.webp"),
-  "velas-do-banho": require("../../../assets/quartinho/velas-do-banho.webp"),
-  "abajur-morango": require("../../../assets/quartinho/abajur-morango.webp"),
-  bau: require("../../../assets/quartinho/bau.webp"),
-  cabideiro: require("../../../assets/quartinho/cabideiro.webp"),
-  "mesa-do-cha": require("../../../assets/quartinho/mesa-do-cha.webp"),
-  "tapete-lua": require("../../../assets/quartinho/tapete-lua.webp"),
-  "armario-do-banho": require("../../../assets/quartinho/armario-do-banho.webp"),
-  banquinho: require("../../../assets/quartinho/banquinho.webp"),
-  cristaleira: require("../../../assets/quartinho/cristaleira.webp"),
-  "carrinho-de-cha": require("../../../assets/quartinho/carrinho-de-cha.webp"),
-  "tapete-margarida": require("../../../assets/quartinho/tapete-margarida.webp"),
-  /* O terceiro lote (15/12/2026). */
-  "cesta-de-trico": require("../../../assets/quartinho/cesta-de-trico.webp"),
-  matrioskas: require("../../../assets/quartinho/matrioskas.webp"),
-  corujinha: require("../../../assets/quartinho/corujinha.webp"),
-  cogumelos: require("../../../assets/quartinho/cogumelos.webp"),
-  "lua-de-parede": require("../../../assets/quartinho/lua-de-parede.webp"),
-  "quadro-sol": require("../../../assets/quartinho/quadro-sol.webp"),
-  pipa: require("../../../assets/quartinho/pipa.webp"),
-  balaozinho: require("../../../assets/quartinho/balaozinho.webp"),
-  "estrela-cadente": require("../../../assets/quartinho/estrela-cadente.webp"),
-  "estrelas-de-parede": require("../../../assets/quartinho/estrelas-de-parede.webp"),
-  "arco-iris": require("../../../assets/quartinho/arco-iris.webp"),
-  caracol: require("../../../assets/quartinho/caracol.webp"),
-  lagartinha: require("../../../assets/quartinho/lagartinha.webp"),
-  esquilinho: require("../../../assets/quartinho/esquilinho.webp"),
-  ourico: require("../../../assets/quartinho/ourico.webp"),
-  ovelhinha: require("../../../assets/quartinho/ovelhinha.webp"),
-  "caixinha-de-musica": require("../../../assets/quartinho/caixinha-de-musica.webp"),
-  "vaga-lumes": require("../../../assets/quartinho/vaga-lumes.webp"),
-  radinho: require("../../../assets/quartinho/radinho.webp"),
-  cuco: require("../../../assets/quartinho/cuco.webp"),
-  bonsai: require("../../../assets/quartinho/bonsai.webp"),
-  palmeirinha: require("../../../assets/quartinho/palmeirinha.webp"),
-  caranguejinho: require("../../../assets/quartinho/caranguejinho.webp"),
-  sapinho: require("../../../assets/quartinho/sapinho.webp"),
-  cisne: require("../../../assets/quartinho/cisne.webp"),
-  golfinho: require("../../../assets/quartinho/golfinho.webp"),
-  peixinho: require("../../../assets/quartinho/peixinho.webp"),
-  foquinha: require("../../../assets/quartinho/foquinha.webp"),
-  roseira: require("../../../assets/quartinho/roseira.webp"),
-  "flores-da-janela": require("../../../assets/quartinho/flores-da-janela.webp"),
-  galochas: require("../../../assets/quartinho/galochas.webp"),
-  "cordao-de-luzes": require("../../../assets/quartinho/cordao-de-luzes.webp"),
-  /* O segundo lote (15/12/2026), em 1024 px. */
-  "guarda-roupa": require("../../../assets/quartinho/guarda-roupa.webp"),
-  estante: require("../../../assets/quartinho/estante.webp"),
-  "tapete-arco-iris": require("../../../assets/quartinho/tapete-arco-iris.webp"),
-  gatinho: require("../../../assets/quartinho/gatinho.webp"),
-  raposinha: require("../../../assets/quartinho/raposinha.webp"),
-  carrossel: require("../../../assets/quartinho/carrossel.webp"),
-  cadeirao: require("../../../assets/quartinho/cadeirao.webp"),
-  mesinha: require("../../../assets/quartinho/mesinha.webp"),
-  fruteira: require("../../../assets/quartinho/fruteira.webp"),
-  "cesto-de-roupas": require("../../../assets/quartinho/cesto-de-roupas.webp"),
-  roupao: require("../../../assets/quartinho/roupao.webp"),
-  samambaia: require("../../../assets/quartinho/samambaia.webp"),
-  /* O banho do bebê (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
-  "banheira-classica": require("../../../assets/quartinho/banheira-classica.webp"),
-  banheirinha: require("../../../assets/quartinho/banheirinha.webp"),
-  trocador: require("../../../assets/quartinho/trocador.webp"),
-  toalheiro: require("../../../assets/quartinho/toalheiro.webp"),
-  espelho: require("../../../assets/quartinho/espelho.webp"),
-  "tapete-nuvem": require("../../../assets/quartinho/tapete-nuvem.webp"),
-  "tapete-listrado": require("../../../assets/quartinho/tapete-listrado.webp"),
-  patinho: require("../../../assets/quartinho/patinho.webp"),
-  polvinho: require("../../../assets/quartinho/polvinho.webp"),
-  arandela: require("../../../assets/quartinho/arandela.webp"),
-  /* O lote piloto (27/11/2026), preparado por `scripts/preparar-item.mjs`. */
-  moises: require("../../../assets/quartinho/moises.webp"),
-  elefante: require("../../../assets/quartinho/elefante.webp"),
-  "abajur-cogumelo": require("../../../assets/quartinho/abajur-cogumelo.webp"),
-  /* O primeiro lote da lojinha (04/12/2026), preparado por `scripts/preparar-item.mjs`. */
-  cerejeira: require("../../../assets/quartinho/cerejeira.webp"),
-  pufe: require("../../../assets/quartinho/pufe.webp"),
-  lampiao: require("../../../assets/quartinho/lampiao.webp"),
-  velinhas: require("../../../assets/quartinho/velinhas.webp"),
-  livrinhos: require("../../../assets/quartinho/livrinhos.webp"),
-  joaninha: require("../../../assets/quartinho/joaninha.webp"),
-  tartaruga: require("../../../assets/quartinho/tartaruga.webp"),
-  abelhinha: require("../../../assets/quartinho/abelhinha.webp"),
-  passarinhos: require("../../../assets/quartinho/passarinhos.webp"),
-  nuvem: require("../../../assets/quartinho/nuvem.webp"),
-  /* As luzes desenhadas por código: a arte é só a miniatura da bandeja
-     (`scripts/gerar-luzes.mjs`); no cômodo, `LuzDesenhada`. */
-  varal: require("../../../assets/quartinho/varal.webp"),
-  "neon-lua": require("../../../assets/quartinho/neon-lua.webp"),
-  projetor: require("../../../assets/quartinho/projetor.webp"),
-  "pisca-pisca": require("../../../assets/quartinho/pisca-pisca.webp"),
-  "fita-led": require("../../../assets/quartinho/fita-led.webp"),
-  pendentes: require("../../../assets/quartinho/pendentes.webp"),
-  berco: require("../../../assets/quartinho/berco.webp"),
-  poltrona: require("../../../assets/quartinho/poltrona.webp"),
-  comoda: require("../../../assets/quartinho/comoda.webp"),
-  luminaria: require("../../../assets/quartinho/luminaria.webp"),
-  prateleira: require("../../../assets/quartinho/prateleira.webp"),
-  "quadro-urso": require("../../../assets/quartinho/quadro-urso.webp"),
-  "quadro-lua": require("../../../assets/quartinho/quadro-lua.webp"),
-  mobile: require("../../../assets/quartinho/mobile.webp"),
-  ursinho: require("../../../assets/quartinho/ursinho.webp"),
-  coelhinho: require("../../../assets/quartinho/coelhinho.webp"),
-  cavalinho: require("../../../assets/quartinho/cavalinho.webp"),
-  argolas: require("../../../assets/quartinho/argolas.webp"),
-  cubos: require("../../../assets/quartinho/cubos.webp"),
-  cesto: require("../../../assets/quartinho/cesto.webp"),
-  tapete: require("../../../assets/quartinho/tapete.webp"),
-  planta: require("../../../assets/quartinho/planta.webp"),
-  /* A cozinha (25/11/2026): a cartela da cozinha, no estilo da referência dela. */
-  potes: require("../../../assets/quartinho/potes.webp"),
-  "planta-pendurada": require("../../../assets/quartinho/planta-pendurada.webp"),
-  relogio: require("../../../assets/quartinho/relogio.webp"),
-  hortela: require("../../../assets/quartinho/hortela.webp"),
-  suculenta: require("../../../assets/quartinho/suculenta.webp"),
-  cactinho: require("../../../assets/quartinho/cactinho.webp"),
-  trevo: require("../../../assets/quartinho/trevo.webp"),
-  "tapete-xadrez": require("../../../assets/quartinho/tapete-xadrez.webp"),
-  cafeteira: require("../../../assets/quartinho/cafeteira.webp"),
-  tulipas: require("../../../assets/quartinho/tulipas.webp"),
-  margaridas: require("../../../assets/quartinho/margaridas.webp"),
-  girassol: require("../../../assets/quartinho/girassol.webp"),
-  colheres: require("../../../assets/quartinho/colheres.webp"),
-  panela: require("../../../assets/quartinho/panela.webp"),
-  bule: require("../../../assets/quartinho/bule.webp"),
-  "planta-grande": require("../../../assets/quartinho/planta-grande.webp"),
-};
 const ARES = Object.keys(AR_DO_QUARTO) as IdDoAr[];
 /** A bandeja: as categorias dos itens e o ar. */
 type Aba = Categoria | "ar" | "comodo";
@@ -471,9 +335,21 @@ const AMOSTRA: Record<Acabamento, Record<OpcaoDeAcabamento, number>> = {
     b: require("../../../assets/quartinho/banho-amostra-janela-b.webp"),
   },
 };
+/**
+ * OS MURAIS (22/12/2026): a parede do fundo repintada. É a pintura do cômodo
+ * inteira, alinhada com a de sempre (a janela, a cortina e o teto são os mesmos).
+ */
+const PINTURA_DO_MURAL: Partial<Record<IdDoItem, { dia: number; noite: number }>> = {
+  "floresta-encantada": {
+    dia: require("../../../assets/quartinho/quarto-floresta-dia.webp"),
+    noite: require("../../../assets/quartinho/quarto-floresta-noite.webp"),
+  },
+};
 /** A pintura que está na tela: a do cômodo, e no banho a da parede e da janela dela. */
 function pinturaDe(c: Comodo, noite: boolean, q: Quartinho | null): number {
   const hora = noite ? "noite" : "dia";
+  const mural = muralDe(q?.postos, c);
+  if (mural && PINTURA_DO_MURAL[mural]) return PINTURA_DO_MURAL[mural][hora];
   if (c !== "banho") return PINTURA[c][hora];
   return PINTURA_DO_BANHO[`${acabamentoDe(q, "parede")}-${acabamentoDe(q, "janela")}`]![hora];
 }
@@ -562,9 +438,6 @@ const ROXO = cor.primaria;
 /** A tinta sobre o vidro lilás (11:1 sobre ele). */
 const TINTA = cor.texto;
 const OURO = "#f5c451";
-/** A sombra de cada item à noite: a forma dele, em azul-noite, por cima. */
-const SOMBRA_DA_NOITE = "#1c1466";
-
 const hojeDaTela = () => ymdLocal();
 const comodoDaBancada = (): Comodo => {
   const c = parametroDaBancada("comodo");
@@ -644,10 +517,12 @@ function quartoDaBancada(q: Quartinho): Quartinho {
     missoes,
     ...(ar in AR_DO_QUARTO ? { ar: ar as IdDoAr } : {}),
   };
+  const meta = parametroDaBancada("meta");
+  const comAMeta = meta && meta in ITEM_POR_ID ? comMeta(pronto, meta as IdDoItem) : pronto;
   /* `&atras=ursinho,cesto`: postos para trás, um passo cada vez que aparecem. */
   return (parametroDaBancada("atras") ?? "")
     .split(",")
-    .reduce((q, id) => (id in ITEM_POR_ID && mudarOrdem(q, id as IdDoItem, "tras")) || q, pronto);
+    .reduce((q, id) => (id in ITEM_POR_ID && mudarOrdem(q, id as IdDoItem, "tras")) || q, comAMeta);
 }
 
 export default function TelaDoQuartinho() {
@@ -698,6 +573,13 @@ function Quartinho() {
     return id.startsWith("ar:") && ar in AR_DO_QUARTO ? { tipo: "ar", id: ar as IdDoAr } : null;
   });
   const [comprando, setComprando] = useState(false);
+  /* VER NO QUARTO (22/12/2026): o item da folha de compra posto de prova. Nada
+     se guarda: fechou a folha, ele sai (na bancada, `&provar=1` com `&comprar=`). */
+  const [provando, setProvando] = useState(() => parametroDaBancada("provar") === "1");
+  const emProva = provando && aComprar?.tipo === "item" ? aComprar.id : null;
+  /* A vitrola só toca com o dedo dela, e não se guarda: a Casa abre em silêncio
+     (na bancada, `&musica=1` a mostra girando, sem som). */
+  const [musica, setMusica] = useState(() => parametroDaBancada("musica") === "1");
   const [pose, setPose] = useState<HumorDaArte>(noite ? "dormindo" : "feliz");
   /* À noite ela dorme CALADA (16/12/2026: ela sugeria um item de olhos
      fechados). Tocar nela ou mexer na casa a acorda, e ela fica acordada até a
@@ -758,7 +640,7 @@ function Quartinho() {
      `&coisas=cozinha:geladeira,quarto:luz-esquerda`. */
   const { sessao, perfil } = useSessao();
   const uid = sessao?.user.id ?? null;
-  const [coisas, setCoisas] = useState<EstadoDasCoisas>(() =>
+  const [guardadas, setCoisas] = useState<EstadoDasCoisas>(() =>
     lerEstadoDasCoisas((parametroDaBancada("coisas") ?? "").split(",")),
   );
   useEffect(() => {
@@ -771,6 +653,35 @@ function Quartinho() {
       vivo = false;
     };
   }, [uid]);
+  /* O que está aceso NA TELA: o guardado, com a vitrola pela música e o item de
+     prova sempre aceso (é para ver o que ele faz). */
+  const coisas = useMemo<EstadoDasCoisas>(() => {
+    const daVitrola = chaveDaLuzApagada("vitrola");
+    const fora = guardadas.filter(
+      (k) => k !== daVitrola && !(emProva && k === chaveDaLuzApagada(emProva)),
+    );
+    return musica || emProva === "vitrola" ? fora : [...fora, daVitrola];
+  }, [guardadas, musica, emProva]);
+  /* O quarto da tela: o dela, com o item de prova. */
+  const naTela = useMemo(
+    () =>
+      quarto && emProva && !quarto.postos.includes(emProva) ? alternar(quarto, emProva) : quarto,
+    [quarto, emProva],
+  );
+  const pararAMusica = useCallback(() => setMusica(false), []);
+  useMusicaDaVitrola(
+    aVista && !!naTela?.postos.includes("vitrola") && luzDaBandejaAcesa(coisas, "vitrola"),
+    pararAMusica,
+  );
+  /* Saiu da aba, ou tirou a vitrola: silêncio, e ela volta parada. */
+  useEffect(() => (aVista ? pararAMusica : undefined), [aVista, pararAMusica]);
+  const temVitrola = !quarto || quarto.postos.includes("vitrola");
+  useEffect(() => {
+    if (!temVitrola) setMusica(false);
+  }, [temVitrola]);
+  /* OS VAGA-LUMES DA FLORESTA: cada toque na parede os acorda. */
+  const [vezNoMural, setVezNoMural] = useState(0);
+
   /* A VOZ DELA (17/12/2026): chega, fala, sai depois de uns 5 segundos e volta
      com outra frase (`useVozDaBolha`). O que ela diz sai do momento: o nome, a
      hora, a semana, o cômodo e o que a mãe pôs nele. */
@@ -821,11 +732,13 @@ function Quartinho() {
     (id: IdDoItem) => {
       toque();
       const chave = chaveDaLuzApagada(id);
-      setCoisas((antes) => {
-        const depois = alternarCoisa(antes, chave);
-        if (uid && !ehBancada()) void gravarJson(chaveDasCoisas(uid), depois);
-        return depois;
-      });
+      if (id === "vitrola") setMusica((toca) => !toca);
+      else
+        setCoisas((antes) => {
+          const depois = alternarCoisa(antes, chave);
+          if (uid && !ehBancada()) void gravarJson(chaveDasCoisas(uid), depois);
+          return depois;
+        });
       /* Ligar e desligar andam juntos: cada par de toques, outra frase. */
       const vez = (toquesNaLuz.current[id] = (toquesNaLuz.current[id] ?? -1) + 1);
       setFala(falaDaLuzDaBandeja(id, !luzDaBandejaAcesa(coisas, id), vez >> 1));
@@ -834,6 +747,13 @@ function Quartinho() {
     },
     [uid, coisas, setFala],
   );
+
+  const aoTocarNoMural = useCallback(() => {
+    toque();
+    setVezNoMural((v) => v + 1);
+    setFala(falaDaFloresta(vezNoMural));
+    setPose("feliz");
+  }, [vezNoMural, setFala]);
 
   /* O quarto guardado chega com a loja; a bancada entra pelo mesmo estado. */
   useEffect(() => {
@@ -868,6 +788,11 @@ function Quartinho() {
   /* Enquanto a posse ou a loja por fase chegam, o item da lojinha não diz nada. */
   const lendo = cantinho === "lendo" || porFase === undefined;
   const saldo = cantinho && cantinho !== "lendo" ? cantinho.balance : null;
+  /* A META dela, com o preço de hoje (nada enquanto a lojinha chega). */
+  const meta = useMemo(
+    () => (quarto && !lendo ? metaDela(quarto, vitrine) : null),
+    [quarto, lendo, vitrine],
+  );
   /* A missão de hoje olha a lojinha: primeiro a que ela cumpre com o que tem. */
   const paraAMissao = lendo ? null : vitrine;
 
@@ -1105,11 +1030,13 @@ function Quartinho() {
         ? {
             ...c,
             balance: r.ok ? r.balance : c.balance,
+            dela: r.ok && c.dela ? { ...c.dela, saldo: r.balance } : c.dela,
             owned: c.owned.includes(s.lojinha) ? c.owned : [...c.owned, s.lojinha],
           }
         : c,
     );
     setAComprar(null);
+    setProvando(false);
     sucesso();
     const bonus = r.ok && r.bonusNovo ? ` E fechou um conjunto: +${r.bonusNovo} sementinhas!` : "";
     if (aComprar.tipo === "ar") {
@@ -1121,18 +1048,51 @@ function Quartinho() {
       return;
     }
     const item = ITEM_POR_ID[aComprar.id];
+    /* Era a meta: chegou lá, e o lugar fica para a próxima. */
+    const semMeta = quarto.meta === item.id ? comMeta(quarto, null) : quarto;
+    if (item.id === "vitrola") setMusica(true);
     if (faltaOBerco(quarto, item.id)) {
+      if (semMeta !== quarto) {
+        setQuarto(semMeta);
+        guardar(semMeta);
+      }
       setPose("comemorando");
       setFala(`O móbile é seu! Ele vai no berço.${bonus}`);
       return;
     }
-    const m = quarto.postos.includes(item.id) ? null : mudar(alternar(quarto, item.id), quarto);
+    const m = quarto.postos.includes(item.id) ? null : mudar(alternar(semMeta, item.id), quarto);
     setNovo(item.id);
     if (!m) {
       setPose("comemorando");
-      setFala(`É seu! Já pus no quarto.${bonus}`);
+      setFala(`É seu! Já pus ${NO_LUGAR[item.comodo].toLowerCase()}.${bonus}`);
     }
   }, [aComprar, comprando, quarto, vitrine, mudar, guardar, setFala]);
+
+  /** "Quero este" (ou "Tirar a meta"): o item vira a meta dela, e a folha fecha. */
+  const querer = useCallback(() => {
+    if (!quarto || aComprar?.tipo !== "item") return;
+    const era = quarto.meta === aComprar.id;
+    const q = comMeta(quarto, era ? null : aComprar.id);
+    setQuarto(q);
+    guardar(q);
+    setAComprar(null);
+    setProvando(false);
+    selecao();
+    setPose(era ? "feliz" : "apaixonado");
+    setFala(era ? "Tirei a meta. Tudo bem mudar de ideia." : "Anotei! Vamos juntando.");
+  }, [quarto, aComprar, guardar, setFala]);
+  const provar = useCallback(() => {
+    if (aComprar?.tipo !== "item") return;
+    const { comodo: onde, id } = ITEM_POR_ID[aComprar.id];
+    irParaAgora.current(onde);
+    setMissaoAberta(false);
+    setNovo(id);
+    setProvando(true);
+  }, [aComprar]);
+  const pararDeProvar = useCallback(() => {
+    setProvando(false);
+    setNovo(null);
+  }, []);
 
   const desfazer = useCallback(() => {
     if (!quarto || !antes.length) return;
@@ -1221,13 +1181,13 @@ function Quartinho() {
   }, [L]);
   /* Os postos de cada cômodo, estáveis (a Cena é `memo`). */
   const postosDe = useMemo(() => {
-    const p = quarto?.postos ?? [];
+    const p = naTela?.postos ?? [];
     return {
       quarto: p.filter((id) => ITEM_POR_ID[id].comodo === "quarto"),
       banho: p.filter((id) => ITEM_POR_ID[id].comodo === "banho"),
       cozinha: p.filter((id) => ITEM_POR_ID[id].comodo === "cozinha"),
     } satisfies Record<Comodo, IdDoItem[]>;
-  }, [quarto?.postos]);
+  }, [naTela?.postos]);
   /**
    * A PINTURA COBRE A TELA (25/11/2026, o dono: "deixar a imagem mais
    * centralizada [...] tá tampando um pouco o que tem em cima"): a altura da
@@ -1276,9 +1236,9 @@ function Quartinho() {
   const ladoDela = useMemo(
     () =>
       Object.fromEntries(
-        COMODOS.map((c) => [c.id, quarto ? ladoDaBolha(quarto, c.id, chaoDaBolha.lados) : null]),
+        COMODOS.map((c) => [c.id, naTela ? ladoDaBolha(naTela, c.id, chaoDaBolha.lados) : null]),
       ) as Record<Comodo, LadoDaBolha | null>,
-    [quarto, chaoDaBolha],
+    [naTela, chaoDaBolha],
   );
   const noChao = !decorando && !escolhido && ladoDela[comodo] != null;
   const aoTocarNela = useCallback(() => {
@@ -1429,17 +1389,18 @@ function Quartinho() {
   }, [arrumando, controleDasPaginas]);
   useEffect(() => (aVista ? () => setEscolhido(null) : undefined), [aVista]);
   /* A bandeja desce e o painel do item sobe no lugar dela. */
-  const troca = useRef(new Animated.Value(arrumando ? 1 : 0)).current;
+  const semBandeja = arrumando || emProva != null;
+  const troca = useRef(new Animated.Value(semBandeja ? 1 : 0)).current;
   useEffect(() => {
     const a = Animated.timing(troca, {
-      toValue: arrumando ? 1 : 0,
+      toValue: semBandeja ? 1 : 0,
       duration: reduzido ? 0 : 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
     a.start();
     return () => a.stop();
-  }, [arrumando, reduzido, troca]);
+  }, [semBandeja, reduzido, troca]);
   /* O último escolhido: o painel ainda o mostra enquanto desce. */
   const noPainel = useRef<IdDoItem | null>(escolhido);
   if (escolhido) noPainel.current = escolhido;
@@ -1450,6 +1411,22 @@ function Quartinho() {
     }),
     [quarto, escolhido],
   );
+
+  /* O preço da folha aberta: some se o item deixou de estar à venda. */
+  const aVenda =
+    !aComprar || !quarto
+      ? null
+      : aComprar.tipo === "item"
+        ? situacaoDoItem(ITEM_POR_ID[aComprar.id], quarto, vitrine)
+        : situacaoDoAr(aComprar.id, vitrine);
+  const precoDaCompra = aVenda?.tipo === "comprar" ? aVenda.preco : null;
+  /* Sem preço não há folha, e sem folha a prova não teria como acabar: sai. */
+  const semVenda = !lendo && !comprando && aComprar != null && precoDaCompra == null;
+  useEffect(() => {
+    if (!semVenda) return;
+    setAComprar(null);
+    pararDeProvar();
+  }, [semVenda, pararDeProvar]);
 
   return (
     <View style={{ flex: 1, backgroundColor: PE_DA_TELA[comodo][noite ? "noite" : "dia"] }}>
@@ -1493,7 +1470,7 @@ function Quartinho() {
             >
               <ComodoPintado
                 comodo={c.id}
-                quarto={quarto}
+                quarto={naTela}
                 noite={noite}
                 coisas={coisas}
                 largura={pintura.largura}
@@ -1502,11 +1479,20 @@ function Quartinho() {
                 <ToquesDasCoisas
                   comodo={c.id}
                   estado={coisas}
-                  luminaria={luminariaDoTeto(quarto?.postos, c.id)}
+                  luminaria={luminariaDoTeto(naTela?.postos, c.id)}
                   largura={pintura.largura}
                   altura={pintura.altura}
                   aoTocar={aoTocarNaCoisa}
                 />
+                {muralDe(naTela?.postos, c.id) ? (
+                  <ParedeDaFloresta
+                    vez={vezNoMural}
+                    viva={acesa && c.id === comodo}
+                    largura={pintura.largura}
+                    altura={pintura.altura}
+                    aoTocar={aoTocarNoMural}
+                  />
+                ) : null}
                 <Cena
                   comodo={c.id}
                   postos={postosDe[c.id]}
@@ -1522,11 +1508,12 @@ function Quartinho() {
                   acesa={acesa}
                   viva={acesa && c.id === comodo}
                   ar={quarto?.ar ?? null}
+                  mural={muralDe(naTela?.postos, c.id) != null}
                   semJanela={cortinaFechada(coisas, c.id)}
                   coisas={coisas}
                   aoTocarNaLuz={aoTocarNaLuz}
-                  lugares={quarto?.lugares}
-                  ajustes={quarto?.ajustes}
+                  lugares={naTela?.lugares}
+                  ajustes={naTela?.ajustes}
                   aoMover={aoMover}
                   paginas={controleDasPaginas}
                   frente={frente}
@@ -1621,7 +1608,11 @@ function Quartinho() {
                 .join(" · ")}
             </Text>
           </View>
-          <Saldo cantinho={cantinho} />
+          <Saldo
+            cantinho={cantinho}
+            meta={meta}
+            aoTocar={(id) => setAComprar({ tipo: "item", id })}
+          />
           <BotaoDoPerfil />
         </View>
         {quarto ? (
@@ -1706,9 +1697,9 @@ function Quartinho() {
           e o "Pronto" sobre as abas e os itens. O quarto se guarda sozinho: o
           "Salvar meu quarto" saiu (o dono, 24/11/2026). */}
       <Animated.View
-        pointerEvents={arrumando ? "none" : "box-none"}
-        accessibilityElementsHidden={arrumando}
-        importantForAccessibility={arrumando ? "no-hide-descendants" : "auto"}
+        pointerEvents={semBandeja ? "none" : "box-none"}
+        accessibilityElementsHidden={semBandeja}
+        importantForAccessibility={semBandeja ? "no-hide-descendants" : "auto"}
         style={{
           position: "absolute",
           left: 0,
@@ -1779,7 +1770,12 @@ function Quartinho() {
           style={{ opacity: aparecer }}
         >
           <VidroLilas raio={30} estilo={{ paddingVertical: espaco.sm }}>
-            <Abas comodo={comodo} ativa={categoria} aoEscolher={setCategoria} />
+            <Abas
+              comodo={comodo}
+              ativa={categoria}
+              comRaros={!lendo && rarosAVista(comodo, vitrine).length > 0}
+              aoEscolher={setCategoria}
+            />
             {quarto ? (
               <Bandeja
                 comodo={comodo}
@@ -1800,7 +1796,7 @@ function Quartinho() {
       </Animated.View>
 
       {/* O PAINEL DO ITEM (15/12/2026), no lugar da bandeja enquanto ela arruma. */}
-      {quarto && noPainel.current ? (
+      {quarto && noPainel.current && !emProva ? (
         <Animated.View
           pointerEvents={arrumando ? "box-none" : "none"}
           accessibilityElementsHidden={!arrumando}
@@ -1875,6 +1871,7 @@ function Quartinho() {
                 acesa
                 viva={false}
                 ar={null}
+                mural={muralDe(quarto.postos, comodo) != null}
                 semJanela={cortinaFechada(coisas, comodo)}
                 coisas={coisas}
                 aoTocarNaLuz={NADA}
@@ -1889,31 +1886,51 @@ function Quartinho() {
         </FolhaDeCompartilhar>
       ) : null}
 
-      {aComprar && quarto ? (
+      {aComprar && quarto && precoDaCompra != null ? (
         <FolhaDeCompra
           nome={
             aComprar.tipo === "item"
               ? ITEM_POR_ID[aComprar.id].nome
               : `${AR_DO_QUARTO[aComprar.id].nome} no ar`
           }
-          arte={aComprar.tipo === "item" ? ARTE[aComprar.id] : ARTE_DO_AR[aComprar.id]}
+          arte={
+            aComprar.tipo === "ar"
+              ? ARTE_DO_AR[aComprar.id]
+              : /* O raro se mostra aceso: é o que ela vai levar. */
+                ((RARO_POR_ID[aComprar.id] ? ARTE_ACESA[aComprar.id] : undefined) ??
+                ARTE[aComprar.id])
+          }
+          raro={aComprar.tipo === "item" ? RARO_POR_ID[aComprar.id] : undefined}
           acao={
             aComprar.tipo === "ar"
               ? "Comprar e ligar"
               : faltaOBerco(quarto, aComprar.id)
                 ? "Comprar"
-                : "Comprar e pôr no quarto"
+                : `Comprar e pôr ${NO_LUGAR[ITEM_POR_ID[aComprar.id].comodo].toLowerCase()}`
           }
-          situacao={
+          verEm={
             aComprar.tipo === "item"
-              ? situacaoDoItem(ITEM_POR_ID[aComprar.id], quarto, vitrine)
-              : situacaoDoAr(aComprar.id, vitrine)
+              ? `Ver ${NO_LUGAR[ITEM_POR_ID[aComprar.id].comodo].toLowerCase()}`
+              : ""
           }
+          preco={precoDaCompra}
           saldo={saldo}
+          dela={cantinho && cantinho !== "lendo" ? (cantinho.dela ?? null) : null}
+          ehMeta={aComprar.tipo === "item" && quarto.meta === aComprar.id}
+          provando={emProva != null}
           comprando={comprando}
           noite={noite}
           aoComprar={() => void comprar()}
-          aoFechar={() => !comprando && setAComprar(null)}
+          aoProvar={
+            aComprar.tipo === "item" && !faltaOApoio(quarto, aComprar.id) ? provar : undefined
+          }
+          aoVoltar={pararDeProvar}
+          aoQuerer={aComprar.tipo === "item" ? querer : undefined}
+          aoFechar={() => {
+            if (comprando) return;
+            setAComprar(null);
+            pararDeProvar();
+          }}
           fundo={folga}
         />
       ) : null}
@@ -2055,53 +2072,6 @@ function useDepoisDaEntrada(): boolean {
 
 /* ── O vidro lilás ────────────────────────────────────────────────────── */
 
-/**
- * O VIDRO LILÁS dos mockups: o `Vidro` do app (o Liquid Glass do sistema,
- * quando há; só ele o chama, `vidro-e-luz.test.ts`) com um degradê lilás por
- * cima, o fio de luz na borda e o brilho no alto. Sem o
- * vidro do sistema, o degradê fica quase opaco, para o texto se ler igual.
- */
-function VidroLilas({
-  children,
-  estilo,
-  raio = 999,
-}: {
-  children?: ReactNode;
-  estilo?: StyleProp<ViewStyle>;
-  raio?: number;
-}) {
-  return (
-    <Vidro
-      forma={raio}
-      tinta="#d9ccff"
-      flutua={false}
-      estilo={[
-        {
-          overflow: "hidden",
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.62)",
-          /* Uma camada só: são sete vidros na tela, e cada camada de sombra é
-             uma passada fora da tela (24/11/2026). */
-          boxShadow: "0px 10px 24px -12px rgba(35,25,66,0.5)",
-        },
-        estilo,
-      ]}
-    >
-      <LinearGradient
-        pointerEvents="none"
-        colors={
-          TEM_VIDRO_DO_SISTEMA
-            ? ["rgba(250,246,255,0.76)", "rgba(236,228,254,0.66)", "rgba(219,206,250,0.68)"]
-            : ["rgba(251,248,255,0.95)", "rgba(238,231,254,0.93)", "rgba(222,210,251,0.93)"]
-        }
-        locations={[0, 0.55, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      {children}
-    </Vidro>
-  );
-}
-
 function BotaoRedondo({
   rotulo,
   aoTocar,
@@ -2190,183 +2160,6 @@ function BotaoDeAgir({
 }
 
 /* ── A compra ali mesmo ───────────────────────────────────────────────── */
-
-/**
- * A FOLHA DE COMPRA (24/11/2026): tocar num item que ela ainda não tem abre
- * esta folha de vidro lilás sobre o quarto, com o item, o preço e a conta
- * (quanto fica, ou quanto falta). Comprar põe o item no quarto na hora. Antes
- * era um alerta que mandava à lojinha.
- */
-function FolhaDeCompra({
-  nome,
-  arte,
-  acao,
-  situacao: s,
-  saldo,
-  comprando,
-  noite,
-  aoComprar,
-  aoFechar,
-  fundo,
-}: {
-  nome: string;
-  arte: number;
-  /** O botão: "Comprar e pôr no quarto", "Comprar e ligar" ou só "Comprar" (o móbile sem berço). */
-  acao: string;
-  situacao: Situacao;
-  saldo: number | null;
-  comprando: boolean;
-  noite: boolean;
-  aoComprar: () => void;
-  aoFechar: () => void;
-  fundo: number;
-}) {
-  const reduzido = useMovimentoReduzido();
-  const sobe = useRef(new Animated.Value(reduzido ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduzido) return;
-    Animated.spring(sobe, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }).start();
-  }, [sobe, reduzido]);
-
-  if (s.tipo !== "comprar") return null;
-  const conta = contaDaCompra(s.preco, saldo);
-  const rotulo = comprando ? "Comprando…" : acao;
-
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Fechar a compra"
-        onPress={aoFechar}
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: noite ? "rgba(10,6,30,0.45)" : "rgba(40,24,90,0.28)" },
-        ]}
-      />
-      <Animated.View
-        accessibilityViewIsModal
-        style={{
-          position: "absolute",
-          left: espaco.sm,
-          right: espaco.sm,
-          bottom: fundo + espaco.sm,
-          opacity: sobe,
-          transform: [
-            { translateY: sobe.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
-          ],
-        }}
-      >
-        <VidroLilas raio={32} estilo={{ padding: espaco.md, gap: espaco.md }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-            <LinearGradient
-              colors={["#ffffff", "#efe6ff"]}
-              style={{
-                width: 92,
-                height: 92,
-                borderRadius: 28,
-                ...curva,
-                alignItems: "center",
-                justifyContent: "center",
-                borderWidth: 1.5,
-                borderColor: "rgba(255,255,255,0.95)",
-                boxShadow: "0px 8px 18px -8px rgba(76,29,149,0.45)",
-              }}
-            >
-              <Image
-                source={arte}
-                style={{ width: 72, height: 68 }}
-                contentFit="contain"
-                accessible={false}
-              />
-            </LinearGradient>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ ...fonte.display, fontSize: 22, lineHeight: 26, color: TINTA }}>
-                {nome}
-              </Text>
-              <View
-                accessible
-                accessibilityLabel={`${s.preco} sementinhas`}
-                style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-              >
-                <IconeSementinha cor={corCaminho.sementinhas} tamanho={22} />
-                <Text
-                  style={{
-                    ...fonte.titulo,
-                    fontSize: 20,
-                    color: TINTA,
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {s.preco}
-                </Text>
-              </View>
-              <Text style={{ ...fonte.media, fontSize: 15, lineHeight: 19, color: TINTA }}>
-                {conta.pode
-                  ? conta.fica == null
-                    ? "É seu na hora."
-                    : `Você fica com ${conta.fica} sementinhas.`
-                  : `Faltam ${conta.faltam} sementinhas.`}
-              </Text>
-            </View>
-          </View>
-          {!conta.pode ? (
-            <Text style={{ ...fonte.normal, fontSize: 15, lineHeight: 20, color: TINTA }}>
-              Você ganha sementinhas nas aulas e nas atividades do dia.
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Agora não"
-              disabled={comprando}
-              onPress={() => {
-                toque();
-                aoFechar();
-              }}
-              style={({ pressed }) => ({
-                minHeight: ALVO_MINIMO + 6,
-                paddingHorizontal: espaco.md,
-                justifyContent: "center",
-                opacity: comprando ? 0.5 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              })}
-            >
-              <Text style={{ ...fonte.forte, fontSize: 17, color: TINTA }}>Agora não</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${rotulo}, ${s.preco} sementinhas`}
-              accessibilityState={{ disabled: !conta.pode || comprando, busy: comprando }}
-              disabled={!conta.pode || comprando}
-              onPress={() => {
-                toque(false);
-                aoComprar();
-              }}
-              style={({ pressed }) => ({
-                flex: 1,
-                opacity: conta.pode ? 1 : 0.5,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              })}
-            >
-              <View
-                style={{
-                  height: ALVO_MINIMO + 8,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 999,
-                  ...curva,
-                  backgroundColor: cor.primaria,
-                }}
-              >
-                <Text style={{ ...fonte.forte, fontSize: 17, color: cor.branco }}>{rotulo}</Text>
-              </View>
-            </Pressable>
-          </View>
-        </VidroLilas>
-      </Animated.View>
-    </View>
-  );
-}
 
 /* ── O quarto: os itens, as sombras e a luz ───────────────────────────── */
 
@@ -2524,6 +2317,7 @@ const Cena = memo(function Cena({
   acesa,
   viva,
   ar,
+  mural,
   semJanela,
   coisas,
   aoTocarNaLuz,
@@ -2553,6 +2347,8 @@ const Cena = memo(function Cena({
   viva: boolean;
   /** O ar do quarto ligado (as pétalas, as bolhinhas), ou nenhum. */
   ar: IdDoAr | null;
+  /** A parede do fundo é um mural: as estrelinhas da pintura de sempre não estão lá. */
+  mural: boolean;
   /** A cortina fechada: o sol e o luar não entram pela janela. */
   semJanela: boolean;
   /** As coisas tocadas (as luzes da bandeja que ela apagou moram aqui). */
@@ -2698,7 +2494,7 @@ const Cena = memo(function Cena({
   return (
     <>
       {/* As estrelinhas da parede do quarto piscam (por baixo dos itens: estão na parede). */}
-      {noite && viva && comodo === "quarto" ? <EstrelasQuePiscam /> : null}
+      {noite && viva && comodo === "quarto" && !mural ? <EstrelasQuePiscam /> : null}
 
       {/* O LUAR NO CHÃO (16/12/2026): de noite, sem itens, a metade de baixo da
           tela era um breu. Uma luz larga e baixa, por baixo dos itens. */}
@@ -2763,6 +2559,7 @@ const Cena = memo(function Cena({
             embaixo={vaiJunto(item.id) ? (lugarDe.get(arrastado!) ?? null) : null}
             levantado={item.id === arrastado}
             arrumando={!!escolhido}
+            viva={viva}
             mao={mao}
             paginas={paginas}
           />
@@ -2938,6 +2735,7 @@ function ItemNoQuarto({
   embaixo,
   levantado,
   arrumando,
+  viva,
   mao,
   paginas,
 }: {
@@ -2946,6 +2744,8 @@ function ItemNoQuarto({
   noite: boolean;
   largura: number;
   altura: number;
+  /** É o cômodo na tela: os raros se mexem (`componentes/quartinho/raros.tsx`). */
+  viva: boolean;
   /** Só no que acende (`item.acende`): a arte acesa por cima da apagada. */
   acesa?: boolean;
   aoTocarNaLuz: (id: IdDoItem) => void;
@@ -3008,7 +2808,7 @@ function ItemNoQuarto({
   }, [novo, reduzido, v]);
   const caixa = caixaDoItem(item, largura, altura);
   const naParede = APOIO[item.id] === "parede";
-  const doTeto = ehDoTeto(item);
+  const doTeto = pendeDoTeto(item);
   /* À noite cada item escurece na SUA forma (a mesma arte, tingida, por
      cima), e menos quanto mais luz ele tem — a dele (a luminária quase nada)
      e a que chega das outras luzes acesas (o pufe ao lado do lampião). */
@@ -3037,6 +2837,14 @@ function ItemNoQuarto({
     a.start();
     return () => a.stop();
   }, [deFora, reduzido, claro]);
+  const naPele: LuzNaPele = {
+    noite,
+    escuro,
+    claro,
+    tom: tomDeFora.current,
+    jaClareou: jaClareou.current,
+    aceso: luzAcesa,
+  };
   return (
     <Animated.View
       style={{
@@ -3082,7 +2890,7 @@ function ItemNoQuarto({
           forma pelos pixels, fora da tela, a cada quadro (o travamento medido
           em 24/11/2026). */}
         <Image
-          source={ARTE[item.id]}
+          source={SOMBRA_DO_RARO[item.id] ?? ARTE[item.id]}
           tintColor={noite ? "#03041a" : "#3b1c10"}
           style={[
             StyleSheet.absoluteFill,
@@ -3133,70 +2941,21 @@ function ItemNoQuarto({
           }}
           style={{ flex: 1 }}
         >
-          <Image source={ARTE[item.id]} style={{ flex: 1 }} contentFit="fill" accessible={false} />
-          {ARTE_ACESA[item.id] ? (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: luzAcesa }]}>
-              <Image
-                source={ARTE_ACESA[item.id]}
-                style={{ flex: 1 }}
-                contentFit="fill"
-                accessible={false}
-              />
-            </Animated.View>
-          ) : null}
-          {escuro ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  /* Menos escuro quanto mais luz chega de fora (o pufe ao lado
-                   do lampião aceso). */
-                  opacity: claro.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [escuro, escuro * 0.15],
-                    extrapolate: "clamp",
-                  }),
-                },
-              ]}
-            >
-              <Image
-                source={ARTE[item.id]}
-                tintColor={SOMBRA_DA_NOITE}
-                style={{ flex: 1 }}
-                contentFit="fill"
-                accessible={false}
-              />
-            </Animated.View>
-          ) : null}
-          {/* A LUZ QUE CAI NELE (07/12/2026): a mesma arte, na cor da luz que
-            chega, por `soft-light` — esquenta e clareia a cor dele sem lavá-la.
-            Somar (`screen`) deixava os itens claros de pastel quase brancos,
-            medido no simulador com o lampião e as luzes do teto acesos. */}
-          {noite && jaClareou.current ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                {
-                  mixBlendMode: "soft-light",
-                  opacity: claro.interpolate({
-                    inputRange: [0, 0.7, 1],
-                    outputRange: [0, 0.9, 0.9],
-                    extrapolate: "clamp",
-                  }),
-                },
-              ]}
-            >
-              <Image
-                source={ARTE[item.id]}
-                tintColor={tomDeFora.current}
-                style={{ flex: 1 }}
-                contentFit="fill"
-                accessible={false}
-              />
-            </Animated.View>
-          ) : null}
+          {ehVivo(item.id) ? (
+            <RaroVivo
+              id={item.id}
+              largura={caixa.width}
+              altura={caixa.height}
+              acesa={!!acesa}
+              /* Com o dedo nele, ele para: só anda atrás da mão. */
+              viva={viva && !arrasto}
+              luz={naPele}
+              arte={ARTE[item.id]}
+              arteAcesa={ARTE_ACESA[item.id]}
+            />
+          ) : (
+            <Pele arte={ARTE[item.id]} arteAcesa={ARTE_ACESA[item.id]} luz={naPele} />
+          )}
         </View>
       </Animated.View>
     </Animated.View>
@@ -3261,7 +3020,9 @@ function LuzDoItem({
     );
   /* A do teto já brilha na arte acesa, e de frente para quem olha: com o brilho
      inteiro por cima, ela virava um clarão branco. */
-  const k = ehDoTeto(item) ? 0.45 : 1;
+  /* O raro também: a luz já está pintada nele, em vários pontos, e um clarão no
+     meio apagava o que ele mostra (os quartinhos da casa de bonecas). */
+  const k = ehRaro(item) ? 0.28 : ehDoTeto(item) ? 0.45 : 1;
   return (
     <>
       <Brilho
@@ -3949,27 +3710,86 @@ function FalaDaBolha({
   );
 }
 
-function Saldo({ cantinho }: { cantinho: CantinhoOk | null | "lendo" }) {
+function Saldo({
+  cantinho,
+  meta,
+  aoTocar,
+}: {
+  cantinho: CantinhoOk | null | "lendo";
+  meta: { item: ItemDoQuarto; preco: number } | null;
+  aoTocar: (id: IdDoItem) => void;
+}) {
   if (!cantinho || cantinho === "lendo") return null;
+  const saldo = cantinho.balance;
   return (
-    <View accessible accessibilityLabel={`${cantinho.balance} sementinhas`}>
+    <Pressable
+      accessible
+      accessibilityRole={meta ? "button" : undefined}
+      accessibilityLabel={
+        meta
+          ? `${saldo} sementinhas. A sua meta: ${meta.item.nome}. ${fraseDaMeta(meta.preco, saldo)}`
+          : `${saldo} sementinhas`
+      }
+      disabled={!meta}
+      onPress={() => {
+        toque();
+        if (meta) aoTocar(meta.item.id);
+      }}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
+    >
       <VidroLilas
         estilo={{
           minHeight: ALVO_MINIMO + 6,
           flexDirection: "row",
           alignItems: "center",
           gap: 3,
-          paddingHorizontal: 11,
+          paddingLeft: 11,
+          paddingRight: meta ? 6 : 11,
         }}
       >
         <View>
           <IconeSementinha cor={corCaminho.sementinhas} tamanho={20} />
         </View>
         <Text style={{ ...fonte.forte, fontSize: 17, color: TINTA, fontVariant: ["tabular-nums"] }}>
-          {cantinho.balance}
+          {emMilhares(saldo)}
         </Text>
+        {/* A META (22/12/2026): o item que ela está juntando, com o anel do
+            quanto já foi. Tocar abre a folha dele. */}
+        {meta ? (
+          <View style={{ marginLeft: 4 }}>
+            <AnelDaMeta item={meta.item.id} preco={meta.preco} saldo={saldo} lado={36} />
+          </View>
+        ) : null}
       </VidroLilas>
-    </View>
+    </Pressable>
+  );
+}
+
+/** A parede da floresta: os vaga-lumes nela, por baixo dos itens, e o toque que os acorda. */
+function ParedeDaFloresta({
+  vez,
+  viva,
+  largura,
+  altura,
+  aoTocar,
+}: {
+  vez: number;
+  viva: boolean;
+  largura: number;
+  altura: number;
+  aoTocar: () => void;
+}) {
+  const c = caixaDoItem(ITEM_POR_ID["floresta-encantada"], largura, altura);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Floresta encantada, na parede"
+      accessibilityHint="Toque para acordar os vaga-lumes"
+      onPress={aoTocar}
+      style={{ position: "absolute", ...c }}
+    >
+      <VagaLumesDaFloresta vez={vez} viva={viva} largura={c.width} altura={c.height} />
+    </Pressable>
   );
 }
 
@@ -4244,10 +4064,13 @@ function SeletorDeComodo({
 function Abas({
   comodo,
   ativa,
+  comRaros,
   aoEscolher,
 }: {
   comodo: Comodo;
   ativa: Aba;
+  /** Há raro para mostrar: sem as linhas no banco, a aba não existe. */
+  comRaros: boolean;
   aoEscolher: (c: Aba) => void;
 }) {
   /* A aba escolhida fica à vista (a de Luzes mora no fim da fileira: tocar
@@ -4267,6 +4090,7 @@ function Abas({
     >
       {ABAS[comodo].map((c) => {
         const sim = c.id === ativa;
+        if (c.id === "raros" && !comRaros) return null;
         return (
           <Pressable
             key={c.id}
@@ -4287,7 +4111,9 @@ function Abas({
               colors={
                 sim
                   ? [cor.primaria, cor.primaria]
-                  : ["rgba(255,255,255,0.86)", "rgba(255,255,255,0.6)"]
+                  : c.id === "raros"
+                    ? ["#fffaf0", "#ffe9bd"]
+                    : ["rgba(255,255,255,0.86)", "rgba(255,255,255,0.6)"]
               }
               style={{
                 minWidth: 74,
@@ -4396,7 +4222,10 @@ function Bandeja({
         })}
       </ScrollView>
     );
-  const itens = itensDoComodo(comodo).filter((i) => i.categoria === categoria);
+  const itens =
+    categoria === "raros"
+      ? rarosAVista(comodo, vitrine)
+      : itensDoComodo(comodo).filter((i) => i.categoria === categoria);
   return (
     <ScrollView
       horizontal
@@ -4422,7 +4251,8 @@ function Bandeja({
           <CartaoDoItem
             key={item.id}
             nome={item.nome}
-            arte={ARTE[item.id]}
+            arte={(ehRaro(item) ? ARTE_ACESA[item.id] : undefined) ?? ARTE[item.id]}
+            raridade={RARO_POR_ID[item.id]?.raridade}
             daLojinha={!!item.lojinha}
             noLugar={NO_LUGAR[comodo]}
             situacao={lendo && item.lojinha ? null : s}
@@ -4444,6 +4274,7 @@ function CartaoDoItem({
   posto,
   aoTocar,
   escolha,
+  raridade,
 }: {
   nome: string;
   arte: number;
@@ -4452,6 +4283,8 @@ function CartaoDoItem({
    * nome dela sempre, e não "Grátis", e tocar escolhe (não tira).
    */
   escolha?: string;
+  /** Um raro: a etiqueta, o fundo da cor dela, e a arte inteira mesmo antes de ser dela. */
+  raridade?: Raridade;
   /** É da lojinha (o que ela tem diz "Seu"; o presente, "Grátis"). */
   daLojinha: boolean;
   /** O que o cartão diz quando está em uso ("No quarto", "No ar"). */
@@ -4461,6 +4294,7 @@ function CartaoDoItem({
   posto: boolean;
   aoTocar: () => void;
 }) {
+  const r = raridade ? RARIDADES_DA_CASA[raridade] : null;
   const fechado = s?.tipo === "comprar" || s?.tipo === "missao" || s?.tipo === "em-breve";
   const rotulo =
     escolha != null
@@ -4468,7 +4302,7 @@ function CartaoDoItem({
       : s === null
         ? ""
         : s.tipo === "comprar"
-          ? `${s.preco}`
+          ? emMilhares(s.preco)
           : s.tipo === "em-breve"
             ? "Em breve"
             : s.tipo === "missao"
@@ -4484,7 +4318,7 @@ function CartaoDoItem({
       accessibilityState={{ selected: posto, disabled: s === null }}
       accessibilityLabel={
         s?.tipo === "comprar"
-          ? `${nome}, ${s.preco} sementinhas. Toque para comprar`
+          ? `${nome}${r ? `, ${r.nome.toLowerCase()}` : ""}, ${s.preco} sementinhas. Toque para comprar`
           : s?.tipo === "em-breve"
             ? `${nome}, ${s.quando.toLowerCase()} na lojinha`
             : s?.tipo === "missao"
@@ -4498,9 +4332,9 @@ function CartaoDoItem({
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
     >
       <LinearGradient
-        colors={posto ? ["#fffdf6", "#fff1d6"] : ["#ffffff", "#f8f5fd"]}
+        colors={posto ? ["#fffdf6", "#fff1d6"] : r ? [...r.fundo] : ["#ffffff", "#f8f5fd"]}
         style={{
-          width: 86,
+          width: r ? 104 : 86,
           height: 96,
           alignItems: "center",
           justifyContent: "center",
@@ -4508,7 +4342,7 @@ function CartaoDoItem({
           borderRadius: 20,
           ...curva,
           borderWidth: posto ? 2 : 1,
-          borderColor: posto ? OURO : "rgba(255,255,255,0.95)",
+          borderColor: posto ? OURO : (r?.borda ?? "rgba(255,255,255,0.95)"),
           boxShadow: posto
             ? "0px 4px 12px -4px rgba(245,196,81,0.8)"
             : "0px 5px 10px -6px rgba(35,25,66,0.3)",
@@ -4516,7 +4350,11 @@ function CartaoDoItem({
       >
         <Image
           source={arte}
-          style={{ width: 60, height: 54, opacity: fechado ? 0.55 : 1 }}
+          style={
+            r
+              ? { width: 84, height: 58, marginTop: 6 }
+              : { width: 60, height: 54, opacity: fechado ? 0.55 : 1 }
+          }
           contentFit="contain"
           accessible={false}
         />
@@ -4531,13 +4369,18 @@ function CartaoDoItem({
             style={{
               ...fonte.forte,
               fontSize: 13,
-              color: posto ? "#8a4f00" : fechado ? cor.textoApagado : TINTA,
+              color: posto ? "#8a4f00" : fechado && !r ? cor.textoApagado : TINTA,
             }}
           >
             {rotulo}
           </Text>
         </View>
       </LinearGradient>
+      {raridade ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: -9, left: 8 }}>
+          <EtiquetaDaRaridade raridade={raridade} />
+        </View>
+      ) : null}
       {posto ? (
         <View
           style={{

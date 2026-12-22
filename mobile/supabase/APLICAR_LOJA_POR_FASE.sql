@@ -14,7 +14,11 @@
 --   semana 37+ · Reta final e pós-parto
 -- O resto do Premium continua só do Premium.
 --
--- Idempotente: rodar de novo regrava as duas tabelas e a função.
+-- E os 11 RAROS da Casa (dez/2026, mobile/src/lib/quartinho/raros.ts), com o
+-- id raro-<item>, abertos desde o começo. O app que não os conhece (até a
+-- 1.0.4) ignora essas linhas.
+--
+-- Idempotente: rodar de novo regrava as duas tabelas e as duas funções.
 -- Depois de rodar, a vitrine do app mostra as fases sozinha (ela lê a tabela).
 
 CREATE TABLE IF NOT EXISTS public.cantinho_por_fase (
@@ -102,7 +106,18 @@ INSERT INTO public.cantinho_por_fase (item_id, preco, semana_minima) VALUES
   ('objeto-poltrona', 340, 37),
   ('fundo-estrelas', 575, 37),
   ('fundo-mar', 650, 37),
-  ('trilha-perolas', 850, 37);
+  ('trilha-perolas', 850, 37),
+  ('raro-carrinho-de-pipoca', 900, 0),
+  ('raro-aquario', 900, 0),
+  ('raro-vitrola', 1000, 0),
+  ('raro-banheira-concha', 1000, 0),
+  ('raro-balanco-da-lua', 1100, 0),
+  ('raro-cabaninha', 1200, 0),
+  ('raro-trenzinho', 1300, 0),
+  ('raro-casa-de-bonecas', 1400, 0),
+  ('raro-dossel-de-estrelas', 2500, 0),
+  ('raro-roda-gigante', 2800, 0),
+  ('raro-floresta-encantada', 3000, 0);
 
 DELETE FROM public.cantinho_conjuntos_por_fase;
 INSERT INTO public.cantinho_conjuntos_por_fase (conjunto_id, nome, itens, bonus) VALUES
@@ -234,3 +249,33 @@ $$;
 
 REVOKE ALL ON FUNCTION public.comprar_item_da_fase(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.comprar_item_da_fase(text) TO authenticated;
+
+-- O saldo dela somado AQUI (o servidor do site soma linha a linha, e a leitura
+-- dele para nas primeiras mil), e o ritmo: o que ela ganhou cuidando de si nos
+-- últimos 14 dias (ou desde que chegou), sem os presentes e bônus grandes.
+-- Só lê, e só o dela.
+CREATE OR REPLACE FUNCTION public.minhas_sementinhas()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH hoje AS (
+    SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS dia
+  ), dela AS (
+    SELECT amount, (created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia
+      FROM public.sementinhas_ledger WHERE user_id = auth.uid()
+  )
+  SELECT CASE WHEN auth.uid() IS NULL THEN NULL ELSE jsonb_build_object(
+    'saldo', COALESCE((SELECT SUM(amount) FROM dela), 0),
+    'ganhou', COALESCE((
+      SELECT SUM(d.amount) FROM dela d, hoje h
+       WHERE d.amount BETWEEN 1 AND 60 AND d.dia > h.dia - 14
+    ), 0),
+    'dias', LEAST(14, COALESCE((SELECT h.dia - MIN(d.dia) + 1 FROM dela d, hoje h GROUP BY h.dia), 0))
+  ) END;
+$$;
+
+REVOKE ALL ON FUNCTION public.minhas_sementinhas() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.minhas_sementinhas() TO authenticated;

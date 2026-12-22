@@ -17,6 +17,7 @@ import { Botao, Cartao, sucesso, T } from "~/componentes/base";
 import { Entrada, useMovimentoReduzido } from "~/componentes/movimento";
 import { pagarAulaGuardando, pagarDiaFechado, pagarMomento } from "~/componentes/jornada/economia";
 import { corJornada } from "~/componentes/jornada/cores";
+import { LinhaDaMeta } from "~/componentes/quartinho/meta";
 import { marcarLivre } from "~/componentes/jornada/livres";
 import { Constelacao, SementesSubindo } from "~/componentes/jornada/efeitos";
 import { NumeroQueConta, numeroDaPedra, PedraDoPlacar, Raios } from "~/componentes/jornada/festa";
@@ -370,6 +371,9 @@ export function FimDoMomento({
             ) : null}
           </View>
         ) : null}
+        {/* A META (22/12/2026): o que estas sementinhas já fizeram pelo item que
+            ela quer na Casa. Só com o crédito confirmado, e nunca no luto. */}
+        <LinhaDaMeta ligada={ganhouConfirmado && !cuidado} reservar={pagavel} />
         {flags && !cuidado ? (
           <View style={{ alignItems: "center", gap: espaco.sm, marginTop: espaco.xl }}>
             <Text

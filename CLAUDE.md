@@ -361,6 +361,16 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   ar, vem quando tiver arte, ou fora do jogo), e `migracao.test.ts` cobra que nenhum fique
   sem. O "No ar" (pétalas, bolhinhas) é desenhado por código. Não há
   "Salvar": o quarto se guarda sozinho, com folga (600 ms).
+- ⚠️ **OS RAROS (22/12/2026)**: 11 itens de 900 a 3.000 🌱 (`RAROS`, em
+  `lib/quartinho/raros.ts`: épico e lendário), na aba "Raros" de cada cômodo. A
+  regra: raro FAZ alguma coisa ao toque (`componentes/quartinho/raros.tsx`), e a
+  folha de compra diz o quê e deixa ver no quarto antes. Só se vendem com a linha
+  `raro-<id>` no banco (`APLICAR_LOJA_POR_FASE.sql`, gerado de
+  `loja-por-fase-sql.ts`); sem ela, a aba nem aparece. A floresta é a parede
+  (`mural`). A **meta** (`Quartinho.meta`) mora no saldo da Casa e no fim do
+  exercício, sem prazo nem cobrança, nunca no Modo Cuidado. Sem caixa surpresa,
+  contador ou validade. Pacote por dinheiro só depois de medir o uso
+  (`docs/proposta-venda-de-sementinhas.md`). `raros.test.ts` cobra.
 - ⚠️ **AS COISAS DO QUARTINHO SE TOCAM (pedido do dono, 25/11/2026)**: "onde
   tem luzes [...] quando a gente clicar em cima deles, eles têm que acender
   [...] geladeira [...] abre a geladeira [...] forno [...] cortina, fecha e

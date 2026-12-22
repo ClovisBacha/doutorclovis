@@ -17,8 +17,13 @@ import {
   type LeituraDoCantinho,
 } from "~/servidor/cantinho";
 import { lerCarteira } from "~/servidor/economia";
-import { comprarNaLojaPorFase, lerTabelaDaLojaPorFase } from "~/servidor/loja-por-fase";
+import {
+  comprarNaLojaPorFase,
+  lerMinhasSementinhas,
+  lerTabelaDaLojaPorFase,
+} from "~/servidor/loja-por-fase";
 import { linhasDaTabela, type ItemPorFase } from "~/lib/jornada/loja-por-fase";
+import { linhasDosRaros, raroDaLoja, type SementinhasDela } from "~/lib/quartinho/raros";
 import {
   aplicarCodigoDeQuemIndicou,
   enviarDepoimento,
@@ -38,9 +43,13 @@ import {
  *   &itens=a,b  &clima=c   itens a mais (bichos, luzes, o ar da trilha)
  *   &saldo=N  &trofeus=N  &fundo=<id do cenário em uso>
  *   &semfase=1        o banco ainda sem APLICAR_LOJA_POR_FASE.sql (a vitrine de antes)
+ *   &itens=raro-cabaninha,…  os raros da Casa, pelo id do banco
  */
 
-export type CantinhoOk = Extract<LeituraDoCantinho, { ok: true }>;
+export type CantinhoOk = Extract<LeituraDoCantinho, { ok: true }> & {
+  /** O saldo do banco e o ritmo dela, quando o banco já sabe contar. */
+  dela?: SementinhasDela | null;
+};
 
 const espera = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
@@ -81,7 +90,7 @@ function cantinhoDaBancada(): CantinhoOk {
      está nos seis (os bichos que andam, as luzes, o ar da trilha). */
   for (const nome of ["itens", "clima"]) {
     for (const id of (parametroDaBancada(nome) ?? "").split(","))
-      if (CANTINHO_BY_ID[id.trim()]) comprados.push(id.trim());
+      if (CANTINHO_BY_ID[id.trim()] || raroDaLoja(id.trim())) comprados.push(id.trim());
   }
   bancada = {
     ok: true,
@@ -91,6 +100,8 @@ function cantinhoDaBancada(): CantinhoOk {
     trofeus: Number(parametroDaBancada("trofeus") ?? 12),
     ...comoOServidor(comprados),
   };
+  /* O ritmo de exemplo: uma mãe que faz a aula e um ou dois cuidados por dia. */
+  bancada.dela = { saldo: bancada.balance, ganhou: 420, dias: 14 };
   return bancada;
 }
 
@@ -101,10 +112,25 @@ export async function lerOCantinho(): Promise<CantinhoOk | null> {
   }
   try {
     const r = await lerCantinho();
-    return r && r.ok ? r : null;
+    if (!r || !r.ok) return null;
+    /* Depois da leitura do servidor, e não junto: ela pode pagar algo na hora. */
+    const dela = await lerMinhasSementinhas();
+    return { ...r, balance: dela?.saldo ?? r.balance, dela };
   } catch {
     return null;
   }
+}
+
+/**
+ * O saldo e o ritmo dela, direto do banco (o fim de um exercício mostra a meta
+ * com ele). `null`: o banco ainda não sabe contar, ou a leitura falhou.
+ */
+export async function lerASementeira(): Promise<SementinhasDela | null> {
+  if (ehBancada()) {
+    await espera();
+    return cantinhoDaBancada().dela ?? null;
+  }
+  return lerMinhasSementinhas();
 }
 
 /**
@@ -116,7 +142,10 @@ export async function lerALojaPorFase(): Promise<Map<string, ItemPorFase> | null
   if (ehBancada()) {
     if (parametroDaBancada("semfase") === "1") return null;
     return new Map(
-      linhasDaTabela().map((l) => [l.item_id, { preco: l.preco, semana: l.semana_minima }]),
+      [...linhasDaTabela(), ...linhasDosRaros()].map((l) => [
+        l.item_id,
+        { preco: l.preco, semana: l.semana_minima },
+      ]),
     );
   }
   try {
@@ -139,8 +168,8 @@ export async function comprarItem(
   if (ehBancada()) {
     await espera(500);
     const b = cantinhoDaBancada();
-    const item = CANTINHO_BY_ID[itemId];
-    if (!item) return { ok: false, error: "Item inexistente" };
+    const preco = raroDaLoja(itemId)?.preco ?? CANTINHO_BY_ID[itemId]?.price;
+    if (preco == null) return { ok: false, error: "Item inexistente" };
     if (b.owned.includes(itemId))
       return {
         ok: false,
@@ -150,7 +179,7 @@ export async function comprarItem(
       };
     if (faltamTrofeus(itemId, b.trofeus) > 0)
       return { ok: false, error: "Ainda faltam troféus para este item 🏆" };
-    if (b.balance < item.price)
+    if (b.balance < preco)
       return {
         ok: false,
         error: "Sementinhas insuficientes 🌱",
@@ -163,7 +192,7 @@ export async function comprarItem(
       (c) => c.itens.every((id) => b.owned.includes(id)) && !c.itens.every((id) => antes.has(id)),
     );
     const bonusNovo = novos.reduce((s, c) => s + bonusDoConjunto(c), 0);
-    b.balance = b.balance - item.price + bonusNovo;
+    b.balance = b.balance - preco + bonusNovo;
     return {
       ok: true,
       balance: b.balance,
