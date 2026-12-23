@@ -23,7 +23,7 @@ const gest = (extra: Partial<ContextoDoLembrete> = {}): ContextoDoLembrete => ({
   modo: "gestacao",
   D: 171,
   semana: 24,
-  diaNaSemana: 3,
+  diasCompletos: 3,
   nomeDoBebe: "Helena",
   chama: 0,
   feitosHoje: 0,

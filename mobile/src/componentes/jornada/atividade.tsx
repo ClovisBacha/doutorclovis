@@ -9,9 +9,17 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import X from "lucide-react-native/icons/x";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   ActivityIndicator,
+  Animated,
   Modal,
   Platform,
   Pressable,
@@ -123,6 +131,8 @@ const CeuDaAtividade = createContext<Ceu | null>(null);
 export const useCeuDaAtividade = () => useContext(CeuDaAtividade);
 /** A cor em que o fundo termina embaixo: é nela que a rolagem se desfaz no rodapé. */
 const HorizonteDoFundo = createContext<string>(luz.base);
+/** O que a área segura tirou do pé da tela: a rolagem e o rodapé o devolvem. */
+const PeDaTela = createContext(0);
 
 /** Um cartão claro (ou uma folha) sobre o céu: ali dentro a tinta volta à do app. */
 export function SobreOPapel({ children }: { children: ReactNode }) {
@@ -142,6 +152,10 @@ const nomeDa = (p: PaletaDaAtividade) =>
  * A ÁREA SEGURA, pela medida do aparelho. ⚠️ O `SafeAreaView` nativo se mede no
  * meio da animação de abrir a tela, e nas telas de noite (que também trocam a
  * cor do relógio) ele ficava em zero: o X encostava na hora (17/12/2026).
+ *
+ * ⚠️ O que é fixo (o X, os controles) mora aqui dentro; o que ROLA e o esfumado
+ * do rodapé vão até o vidro (`PeDaTela`). Paravam aqui, e o cartão aparecia
+ * serrado numa linha reta acima do traço do iPhone (23/12/2026).
  */
 export function AreaSegura({
   children,
@@ -151,16 +165,44 @@ export function AreaSegura({
   bordas?: Edge[];
 }) {
   const insets = useSafeAreaInsets();
+  const pe = bordas.includes("bottom") ? insets.bottom : 0;
   return (
     <View
       style={{
         flex: 1,
         paddingTop: bordas.includes("top") ? insets.top : 0,
-        paddingBottom: bordas.includes("bottom") ? insets.bottom : 0,
+        paddingBottom: pe,
       }}
     >
-      {children}
+      {/* A caixa de dentro é a medida de quem se prende embaixo: preso direto na
+          de fora, um `bottom: 0` ignora o recuo e vai parar no traço do iPhone. */}
+      <PeDaTela.Provider value={pe}>
+        <View style={{ flex: 1 }}>{children}</View>
+      </PeDaTela.Provider>
     </View>
+  );
+}
+
+/**
+ * A ROLAGEM DE UMA ATIVIDADE: vai até o vidro do iPhone, por baixo dos controles
+ * e do traço, e só o FIM do conteúdo respeita a área segura.
+ */
+export function RolagemDaAtividade({
+  style,
+  contentContainerStyle,
+  ...resto
+}: ComponentProps<typeof Animated.ScrollView>) {
+  const pe = useContext(PeDaTela);
+  const dentro = StyleSheet.flatten(contentContainerStyle as StyleProp<ViewStyle>) ?? {};
+  return (
+    <Animated.ScrollView
+      {...resto}
+      style={[style, { marginBottom: -pe }]}
+      contentContainerStyle={[
+        contentContainerStyle,
+        { paddingBottom: Number(dentro.paddingBottom ?? 0) + pe },
+      ]}
+    />
   );
 }
 
@@ -1260,12 +1302,16 @@ export const FOLGA_DO_RODAPE = 112;
  */
 export function RodapeDaAtividade({ children }: { children: ReactNode }) {
   const horizonte = useContext(HorizonteDoFundo);
+  const pe = useContext(PeDaTela);
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+    <View
+      pointerEvents="box-none"
+      style={{ position: "absolute", left: 0, right: 0, bottom: -pe, paddingBottom: pe }}
+    >
       <LinearGradient
         pointerEvents="none"
-        colors={[comAlfa(horizonte, 0), comAlfa(horizonte, 0.9), comAlfa(horizonte, 0.98)]}
-        locations={[0, 0.45, 1]}
+        colors={[comAlfa(horizonte, 0), comAlfa(horizonte, 0.92), horizonte]}
+        locations={[0, 0.36, 0.7]}
         style={StyleSheet.absoluteFill}
       />
       <View style={{ paddingHorizontal: margem.foco, paddingTop: 28, paddingBottom: espaco.md }}>

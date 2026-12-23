@@ -55,7 +55,7 @@ export type ContextoDoLembrete = {
   D: number | null;
   /** Gestação: semana e dia (0–6) de hoje, para achar a próxima semana nova. */
   semana?: number;
-  diaNaSemana?: number;
+  diasCompletos?: number;
   /** Pós-parto: a idade do bebê hoje, em dias. */
   idadeDias?: number;
   nomeDoBebe: string | null;
@@ -256,8 +256,8 @@ export function textoDaSemanaNova(
   c: ContextoDoLembrete,
   mais: number,
 ): { titulo: string; corpo: string } | null {
-  if (c.modo === "gestacao" && c.semana != null && c.diaNaSemana != null) {
-    const total = c.diaNaSemana + mais;
+  if (c.modo === "gestacao" && c.semana != null && c.diasCompletos != null) {
+    const total = c.diasCompletos + mais;
     if (total === 0 || total % 7 !== 0) return null;
     const semana = c.semana + total / 7;
     if (semana < 4 || semana > 42) return null;

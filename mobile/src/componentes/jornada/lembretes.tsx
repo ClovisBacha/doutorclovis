@@ -82,7 +82,7 @@ export function contextoDoLembrete(
     modo: "gestacao",
     D: dia.D,
     semana: dia.semana,
-    diaNaSemana: dia.diaNaSemana,
+    diasCompletos: dia.diasCompletos,
     nomeDoBebe: nome,
     chama: chama(blob, dia.D).dias,
     feitosHoje: contarMomentos(flagsDoDia(blob, dia.D)),
@@ -108,7 +108,7 @@ export function useLembretesDaJornada(dia: DiaDaJornada, loja: EstadoDaLoja) {
   const pronto = !!uid && (!precisaDaLoja || loja.pronto) && !loja.bancada && !ehBancada();
   const ctx = pronto ? contextoDoLembrete(dia, loja.blob) : null;
   const assinatura = ctx
-    ? [ctx.modo, ctx.D, ctx.nomeDoBebe, ctx.chama, ctx.feitosHoje, ctx.semana, ctx.diaNaSemana]
+    ? [ctx.modo, ctx.D, ctx.nomeDoBebe, ctx.chama, ctx.feitosHoje, ctx.semana, ctx.diasCompletos]
         .map(String)
         .join("|")
     : null;

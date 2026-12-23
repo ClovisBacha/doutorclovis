@@ -11,6 +11,7 @@
 import type { ContextoDaBolha } from "~/lib/bolha/conversa";
 import type { Linha } from "~/lib/bolha/falas";
 import { diasDesde, type Dita } from "~/lib/bolha/memoria";
+import { comPreposicao, contrairSemNome } from "~/lib/nome-do-bebe";
 
 export type Valores = Readonly<Record<string, string | number | null | undefined>>;
 
@@ -41,13 +42,17 @@ export function preencher(
     nome: primeiroNome(c.nomeDela),
     bebe: bebe ?? "o bebê",
     Bebe: bebe ?? "O bebê",
-    dobebe: bebe ? `de ${bebe}` : "do bebê",
+    dobebe: comPreposicao("de", bebe),
     ...valores,
   };
-  const texto = molde.replace(/\{(\w+)\}/g, (tudo, chave: string) => {
-    const v = todos[chave];
-    return v == null ? tudo : String(v);
-  });
+  /* Sem nome, "de {bebe}" é "do bebê", e nunca "de o bebê" (23/12/2026). */
+  const texto = (bebe ? molde : contrairSemNome(molde)).replace(
+    /\{(\w+)\}/g,
+    (tudo, chave: string) => {
+      const v = todos[chave];
+      return v == null ? tudo : String(v);
+    },
+  );
   return maiuscula(texto);
 }
 

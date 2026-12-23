@@ -20,7 +20,6 @@ import {
   Easing,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -75,6 +74,7 @@ import {
   TituloDaAtividade,
   TopoDaAtividade,
   TrocaDeEtapa,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { clarear, comAlfa, escurecer } from "~/lib/cor";
 import { corDaAtividade } from "~/componentes/jornada/cores";
@@ -489,7 +489,7 @@ function Meditar() {
     miolo = (
       <>
         <TopoDaAtividade />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             flexGrow: 1,
             alignItems: "center",
@@ -514,7 +514,7 @@ function Meditar() {
             ))}
           </View>
           <BotaoDeTexto rotulo="Pular" aoTocar={() => setEtapa("fim")} />
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   } else if (etapa === "fim") {
@@ -532,16 +532,14 @@ function Meditar() {
         D={at.D}
         cuidado={at.cuidado}
         pos={at.pos}
+        brilho={PALETA.luz}
         arte={
-          <View style={{ alignItems: "center", justifyContent: "center" }}>
-            <Brilho tamanho={200} tinta={PALETA.luz} />
-            <Image
-              source={ARTE_LOTUS}
-              style={{ width: 132, height: 132 }}
-              contentFit="contain"
-              accessibilityIgnoresInvertColors
-            />
-          </View>
+          <Image
+            source={ARTE_LOTUS}
+            style={{ width: 132, height: 132 }}
+            contentFit="contain"
+            accessibilityIgnoresInvertColors
+          />
         }
         confete
         extra={seqDepois > 0 ? <Sequencia dias={seqDepois} /> : null}
@@ -551,7 +549,7 @@ function Meditar() {
     miolo = (
       <>
         <TopoDaAtividade />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             paddingHorizontal: margem.foco,
             paddingTop: espaco.xs,
@@ -706,7 +704,7 @@ function Meditar() {
               }}
             />
           </View>
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   }

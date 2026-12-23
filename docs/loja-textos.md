@@ -236,7 +236,7 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.5, build 73)
+**Novidades desta versão** (1.0.5, build 74)
 
 > Os itens raros da Casa ficam de fora do texto até o
 > `APLICAR_LOJA_POR_FASE.sql` rodar no banco: sem ele, a aba não aparece.
@@ -305,41 +305,36 @@ contados do código (61 itens e 8 missões na 1.0; 126 e 31 agora). A da 1.0 foi
 
 ## Capturas de tela
 
-A App Store pede as de 6,9" (iPhone 16 Pro Max / 17 Pro Max) — e aceita usá-las
-para os tamanhos menores. O app não declara iPad (`supportsTablet: false`).
+A App Store pede as de 6,3" ("iPhone com Dynamic Island, tela média", 1206 × 2622) e
+aceita usá-las nos outros tamanhos; as de 6,9" ("tela grande", 1320 × 2868) são
+opcionais e moram no "Gerenciador de mídia" (visto em 23/12/2026). O app não declara iPad (`supportsTablet: false`).
 
-**[NOVO 19/11]** As que contam a história, nesta ordem, cada uma com a legenda
-que vai em cima do print (as três primeiras são as que aparecem na busca):
+**[NOVO 23/12]** As dez de hoje (o limite da Apple), nesta ordem. As três
+primeiras são as que aparecem na busca. Um céu só atravessa todas, do lilás do
+dia (1 a 5) à noite (6 a 10), que são os dois céus do app:
 
-| #   | o que mostra                                                       | legenda                                     |
-| --- | ------------------------------------------------------------------ | ------------------------------------------- |
-| 1   | A aba do Bebê: o céu com o número da semana e a Bolha conversando  | Conheça a Bolha, a sua guia na gestação     |
-| 2   | A aula do dia: uma pergunta, com a Bolha no veredito               | Uma aula curta sobre a sua semana           |
-| 3   | Meditar: a pausa para respirar                                     | Uma pausa para respirar, quando quiser      |
-| 4   | Mexer: um movimento leve                                           | Movimentos leves, no seu ritmo              |
-| 5   | Ler para o bebê, ou a carta da gratidão                            | Uma história na sua voz, e o que foi bom    |
-| 6   | A trilha, com a Bolha no nó de hoje e a chama no topo              | Cada dia vira um passo da sua trilha        |
-| 7   | As Amigas (abertas pela trilha): a dupla com a chama               | Chame as amigas para a sua dupla            |
-| 8   | A Casa: o quartinho do bebê à noite, decorado com o que ela ganhou | Decore o quartinho com o que você conquista |
+| #   | o que mostra                                                      | legenda                           |
+| --- | ----------------------------------------------------------------- | --------------------------------- |
+| 1   | A aba do Bebê: o número da semana e a Bolha perguntando como está | A Bolha é a sua guia na gestação  |
+| 2   | A aula do dia, em cartões                                         | Uma aula curta sobre a sua semana |
+| 3   | Mexer: a personagem no movimento, com as instruções               | Movimentos leves, no seu ritmo    |
+| 4   | A trilha, com o nó de hoje e a Bolha pelo caminho                 | Cada dia vira um passo da trilha  |
+| 5   | Ler para o bebê: a carta de hoje                                  | Uma carta para ler em voz alta    |
+| 6   | A Casa decorada, à noite, com as luzes acesas                     | Decore a sua casa do seu jeito    |
+| 7   | Respirar: a flor de bolhas na noite                               | Uma pausa para respirar com calma |
+| 8   | Para dormir: os sons grátis e as histórias, com o cadeado         | Sons e histórias para a noite     |
+| 9   | A entrada: o que ela quer cultivar                                | Um plano feito com você           |
+| 10  | As Amigas: a dupla com a chama                                    | Chame as amigas para a sua dupla  |
 
-> **[NOVO 09/12] As oito foram refeitas com a barra nova** (Bebê · Trilha ·
-> Casa, a Trilha com o livro com coração): a 6 tem o botão das Amigas no alto
-> da trilha, a 7 é a página das Amigas aberta por ele (com o voltar, sem a
-> barra) e a 8 é a aba da Casa à noite, com o primeiro lote de itens e a luz
-> que ilumina o quarto. As de 02/12 ficaram em `antigas-02-12/`. Mesma
-> receita, mesmas legendas; a bancada agora diz que ela TEM os itens postos
-> (`&itens=`), e não "Em breve" num item que está no quarto, e a terceira
-> amiga não tem mais o nome da própria usuária.
-
-> **[NOVO 02/12]** As sete foram refeitas com o app de hoje (o céu lilás de
-> dia, a trilha sem enfeites, as folhas de vidro) e entrou a oitava, o
-> quartinho. Os arquivos ficam em `mobile/loja/capturas-6.9` (fora do git):
-> `com-legenda/` é o que sobe para a loja.
-
-> antes: 1. a Trilha; 2. a aula do dia; 3. as atividades de hoje; 4. as
-> Amigas; 5. o Bebê, a semana a semana (sem legenda). A semana a semana saiu
-> da lista porque a ilustração do bebê saiu do app (19/11); o céu com o
-> número da semana e a Bolha, na aba do Bebê, é a vitrine nova.
+- O que sobe: `mobile/loja/capturas-6.3/` na página da versão e
+  `mobile/loja/capturas-6.9/com-legenda/` no Gerenciador de mídia (sem
+  transparência; fora do git). As duas subiram em 23/12/2026, com a 1.0.5 (build
+  74). As de 09/12 ficaram em `antigas-09-12/`.
+- Para refazer: `mobile/loja/capturas-6.9/fonte/` guarda o montador, as cenas e
+  as fotos cruas. O de 02/12 morava numa pasta temporária e se perdeu.
+- Nada de preço, "grátis" na legenda, item raro ou presente de sementinhas: os
+  dois últimos ainda não aparecem para ela, e foto do que ela não acha no app é
+  recusa (2.3.3). O que é do Plus aparece com o cadeado (2.3.2).
 
 > Legenda é descrição, nunca promessa: "uma pausa para respirar", e não
 > "durma melhor". Tire os prints com a conta de demonstração povoada, nunca
@@ -404,7 +399,7 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
-VERSION 1.0.5 (BUILD 73) - WHAT CHANGED SINCE 1.0.4
+VERSION 1.0.5 (BUILD 74) - WHAT CHANGED SINCE 1.0.4
 Visual refresh of the breathing and gentle movement screens, a shorter onboarding (13 screens) and a redesigned "Mãe Esperta Plus" screen. The three in-app purchases are the same ones approved with 1.0.4: same products, same prices, same content. How to see it: Perfil (profile picture) > "Mãe Esperta Plus". Each activity keeps a free part. "Restaurar compras" (Restore Purchases), the Terms of Use and the Privacy Policy are at the bottom of the same screen. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
 
 CONTA DE DEMONSTRAÇÃO

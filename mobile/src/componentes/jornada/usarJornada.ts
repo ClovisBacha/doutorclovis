@@ -9,7 +9,7 @@ import {
   diaDaJornada,
   passouDe42Semanas,
   diaDoPosParto,
-  diaNaSemana,
+  diasCompletos,
   idadeEmDias,
   semanaDoDia,
 } from "~/lib/jornada/dia";
@@ -52,7 +52,8 @@ export type DiaDaJornada =
       hoje: Date;
       D: number;
       semana: number;
-      diaNaSemana: number;
+      /** Os dias completos da semana, de 0 a 6 ("24 semanas e 3 dias"). */
+      diasCompletos: number;
       /** Passou de 42 semanas: a aba mostra o alerta médico no lugar da trilha. */
       passouDe42: boolean;
     }
@@ -129,7 +130,7 @@ export function useDiaDaJornada(): DiaDaJornada {
       hoje,
       D,
       semana: semanaDoDia(D),
-      diaNaSemana: diaNaSemana(D),
+      diasCompletos: diasCompletos(D),
       passouDe42: passouDe42Semanas(g.totalDays),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

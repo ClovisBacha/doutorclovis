@@ -45,7 +45,7 @@ const ctx = (extra: Partial<ContextoDoLembrete> = {}): ContextoDoLembrete => ({
   modo: "gestacao",
   D: 171,
   semana: 24,
-  diaNaSemana: 3,
+  diasCompletos: 3,
   nomeDoBebe: "Helena",
   chama: 0,
   feitosHoje: 0,
@@ -186,7 +186,10 @@ describe("a Bolha nas telas do jogo (catraca do fonte)", () => {
     const fim = fonte("componentes", "jornada", "fim.tsx");
     expect(fim).toMatch(/FALA_DO_DIA_COMPLETO/);
     expect(fim).toMatch(/<FalaDaBolha /);
-    expect(fim).not.toMatch(/<Brilho /);
+    /* O único brilho é o da FIGURA da atividade (23/12/2026: saiu de dentro da
+       rolagem, que o serrava), e some quando a personagem é a Bolha. */
+    expect(fim.match(/<Brilho /g)).toHaveLength(1);
+    expect(fim).toMatch(/\{brilho && fim\.arte && !festa \? <Brilho /);
     expect(fim).not.toMatch(/Momentos de hoje|momentos de hoje/);
   });
 });

@@ -312,6 +312,11 @@ licao-em-cartoes.ts`: capa, texto, "Você sabia?"), com a primeira frase em
 - ⚠️ **A área segura de uma atividade é `AreaSegura`** (`atividade.tsx`), pela
   medida do aparelho: o `SafeAreaView` nativo se media no meio da animação e
   ficava em zero nas telas de noite (o X em cima do relógio, 17/12/2026).
+  O que ROLA usa `RolagemDaAtividade` (vai até o vidro; uma `ScrollView` crua é serrada
+  numa linha reta acima do traço), e a luz maior que o alto da tela do fim mora em
+  `FimDaAtividade` (23/12/2026). A web não mostra: lá a área segura é zero.
+- **O nome do bebê depois de uma preposição** sai de `comPreposicao` (`lib/nome-do-bebe.ts`):
+  "de Helena", ou "do bebê" para quem não deu nome.
 - **A splash do iPhone é o céu da noite da trilha com a Bolha de capelo**
   (25/11/2026, o dono: "esse fundo azul ficou muito feio"): `abertura-ios.png`
   em tela cheia (`ios` do `expo-splash-screen` no `app.json`), feita por

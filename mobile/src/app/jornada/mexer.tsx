@@ -30,7 +30,6 @@ import {
   BotaoDaAtividade,
   BotaoDaVoz,
   BotaoDoControle,
-  Brilho,
   CarregandoAtividade,
   ControlesDaSessao,
   Escolha,
@@ -49,6 +48,7 @@ import {
   TituloDaAtividade,
   TopoDaAtividade,
   TrocaDeEtapa,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { arteDaPose } from "~/componentes/jornada/artes-das-poses";
 import { corDaAtividade, palcoDoMexer } from "~/componentes/jornada/cores";
@@ -280,15 +280,13 @@ function Mexer() {
             D={at.D}
             cuidado={at.cuidado}
             pos={at.pos}
+            brilho={PALETA.luz}
             arte={
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
-                <Brilho tamanho={200} tinta={PALETA.luz} />
-                <Image
-                  source={ARTE_DO_FIM}
-                  accessibilityIgnoresInvertColors
-                  style={{ width: 132, height: 132 }}
-                />
-              </View>
+              <Image
+                source={ARTE_DO_FIM}
+                accessibilityIgnoresInvertColors
+                style={{ width: 132, height: 132 }}
+              />
             }
             confete={contou}
           />
@@ -364,7 +362,7 @@ function Abertura({
   return (
     <>
       <TopoDaAtividade />
-      <ScrollView
+      <RolagemDaAtividade
         contentContainerStyle={{
           paddingHorizontal: margem.foco,
           paddingTop: espaco.xs,
@@ -436,7 +434,7 @@ function Abertura({
           Vá no seu ritmo e pule o que não for confortável. Em dia de repouso, o Mexer pode ficar
           para outra hora.
         </ApoioDaAtividade>
-      </ScrollView>
+      </RolagemDaAtividade>
     </>
   );
 }
@@ -818,7 +816,7 @@ function Sessao({
         }
       />
       {m ? (
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             paddingHorizontal: margem.tela,
             paddingBottom: FOLGA_DOS_CONTROLES + espaco.lg,
@@ -913,7 +911,7 @@ function Sessao({
               {m.parar}
             </Caixa>
           </View>
-        </ScrollView>
+        </RolagemDaAtividade>
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <ApoioDaAtividade>Terminando…</ApoioDaAtividade>

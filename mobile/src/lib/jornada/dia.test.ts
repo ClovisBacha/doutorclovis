@@ -1,15 +1,19 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import {
   dataCurta,
   diaDaJornada,
   diaDoPosParto,
   diaNaSemana,
+  diasCompletos,
   diasDaSemana,
   idadeEmDias,
   quandoAbre,
   semanaDoDia,
   temaDoDia,
 } from "./dia";
+import { diasQueFaltam } from "./hoje";
 
 describe("o dia da jornada", () => {
   test("D fica preso à faixa do conteúdo, 7 a 300", () => {
@@ -26,6 +30,26 @@ describe("o dia da jornada", () => {
     expect(diaNaSemana(168)).toBe(1);
     expect(semanaDoDia(300)).toBe(42);
     expect(semanaDoDia(7)).toBe(1);
+  });
+
+  /* 23/12/2026: a aba do Bebê dizia "24 semanas e 4 dias · faltam 109 dias" (com
+     109 dias faltando são 3), e "Semana 25 começou!" chegava na véspera. */
+  test("os dias completos fecham a conta com os que faltam, em toda a gestação", () => {
+    expect([168, 171, 174].map(diasCompletos)).toEqual([0, 3, 6]);
+    for (let D = 7; D < 280; D++) {
+      expect(semanaDoDia(D) * 7 + diasCompletos(D) + diasQueFaltam(D)!).toBe(280);
+    }
+  });
+
+  test("a idade da gestação e o aviso da semana nova usam os dias completos", () => {
+    const de = (...p: string[]) => readFileSync(join(import.meta.dir, "..", "..", ...p), "utf8");
+    expect(de("app", "(abas)", "jornada.tsx")).toContain("dias={dia.diasCompletos}");
+    expect(de("componentes", "jornada", "lembretes.tsx")).toContain(
+      "diasCompletos: dia.diasCompletos,",
+    );
+    const jornada = de("componentes", "jornada", "usarJornada.ts");
+    expect(jornada).toContain("diasCompletos: diasCompletos(D),");
+    expect(jornada).not.toContain("diaNaSemana");
   });
 
   test("o ritmo por D % 7", () => {

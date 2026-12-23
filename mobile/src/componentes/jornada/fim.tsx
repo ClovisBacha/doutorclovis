@@ -7,7 +7,6 @@ import {
   Animated,
   Modal,
   Platform,
-  ScrollView,
   Pressable,
   Text,
   useWindowDimensions,
@@ -23,10 +22,12 @@ import { marcarLivre } from "~/componentes/jornada/livres";
 import { Constelacao, SementesSubindo } from "~/componentes/jornada/efeitos";
 import { NumeroQueConta, numeroDaPedra, PedraDoPlacar, Raios } from "~/componentes/jornada/festa";
 import {
+  Brilho,
   BolhaComBalao,
   BotaoDaAtividade,
   FOLGA_DO_RODAPE,
   RodapeDaAtividade,
+  RolagemDaAtividade,
   TopoDaAtividade,
   useCeuDaAtividade,
 } from "~/componentes/jornada/atividade";
@@ -142,7 +143,12 @@ type PropsDoFim = {
   semFesta?: boolean;
   /** O "Continuar" mora fora, preso no pé da tela (`FimDaAtividade`). */
   semBotao?: boolean;
+  /** Os raios moram fora também: aqui só se diz onde está o meio do herói. */
+  aoMedirOHeroi?: (meio: number) => void;
 };
+
+/** O lado do sol de raios, maior que o vão entre o herói e o alto da rolagem. */
+const LADO_DOS_RAIOS = 340;
 
 /**
  * A FESTA DO FIM (18/11/2026, a vistoria: "o herói é tímido", o placar pulava
@@ -178,6 +184,7 @@ export function FimDoMomento({
   cor: corDoBotao,
   semFesta,
   semBotao,
+  aoMedirOHeroi,
 }: PropsDoFim) {
   const loja = useLoja();
   const reduzido = useMovimentoReduzido();
@@ -274,6 +281,9 @@ export function FimDoMomento({
     >
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: espaco.md }}>
         <View
+          onLayout={({ nativeEvent: { layout } }) =>
+            aoMedirOHeroi?.(Math.round(layout.y + layout.height / 2))
+          }
           style={{
             alignItems: "center",
             justifyContent: "center",
@@ -282,8 +292,8 @@ export function FimDoMomento({
         >
           {/* O sol de raios atrás da bolha: o "você conseguiu" (não no Modo
               Cuidado, que não festeja desempenho). */}
-          {cuidado || semFesta ? null : (
-            <Raios tamanho={340} forca={festa ? 0.75 : 0.55} atraso={120} />
+          {cuidado || semFesta || aoMedirOHeroi ? null : (
+            <Raios tamanho={LADO_DOS_RAIOS} forca={festa ? 0.75 : 0.55} atraso={120} />
           )}
           <Animated.View
             style={{
@@ -469,25 +479,61 @@ export function FimDoMomento({
  * O FIM DE UMA ATIVIDADE, a tela inteira (23/12/2026): o fechar no alto, a festa
  * no meio e o "Continuar" PRESO no pé. Ele morava no fim da rolagem, abaixo do
  * que cabe num iPhone: ela terminava o exercício e via meio botão.
+ *
+ * Os RAIOS ficam atrás da rolagem, e não dentro dela: são maiores que o vão até
+ * o alto, e a rolagem os cortava numa linha reta embaixo do fechar. O brilho da
+ * figura (`brilho`, a luz da atividade) mora ali pelo mesmo motivo. Os dois andam
+ * com a rolagem no fio nativo (`rolado`).
  */
 export function FimDaAtividade({
   aoFechar,
+  brilho,
   ...fim
-}: Omit<PropsDoFim, "semBotao"> & { aoFechar?: () => void }) {
+}: Omit<PropsDoFim, "semBotao" | "aoMedirOHeroi"> & { aoFechar?: () => void; brilho?: string }) {
+  const [meio, setMeio] = useState<number | null>(null);
+  const rolado = useRef(new Animated.Value(0)).current;
+  const festa = !!fim.desfecho?.fechou && !fim.cuidado;
   return (
     <>
       <TopoDaAtividade aoFechar={aoFechar} />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        alwaysBounceVertical={false}
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingHorizontal: margem.tela,
-          paddingBottom: FOLGA_DO_RODAPE,
-        }}
-      >
-        <FimDoMomento {...fim} semBotao />
-      </ScrollView>
+      <View style={{ flex: 1 }}>
+        {meio == null ? null : (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: meio - LADO_DOS_RAIOS / 2,
+              height: LADO_DOS_RAIOS,
+              alignItems: "center",
+              transform: [{ translateY: Animated.multiply(rolado, -1) }],
+            }}
+          >
+            {fim.cuidado || fim.semFesta ? null : (
+              <Raios tamanho={LADO_DOS_RAIOS} forca={festa ? 0.75 : 0.55} atraso={120} />
+            )}
+            {/* Só atrás da figura da atividade: sem ela, ou no dia fechado, quem
+                aparece é a Bolha, e nada brilha atrás dela. */}
+            {brilho && fim.arte && !festa ? <Brilho tamanho={200} tinta={brilho} /> : null}
+          </Animated.View>
+        )}
+        <RolagemDaAtividade
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+          scrollEventThrottle={16}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: rolado } } }], {
+            useNativeDriver: true,
+          })}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: margem.tela,
+            paddingBottom: FOLGA_DO_RODAPE,
+          }}
+        >
+          <FimDoMomento {...fim} semBotao aoMedirOHeroi={setMeio} />
+        </RolagemDaAtividade>
+      </View>
       <RodapeDaAtividade>
         <BotaoDaAtividade
           cor={fim.cor ?? corJornada.roxo}

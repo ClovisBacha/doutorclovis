@@ -1,7 +1,16 @@
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+} from "react-native";
 import { duracaoAproximada } from "@/lib/historias-para-dormir";
 import { MOVIMENTOS } from "@/lib/exercicios";
 import type { SomKey } from "@/lib/som-receitas";
@@ -13,6 +22,7 @@ import {
   FundoDaNoite,
   Segmentos,
   SobrelinhaDaAtividade,
+  useCeuDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { ArteDaNoite, CartaoDeSom } from "~/componentes/jornada/cartao-de-som";
 import { corDaAtividade, corNoite } from "~/componentes/jornada/cores";
@@ -90,6 +100,24 @@ export const Cena = memo(function Cena({ id, ...p }: PropsDaCena & { id: IdDaCen
       return <CenaDoCasal {...p} />;
   }
 });
+
+/**
+ * O texto SOLTO sobre o céu da cena: a tinta é a do céu da hora. Presa na escura,
+ * ela sumia das 19h às 5h (23/12/2026). Só dentro de um `FundoDaAtividade`.
+ */
+function TextoNoCeu({
+  apoio = false,
+  style,
+  children,
+}: {
+  apoio?: boolean;
+  style: TextStyle;
+  children: ReactNode;
+}) {
+  const ceu = useCeuDaAtividade();
+  const tinta = apoio ? (ceu?.sec ?? cor.textoCorpo) : (ceu?.tinta ?? cor.texto);
+  return <Text style={[style, { color: tinta }]}>{children}</Text>;
+}
 
 /** A noite (a barra de status clara) ou o dia. */
 export function cenaEscura(id: IdDaCena): boolean {
@@ -429,19 +457,19 @@ function CenaDoMovimento({ modo, viva, topo, pe, largura }: PropsDaCena) {
               {`Movimento ${i + 1} de ${DO_MOVIMENTO.length}`}
             </SobrelinhaDaAtividade>
           </View>
-          <Text
+          <TextoNoCeu
             style={{
               marginTop: 6,
               textAlign: "center",
               ...fonte.display,
               ...escala.titulo1,
               letterSpacing: -0.2,
-              color: cor.texto,
             }}
           >
             {m.name}
-          </Text>
-          <Text
+          </TextoNoCeu>
+          <TextoNoCeu
+            apoio
             style={{
               marginTop: 6,
               maxWidth: 330,
@@ -449,11 +477,10 @@ function CenaDoMovimento({ modo, viva, topo, pe, largura }: PropsDaCena) {
               textAlign: "center",
               ...fonte.normal,
               ...escala.corpo,
-              color: cor.textoCorpo,
             }}
           >
             {m.cue}
-          </Text>
+          </TextoNoCeu>
           {modo === "provar" ? (
             <Pressable
               accessibilityRole="button"
@@ -464,9 +491,9 @@ function CenaDoMovimento({ modo, viva, topo, pe, largura }: PropsDaCena) {
               }}
               style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.lg }}
             >
-              <Text style={{ ...fonte.forte, ...escala.chamada, color: paleta.acao }}>
+              <TextoNoCeu style={{ ...fonte.forte, ...escala.chamada }}>
                 Próximo movimento
-              </Text>
+              </TextoNoCeu>
             </Pressable>
           ) : null}
         </View>
@@ -507,16 +534,9 @@ function CenaDaCarta({ modo, viva, dados, topo, pe }: PropsDaCena) {
       <Segmentos paleta={paleta} total={total} atual={i} altura={3} />
       <View style={{ marginTop: espaco.lg, alignItems: "center", gap: 2 }}>
         <SobrelinhaDaAtividade paleta={paleta}>Carta de hoje</SobrelinhaDaAtividade>
-        <Text
-          style={{
-            textAlign: "center",
-            ...fonte.forte,
-            ...escala.chamada,
-            color: cor.textoCorpo,
-          }}
-        >
+        <TextoNoCeu style={{ textAlign: "center", ...fonte.forte, ...escala.chamada }}>
           {dados.carta.titulo}
-        </Text>
+        </TextoNoCeu>
       </View>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <LinhaQueTroca chave={String(i)} texto={linhas[i] ?? ""} />
@@ -528,17 +548,17 @@ function CenaDaCarta({ modo, viva, dados, topo, pe }: PropsDaCena) {
         fala={falaDaLeitura({ linha: i, total: dados.carta.linhas.length })}
       />
       {modo === "provar" ? (
-        <Text
+        <TextoNoCeu
+          apoio
           style={{
             marginTop: espaco.lg,
             textAlign: "center",
             ...fonte.media,
             ...escala.legenda,
-            color: cor.textoApagado,
           }}
         >
           Toque para virar a linha
-        </Text>
+        </TextoNoCeu>
       ) : null}
     </View>
   );

@@ -7,7 +7,7 @@ import Play from "lucide-react-native/icons/play";
 import Square from "lucide-react-native/icons/square";
 import Timer from "lucide-react-native/icons/timer";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { duracaoAproximada, pausaDepoisDo, type Historia } from "@/lib/historias-para-dormir";
 import {
@@ -31,10 +31,12 @@ import {
   Secao,
   TopoDaAtividade,
   VidroDaNoite,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { ArteDaNoite, CartaoDeSom } from "~/componentes/jornada/cartao-de-som";
 import { corNoite } from "~/componentes/jornada/cores";
 import { Onda } from "~/componentes/jornada/folha-de-sons";
+import { FundoDaFolha } from "~/componentes/jornada/pecas";
 import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
 import { tocarSomDeFundo, type SomDeFundo } from "~/lib/audio/som-de-fundo";
 import { ARTE_DO_SOM } from "~/lib/audio/sons-de-fundo";
@@ -251,7 +253,7 @@ function Dormir() {
             fecharAtividade();
           }}
         />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             paddingHorizontal: margem.tela + 4,
             paddingBottom: som ? 150 : espaco.xxl,
@@ -423,7 +425,7 @@ function Dormir() {
             O volume é o do próprio celular: use os botões da lateral. Com fone, o som fica mais
             fechado e costuma incomodar menos quem dorme do lado.
           </Text>
-        </ScrollView>
+        </RolagemDaAtividade>
         {som ? (
           <MiniTocador
             som={som}
@@ -489,6 +491,17 @@ function MiniTocador({
       style={{ position: "absolute", left: margem.tela, right: margem.tela, bottom: espaco.sm }}
     >
       <VidroDaNoite forma={canto.cartao} estilo={{ padding: espaco.md, gap: espaco.md }}>
+        {/* O vidro escuro das folhas: a barra fica por cima da lista, e no iPhone o
+            material da noite não desfoca (as duas letras se liam juntas). */}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: canto.cartao, ...curva, overflow: "hidden" },
+          ]}
+        >
+          <FundoDaFolha />
+        </View>
         {tempos ? (
           <View style={{ gap: espaco.sm }}>
             <Text style={{ ...fonte.forte, ...escala.nota, color: corNoite.textoApagado }}>

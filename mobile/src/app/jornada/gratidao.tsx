@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { periodoDaHora } from "@/lib/frases-do-mascote";
 import {
   cartaAcabouDeNascer,
@@ -26,7 +26,6 @@ import {
   ApoioDaAtividade,
   BolhaComBalao,
   BotaoDaAtividade,
-  Brilho,
   CarregandoAtividade,
   fecharAtividade,
   FundoDaAtividade,
@@ -36,6 +35,7 @@ import {
   TopoDaAtividade,
   TrocaDeEtapa,
   useCeuDaAtividade,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
 import { juntarLembranca } from "~/lib/bolha/guardar-memoria";
@@ -310,16 +310,14 @@ export default function GratidaoTela() {
         /* "E olha o que você me contou antes:" apontava para um cartão
                que mora lá embaixo, depois do placar. */
         balao={frase.replace(/^Guardei 💛\s*/, "").replace(/:$/, ", lá embaixo.")}
+        brilho={PALETA.luz}
         arte={
-          <View style={{ alignItems: "center", justifyContent: "center" }}>
-            <Brilho tamanho={200} tinta={PALETA.luz} />
-            <Image
-              source={ARTE_DO_DIARIO}
-              accessibilityIgnoresInvertColors
-              style={{ width: 128, height: 128 }}
-              contentFit="contain"
-            />
-          </View>
+          <Image
+            source={ARTE_DO_DIARIO}
+            accessibilityIgnoresInvertColors
+            style={{ width: 128, height: 128 }}
+            contentFit="contain"
+          />
         }
         desfecho={desfecho}
         D={at.D}
@@ -381,7 +379,7 @@ export default function GratidaoTela() {
     miolo = (
       <>
         <TopoDaAtividade voltar aoFechar={() => setEtapa("escrever")} />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{ paddingHorizontal: margem.foco, paddingBottom: espaco.xxl }}
         >
           <TituloDaAtividade>Suas coisas boas</TituloDaAtividade>
@@ -405,7 +403,7 @@ export default function GratidaoTela() {
               aoTocar={() => setEtapa("escrever")}
             />
           </View>
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   } else if (etapa === "resumo") {
@@ -413,7 +411,7 @@ export default function GratidaoTela() {
     miolo = (
       <>
         <TopoDaAtividade />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             paddingHorizontal: margem.foco,
             paddingTop: espaco.xs,
@@ -472,7 +470,7 @@ export default function GratidaoTela() {
               aoTocar={() => (at.jaFeita ? fecharAtividade() : setEtapa("escrever"))}
             />
           </View>
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   } else {
@@ -482,7 +480,7 @@ export default function GratidaoTela() {
     miolo = (
       <>
         <TopoDaAtividade />
-        <ScrollView
+        <RolagemDaAtividade
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           automaticallyAdjustKeyboardInsets
@@ -580,7 +578,7 @@ export default function GratidaoTela() {
           {(total ?? 0) > 0 && gratidoes ? (
             <Link texto="Ver todas" aoTocar={() => setEtapa("lista")} />
           ) : null}
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   }

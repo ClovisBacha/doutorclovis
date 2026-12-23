@@ -9,7 +9,6 @@ import {
   Easing,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -47,6 +46,7 @@ import {
   Superficie,
   TopoDaAtividade,
   TrocaDeEtapa,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
 import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
@@ -328,15 +328,13 @@ function Bebe() {
         /* O fim do site: o 💋 grande, o confete a cada carta e a bolha
                acompanhando ("Guardei esse minuto com você") — ela é o
                acompanhamento, não o clímax. */
+        brilho={PALETA.luz}
         arte={
-          <View style={{ alignItems: "center", justifyContent: "center" }}>
-            <Brilho tamanho={200} tinta={PALETA.luz} />
-            <Image
-              source={ARTE_DA_CARTA}
-              accessibilityIgnoresInvertColors
-              style={{ width: 128, height: 128 }}
-            />
-          </View>
+          <Image
+            source={ARTE_DA_CARTA}
+            accessibilityIgnoresInvertColors
+            style={{ width: 128, height: 128 }}
+          />
         }
         confete
         balao={falaDaBolhaNaCartaNoApp({ tela: "done" })}
@@ -440,7 +438,7 @@ function Bebe() {
     miolo = (
       <>
         <TopoDaAtividade voltar aoFechar={() => setEtapa("intro")} />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{ paddingHorizontal: margem.foco, paddingBottom: espaco.xxl }}
         >
           <SobrelinhaDaAtividade paleta={PALETA}>Suas cartas</SobrelinhaDaAtividade>
@@ -464,14 +462,14 @@ function Bebe() {
               );
             })}
           </View>
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   } else {
     miolo = (
       <>
         <TopoDaAtividade aoFechar={sair} />
-        <ScrollView
+        <RolagemDaAtividade
           contentContainerStyle={{
             paddingHorizontal: margem.foco,
             paddingTop: espaco.xs,
@@ -580,7 +578,7 @@ function Bebe() {
               aoTocar={() => (completo ? setEtapa("lista") : irParaAOferta("ler"))}
             />
           ) : null}
-        </ScrollView>
+        </RolagemDaAtividade>
       </>
     );
   }

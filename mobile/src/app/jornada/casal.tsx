@@ -7,7 +7,7 @@ import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import Wind from "lucide-react-native/icons/wind";
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { ROTULO_DO_ALVO, SESSAO_DO_CASAL } from "@/lib/sessao-do-casal";
 import { VOZ_REGRAVADA } from "~/lib/audio/regravadas";
 import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
@@ -23,6 +23,7 @@ import {
   TituloDaAtividade,
   TopoDaAtividade,
   TrocaDeEtapa,
+  RolagemDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { corNoite } from "~/componentes/jornada/cores";
 import { FiguraDoCasal } from "~/componentes/jornada/figura-do-casal";
@@ -172,7 +173,7 @@ function Casal() {
   let miolo: ReactNode;
   if (!comecou) {
     miolo = (
-      <ScrollView
+      <RolagemDaAtividade
         contentContainerStyle={{
           paddingHorizontal: margem.foco,
           paddingTop: espaco.xs,
@@ -224,7 +225,7 @@ function Casal() {
           Dá para fazer sentada no chão, na cama ou numa cadeira.
         </Text>
         <BotaoClaro rotulo="Estamos os dois aqui" aoTocar={() => setComecou(true)} />
-      </ScrollView>
+      </RolagemDaAtividade>
     );
   } else if (acabou) {
     miolo = (

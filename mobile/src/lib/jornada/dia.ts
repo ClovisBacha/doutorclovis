@@ -34,7 +34,17 @@ export function semanaDoDia(D: number): number {
 
 /** "dia 4" na notação da trilha do site: (D % 7) + 1. */
 export function diaNaSemana(D: number): number {
-  return (((D % 7) + 7) % 7) + 1;
+  return diasCompletos(D) + 1;
+}
+
+/**
+ * Os dias COMPLETOS da semana, de 0 a 6: é este que se escreve em "24 semanas e
+ * 3 dias" e que diz quando a semana vira. ⚠️ Não é o `diaNaSemana` ("dia 4"): a
+ * aba do Bebê e o aviso da semana nova usavam aquele, e as duas saíam um dia
+ * adiantadas (23/12/2026).
+ */
+export function diasCompletos(D: number): number {
+  return ((D % 7) + 7) % 7;
 }
 
 export type Tema = { chave: string; rotulo: string; emoji: string };

@@ -77,13 +77,45 @@ describe("as atividades no Amanhecer, sem relógio no JS", () => {
   test("o fim de cada atividade tem o Continuar preso no pé da tela (23/12/2026)", () => {
     const fim = de("componentes", "jornada", "fim.tsx");
     expect(fim).toMatch(
-      /<\/ScrollView>\s*<RodapeDaAtividade>\s*<BotaoDaAtividade[\s\S]{0,120}rotulo="Continuar"/,
+      /<\/RolagemDaAtividade>\s*<\/View>\s*<RodapeDaAtividade>\s*<BotaoDaAtividade[\s\S]{0,120}rotulo="Continuar"/,
     );
     for (const tela of ["bebe", "mexer", "meditar", "gratidao"]) {
       const fonte = de("app", "jornada", `${tela}.tsx`);
       expect({ tela, tem: /<FimDaAtividade\b/.test(fonte) }).toEqual({ tela, tem: true });
       expect({ tela, solto: /<FimDoMomento\b/.test(fonte) }).toEqual({ tela, solto: false });
     }
+  });
+
+  /* Visto no iPhone de verdade do simulador (23/12/2026): a rolagem parava na
+     área segura, e o cartão, o esfumado do rodapé e o sol de raios apareciam
+     serrados numa linha reta. A web não mostra: lá a área segura é zero. */
+  test("a rolagem e o rodapé de toda atividade vão até o vidro do iPhone", () => {
+    const moldura = de("componentes", "jornada", "atividade.tsx");
+    expect(moldura).toMatch(/<PeDaTela\.Provider value=\{pe\}>\s*<View style=\{\{ flex: 1 \}\}>/);
+    expect(moldura).toMatch(/style=\{\[style, \{ marginBottom: -pe \}\]\}/);
+    expect(moldura).toMatch(/bottom: -pe, paddingBottom: pe/);
+    for (const tela of ["bebe", "mexer", "meditar", "gratidao", "dormir", "casal"]) {
+      const fonte = de("app", "jornada", `${tela}.tsx`);
+      const presas = [...fonte.matchAll(/<(?:Animated\.)?ScrollView\b\s*(\w+)/g)]
+        .map((m) => m[1]!)
+        .filter((primeira) => primeira !== "horizontal");
+      expect({ tela, presas }).toEqual({ tela, presas: [] });
+      expect({ tela, tem: /<RolagemDaAtividade\b/.test(fonte) }).toEqual({ tela, tem: true });
+    }
+    const fim = de("componentes", "jornada", "fim.tsx");
+    const luzes = /<Animated\.View\s*pointerEvents="none"([\s\S]*?)<RolagemDaAtividade/.exec(
+      fim,
+    )?.[1];
+    expect(luzes).toMatch(/<Raios /);
+    expect(luzes).toMatch(/<Brilho /);
+    for (const tela of ["bebe", "mexer", "meditar", "gratidao"]) {
+      const chamada = /<FimDaAtividade\b[\s\S]*?\n {6,10}\/>/.exec(
+        de("app", "jornada", `${tela}.tsx`),
+      )![0];
+      expect({ tela, dentro: /<Brilho\b/.test(chamada) }).toEqual({ tela, dentro: false });
+      expect({ tela, tem: /brilho=\{PALETA\.luz\}/.test(chamada) }).toEqual({ tela, tem: true });
+    }
+    expect(fim).toMatch(/semBotao aoMedirOHeroi=/);
   });
 
   test("a barra do tempo do Mexer e a figura andam no motor nativo", () => {
@@ -156,11 +188,29 @@ describe("as atividades no Amanhecer, sem relógio no JS", () => {
     expect(fracos).toEqual([]);
   });
 
+  /* A carta tinha a letra presa na escura: das 19h às 5h ela sumia no céu da noite
+     (visto no simulador em 23/12/2026, com a 1.0.5 já em revisão). */
+  test("a linha da carta usa a tinta do céu da hora", () => {
+    const linha = de("componentes", "jornada", "leitura-da-carta.tsx");
+    expect(linha).toContain("const ceu = useCeuDaAtividade();");
+    expect(linha).toMatch(/color: ceu\?\.tinta \?\? cor\.texto,/);
+    /* A vitrine do Plus põe as mesmas peças no mesmo céu: ali, texto solto é `TextoNoCeu`. */
+    const cenas = de("componentes", "assinatura", "cenas.tsx");
+    for (const cena of ["CenaDoMovimento", "CenaDaCarta"]) {
+      const corpo = cenas.slice(cenas.indexOf(`function ${cena}(`)).split("\n}\n")[0]!;
+      expect(corpo).toContain("<TextoNoCeu");
+      expect(corpo).not.toMatch(/color: (cor\.texto|paleta\.acao)/);
+    }
+  });
+
   test("as telas da noite acendem a barra de status, e a folha de sons é a nativa", () => {
     expect(de("app", "jornada", "casal.tsx")).toMatch(/<StatusBar style="light" animated \/>/);
     const dormir = de("app", "jornada", "dormir.tsx");
     expect(dormir).toMatch(/<StatusBar style="light"[^>]* animated \/>/);
     expect(dormir).toMatch(/<StatusBar style="light" hidden=\{escuro\} animated \/>/);
+    /* A barra do som fica por cima da lista: sem o vidro que desfoca, as duas
+       letras se liam juntas no iPhone (23/12/2026). */
+    expect(dormir).toMatch(/<VidroDaNoite forma=\{canto\.cartao\}[\s\S]{0,420}<FundoDaFolha \/>/);
     expect(de("componentes", "jornada", "atividade.tsx")).toMatch(/presentationStyle="pageSheet"/);
     const folha = de("componentes", "jornada", "folha-de-sons.tsx");
     expect(folha).toMatch(/<FolhaDaAtividade/);

@@ -424,7 +424,11 @@ function Figura({
       {d.setas ? (
         <Animated.View
           style={{
-            position: "absolute",
+            /* ⚠️ O canto e o tamanho são os da figura (23/12/2026): sem eles, no
+               iPhone a camada saía do lugar e as setas iam para a direita. */
+            ...imagem,
+            left: 0,
+            top: 0,
             /* A seta diz para ONDE: some quando a figura já chegou lá. */
             opacity: some
               ? p.interpolate({ inputRange: [0, fim * 0.6, fim], outputRange: [1, 1, 0] })

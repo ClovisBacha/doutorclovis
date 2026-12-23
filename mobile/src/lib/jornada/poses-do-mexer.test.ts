@@ -256,6 +256,14 @@ describe("o caminho do começo ao fim", () => {
     expect(Math.max(...giros) - neutro).toBeLessThanOrEqual(60);
   });
 
+  /* Sem canto e tamanho, a camada das setas saía do lugar no iPhone: uma delas
+     apontava para o vazio, à direita da figura (23/12/2026). */
+  test("as setas ficam presas na caixa da figura", () => {
+    const palco = fonte("componentes", "jornada", "palco-do-movimento.tsx");
+    const camada = /d\.setas \? \(\s*<Animated\.View\s*style=\{\{([\s\S]*?)<Setas/.exec(palco)?.[1];
+    expect(camada).toMatch(/\.\.\.imagem,\s*left: 0,\s*top: 0,/);
+  });
+
   test("tudo no fio nativo, sem laço e sem relógio de quadro em quadro", () => {
     const palco = fonte("componentes", "jornada", "palco-do-movimento.tsx");
     expect(palco).not.toMatch(

@@ -612,7 +612,7 @@ export function JornadaDaGestacao({
           cartao={cartao}
           nomeDoBebe={nomeDoBebe}
           semana={semana}
-          dias={dia.diaNaSemana}
+          dias={dia.diasCompletos}
           faltam={faltam}
           hora={hora}
           cuidados={cuidados}

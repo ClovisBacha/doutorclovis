@@ -47,6 +47,7 @@ import { parametroDaBancada } from "~/lib/bancada";
 import { BOLHA } from "~/componentes/artes";
 import { clarear, comAlfa, escurecer } from "~/lib/cor";
 import type { ChaveDoCuidado, Cuidado } from "~/lib/jornada/hoje";
+import { comPreposicao } from "~/lib/nome-do-bebe";
 import { cor, curva, escala, espaco, fonte, luz, margem, ouro, sombra } from "~/tema";
 import { PainelDaBolha } from "~/componentes/bolha/conversa";
 import { PalcoDaBolha, usePalcoDaBolha } from "~/componentes/bolha/palco";
@@ -281,7 +282,6 @@ export function TelaDeHoje({
   const dasAbas = useCeuDasAbas();
   const fase = dasAbas?.fase ?? ceuDaHora(hora);
   const ceu = CEUS[fase];
-  const quem = nomeDoBebe ?? "o bebê";
   const feitos = cuidados.filter((c) => c.feito).length;
   const proximo = cuidados.find((c) => !c.feito) ?? null;
   /* O que falta primeiro, o feito depois: o olho lê antes o que ainda pede. */
@@ -407,7 +407,7 @@ export function TelaDeHoje({
                   <View style={{ flex: 1, gap: 2 }}>
                     <TituloDaSecao>O cuidado de hoje</TituloDaSecao>
                     <Text style={{ ...fonte.media, ...escala.legenda, color: cor.textoCorpo }}>
-                      Cuidar de você é cuidar de {quem}
+                      Cuidar de você é cuidar {comPreposicao("de", nomeDoBebe)}
                     </Text>
                   </View>
                   <Animated.View style={{ transform: [{ scale: pulso }] }}>

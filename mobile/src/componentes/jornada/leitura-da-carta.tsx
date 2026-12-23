@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useCeuDaAtividade } from "~/componentes/jornada/atividade";
 import { CORACOES_DA_CARTA } from "~/componentes/figuras-dos-exercicios";
 import { lacoQueDescansa, useMovimentoReduzido } from "~/componentes/movimento";
 import { cor, escala, fonte } from "~/tema";
@@ -15,6 +16,7 @@ import { cor, escala, fonte } from "~/tema";
  */
 export function LinhaQueTroca({ texto, chave }: { texto: string; chave: string }) {
   const reduzido = useMovimentoReduzido();
+  const ceu = useCeuDaAtividade();
   const [visivel, setVisivel] = useState({ texto, chave });
   const [saindo, setSaindo] = useState(false);
   const v = useRef(new Animated.Value(reduzido ? 1 : 0)).current;
@@ -70,7 +72,16 @@ export function LinhaQueTroca({ texto, chave }: { texto: string; chave: string }
         lineHeight: 40,
         fontWeight: "500",
         letterSpacing: -0.2,
-        color: cor.texto,
+        /* A tinta é a do céu da hora: presa na escura, a carta sumia à noite. */
+        color: ceu?.tinta ?? cor.texto,
+        /* A linha passa por cima da lua: a sombra a separa do claro. */
+        ...(ceu && !ceu.claro
+          ? {
+              textShadowColor: "rgba(18,10,66,0.85)",
+              textShadowOffset: { width: 0, height: 1 },
+              textShadowRadius: 10,
+            }
+          : null),
         opacity: v,
         transform: [
           {
