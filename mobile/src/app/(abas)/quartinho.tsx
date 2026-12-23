@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Redirect, useIsFocused, useNavigation } from "expo-router";
+import { Redirect, router, useIsFocused, useNavigation } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Check from "lucide-react-native/icons/check";
 import Dices from "lucide-react-native/icons/dices";
 import Gift from "lucide-react-native/icons/gift";
 import Lock from "lucide-react-native/icons/lock";
+import Plus from "lucide-react-native/icons/plus";
 import Armchair from "lucide-react-native/icons/armchair";
 import IconeDeCompartilhar from "lucide-react-native/icons/share";
 import Undo2 from "lucide-react-native/icons/undo-2";
@@ -114,7 +115,6 @@ import {
   emOrdemDeDesenho,
   falaDoEmBreve,
   faltaOApoio,
-  faltaOBerco,
   guardarMemoria,
   ACABAMENTOS,
   acabamentoDe,
@@ -202,7 +202,19 @@ import {
   type Coisa,
   type EstadoDasCoisas,
 } from "~/lib/quartinho/coisas";
+import {
+  avisoDoApoio,
+  FALA_LENDO_DE_NOVO,
+  FALA_NAO_LEU,
+  FALA_SEM_RESPOSTA,
+  falaDaRecusa,
+  falaDoApoioQueFalta,
+  leituraNova,
+  RELER_DEPOIS_DE_MS,
+} from "~/lib/quartinho/compra";
 import { gravarJson, lerJson } from "~/lib/armazem";
+import { portasAbertas } from "~/lib/sementinhas/bancada";
+import { ouvirSementinhas } from "~/lib/sementinhas/saldo";
 import { useSessao } from "~/lib/sessao";
 import { ALVO_MINIMO, cor, curva, escala, espaco, fonte, margem } from "~/tema";
 import { comAlfa } from "~/lib/cor";
@@ -573,6 +585,7 @@ function Quartinho() {
     return id.startsWith("ar:") && ar in AR_DO_QUARTO ? { tipo: "ar", id: ar as IdDoAr } : null;
   });
   const [comprando, setComprando] = useState(false);
+  const naCompra = useRef(false);
   /* VER NO QUARTO (22/12/2026): o item da folha de compra posto de prova. Nada
      se guarda: fechou a folha, ele sai (na bancada, `&provar=1` com `&comprar=`). */
   const [provando, setProvando] = useState(() => parametroDaBancada("provar") === "1");
@@ -763,15 +776,51 @@ function Quartinho() {
     setQuarto(dela);
   }, [loja.pronto, loja.blob, quarto]);
 
-  /* A posse e o saldo são os da lojinha (o servidor; na bancada, os de exemplo). */
+  /* A posse e o saldo são os da lojinha (o servidor; na bancada, os de exemplo).
+     ⚠️ LIDOS A CADA VOLTA À CASA (23/12/2026): a aba fica montada, e quem ganhava
+     sementinhas num exercício voltava e via o saldo de antes — e a folha dizia
+     que faltava o que ela já tinha. `leitura` numera as leituras: a que começou
+     antes de uma compra nunca escreve por cima do saldo que a compra devolveu. */
+  const leitura = useRef(0);
+  const lidaEm = useRef(0);
+  const reler = useCallback(async (): Promise<CantinhoOk | null> => {
+    const vez = ++leitura.current;
+    lidaEm.current = Date.now();
+    const [c, f] = await Promise.all([lerOCantinho(), lerALojaPorFase()]);
+    if (vez !== leitura.current) return null;
+    if (!c) lidaEm.current = 0;
+    setCantinho((antes) => leituraNova(antes, c));
+    setPorFase((antes) => f ?? antes ?? null);
+    return c;
+  }, []);
+  useEffect(() => {
+    if (!aVista || Date.now() - lidaEm.current < RELER_DEPOIS_DE_MS) return;
+    void reler();
+  }, [aVista, reler]);
+  useEffect(
+    () => () => {
+      leitura.current++;
+    },
+    [],
+  );
+  /* Um pacote de sementinhas chegou (22/12/2026): lê o saldo de novo e, se ela
+     veio completar um item, abre a folha dele, agora com o "Comprar". */
   useEffect(() => {
     let vivo = true;
-    void lerOCantinho().then((c) => vivo && setCantinho(c));
-    void lerALojaPorFase().then((f) => vivo && setPorFase(f));
+    const parar = ouvirSementinhas(({ abrir }) => {
+      void reler().then(() => {
+        if (!vivo) return;
+        if (abrir && abrir in ITEM_POR_ID) {
+          setProvando(false);
+          setAComprar({ tipo: "item", id: abrir as IdDoItem });
+        }
+      });
+    });
     return () => {
       vivo = false;
+      parar();
     };
-  }, []);
+  }, [reler]);
 
   const semana = semanaDaLoja({
     semanaDaGestacao: dia.modo === "gestacao" ? dia.semana : null,
@@ -889,19 +938,34 @@ function Quartinho() {
     [hoje, guardar, paraAMissao, setFala],
   );
 
+  /* Sem o saldo e a posse não se vende: a leitura que falhou se refaz ali, no
+     toque, e a folha abre quando ela chega (antes só a Bolha pedia para tentar
+     de novo, e tentar de novo não lia nada). */
+  const abrirACompra = useCallback(
+    (oQue: ACompra) => {
+      if (cantinho !== null) {
+        setAComprar(oQue);
+        return;
+      }
+      setPose("feliz");
+      setFala(FALA_LENDO_DE_NOVO);
+      void reler().then((c) => {
+        if (c) setAComprar(oQue);
+        else {
+          setPose("surpresa");
+          setFala(FALA_NAO_LEU);
+        }
+      });
+    },
+    [cantinho, reler, setFala],
+  );
+
   const aoTocarNoItem = useCallback(
     (item: ItemDoQuarto, s: Situacao) => {
       if (!quarto) return;
       if (s.tipo === "comprar") {
         toque();
-        /* A leitura da lojinha falhou: sem o saldo e a posse, não vende (a
-           vitrine faz o mesmo: o "não consegui ler" vem antes da venda). */
-        if (cantinho === null) {
-          setPose("surpresa");
-          setFala("Não consegui ver as suas sementinhas agora. Tenta de novo daqui a pouco?");
-          return;
-        }
-        setAComprar({ tipo: "item", id: item.id });
+        abrirACompra({ tipo: "item", id: item.id });
         return;
       }
       if (s.tipo === "em-breve") {
@@ -939,7 +1003,7 @@ function Quartinho() {
         } else voz.mexeu(tinha ? "tirar" : "por");
       }
     },
-    [quarto, mudar, cantinho, setFala, voz],
+    [quarto, mudar, abrirACompra, setFala, voz],
   );
 
   /** O ar do quarto: liga um (e desliga o outro), ou compra, como o item. */
@@ -949,12 +1013,7 @@ function Quartinho() {
       const nome = AR_DO_QUARTO[a].nome;
       if (s.tipo === "comprar") {
         toque();
-        if (cantinho === null) {
-          setPose("surpresa");
-          setFala("Não consegui ver as suas sementinhas agora. Tenta de novo daqui a pouco?");
-          return;
-        }
-        setAComprar({ tipo: "ar", id: a });
+        abrirACompra({ tipo: "ar", id: a });
         return;
       }
       if (s.tipo === "em-breve") {
@@ -970,7 +1029,7 @@ function Quartinho() {
       setPose(q.ar ? "apaixonado" : "feliz");
       setFala(q.ar ? `${nome} no ar. Que delícia!` : "Desliguei o ar do quarto.");
     },
-    [quarto, cantinho, guardar, setFala],
+    [quarto, abrirACompra, guardar, setFala],
   );
   /** De volta às luzes embutidas da pintura: tira a luminária de teto. */
   const voltarAsEmbutidas = useCallback(() => {
@@ -1000,73 +1059,91 @@ function Quartinho() {
    * (o ar, liga na hora).
    */
   const comprar = useCallback(async () => {
-    if (!aComprar || comprando || !quarto) return;
+    /* A trava é um `ref`: dois toques seguidos chegam antes de o estado mudar. */
+    if (!aComprar || naCompra.current || !quarto || cantinho === "lendo") return;
     const s =
       aComprar.tipo === "item"
         ? situacaoDoItem(ITEM_POR_ID[aComprar.id], quarto, vitrine)
         : situacaoDoAr(aComprar.id, vitrine);
     if (s.tipo !== "comprar") return;
+    naCompra.current = true;
+    /* A leitura que estava no caminho traria o saldo de antes da compra. */
+    leitura.current++;
     setComprando(true);
-    const r = await comprarItem(s.lojinha, s.daFase);
-    setComprando(false);
-    if (!r) {
-      setPose("surpresa");
-      setFala("Não deu para comprar agora. Tenta de novo daqui a pouco?");
-      return;
-    }
-    /* Comprado noutro aparelho conta como dela: só falta pôr no quarto. */
-    if (!r.ok && r.motivo !== "ja_possui") {
-      /* Só a recusa por saldo traz o saldo de verdade (o mesmo cuidado da lojinha). */
-      if (r.motivo === "saldo_insuficiente" && typeof r.balance === "number") {
-        const b = r.balance;
-        setCantinho((c) => (c && c !== "lendo" ? { ...c, balance: b } : c));
+    try {
+      let r = await comprarItem(s.lojinha, s.daFase);
+      if (!r) {
+        /* A rede caiu no meio: a compra pode ter chegado ao banco. Confere antes
+           de dizer que não deu (e de ela pagar de novo pelo que já é dela). */
+        const c = await reler();
+        if (c?.owned.includes(s.lojinha))
+          r = { ok: false, error: "", motivo: "ja_possui", balance: c.balance };
+        else {
+          setPose("surpresa");
+          setFala(c ? falaDaRecusa({}, s.preco) : FALA_SEM_RESPOSTA);
+          return;
+        }
       }
-      setPose("surpresa");
-      setFala(r.error || "Não deu para comprar agora.");
-      return;
-    }
-    setCantinho((c) =>
-      c && c !== "lendo"
-        ? {
-            ...c,
-            balance: r.ok ? r.balance : c.balance,
-            dela: r.ok && c.dela ? { ...c.dela, saldo: r.balance } : c.dela,
-            owned: c.owned.includes(s.lojinha) ? c.owned : [...c.owned, s.lojinha],
-          }
-        : c,
-    );
-    setAComprar(null);
-    setProvando(false);
-    sucesso();
-    const bonus = r.ok && r.bonusNovo ? ` E fechou um conjunto: +${r.bonusNovo} sementinhas!` : "";
-    if (aComprar.tipo === "ar") {
-      const q = { ...quarto, ar: aComprar.id };
-      setQuarto(q);
-      guardar(q);
-      setPose("comemorando");
-      setFala(`${AR_DO_QUARTO[aComprar.id].nome} no ar! É seu.${bonus}`);
-      return;
-    }
-    const item = ITEM_POR_ID[aComprar.id];
-    /* Era a meta: chegou lá, e o lugar fica para a próxima. */
-    const semMeta = quarto.meta === item.id ? comMeta(quarto, null) : quarto;
-    if (item.id === "vitrola") setMusica(true);
-    if (faltaOBerco(quarto, item.id)) {
-      if (semMeta !== quarto) {
-        setQuarto(semMeta);
-        guardar(semMeta);
+      /* Comprado noutro aparelho conta como dela: só falta pôr no quarto. */
+      if (!r.ok && r.motivo !== "ja_possui") {
+        /* Só a recusa por saldo traz o saldo de verdade (o mesmo cuidado da lojinha). */
+        if (r.motivo === "saldo_insuficiente" && typeof r.balance === "number") {
+          const b = r.balance;
+          setCantinho((c) => (c && c !== "lendo" ? { ...c, balance: b } : c));
+        }
+        setPose("surpresa");
+        setFala(falaDaRecusa(r, s.preco));
+        return;
       }
+      const pago = r.ok ? r : null;
+      setCantinho((c) =>
+        c && c !== "lendo"
+          ? {
+              ...c,
+              balance: pago ? pago.balance : c.balance,
+              dela: pago && c.dela ? { ...c.dela, saldo: pago.balance } : c.dela,
+              owned: c.owned.includes(s.lojinha) ? c.owned : [...c.owned, s.lojinha],
+            }
+          : c,
+      );
+      setAComprar(null);
+      setProvando(false);
+      sucesso();
+      const bonus = pago?.bonusNovo ? ` E fechou um conjunto: +${pago.bonusNovo} sementinhas!` : "";
+      if (aComprar.tipo === "ar") {
+        const q = { ...quarto, ar: aComprar.id };
+        setQuarto(q);
+        guardar(q);
+        setPose("comemorando");
+        setFala(`${AR_DO_QUARTO[aComprar.id].nome} no ar! É seu.${bonus}`);
+        return;
+      }
+      const item = ITEM_POR_ID[aComprar.id];
+      /* Era a meta: chegou lá, e o lugar fica para a próxima. */
+      const semMeta = quarto.meta === item.id ? comMeta(quarto, null) : quarto;
+      if (item.id === "vitrola") setMusica(true);
+      const jaEstava = quarto.postos.includes(item.id);
+      const depois = jaEstava ? semMeta : alternar(semMeta, item.id);
+      const entrou = depois.postos.includes(item.id);
+      setNovo(item.id);
       setPose("comemorando");
-      setFala(`O móbile é seu! Ele vai no berço.${bonus}`);
-      return;
+      /* ⚠️ Só diz "já pus" quando pôs: sem o berço ou a cômoda, ele espera. */
+      const espera = falaDoApoioQueFalta(quarto, item.id);
+      if (!entrou) {
+        if (semMeta !== quarto) {
+          setQuarto(semMeta);
+          guardar(semMeta);
+        }
+        setFala(`${espera ?? "É seu! Ele está esperando na bandeja."}${bonus}`);
+        return;
+      }
+      const m = jaEstava && depois === quarto ? null : mudar(depois, quarto);
+      if (!m) setFala(`É seu! Já pus ${NO_LUGAR[item.comodo].toLowerCase()}.${bonus}`);
+    } finally {
+      naCompra.current = false;
+      setComprando(false);
     }
-    const m = quarto.postos.includes(item.id) ? null : mudar(alternar(semMeta, item.id), quarto);
-    setNovo(item.id);
-    if (!m) {
-      setPose("comemorando");
-      setFala(`É seu! Já pus ${NO_LUGAR[item.comodo].toLowerCase()}.${bonus}`);
-    }
-  }, [aComprar, comprando, quarto, vitrine, mudar, guardar, setFala]);
+  }, [aComprar, quarto, cantinho, vitrine, mudar, guardar, setFala, reler]);
 
   /** "Quero este" (ou "Tirar a meta"): o item vira a meta dela, e a folha fecha. */
   const querer = useCallback(() => {
@@ -1612,6 +1689,7 @@ function Quartinho() {
             cantinho={cantinho}
             meta={meta}
             aoTocar={(id) => setAComprar({ tipo: "item", id })}
+            aoPedirMais={portasAbertas() ? () => irAsSementinhas() : undefined}
           />
           <BotaoDoPerfil />
         </View>
@@ -1904,7 +1982,7 @@ function Quartinho() {
           acao={
             aComprar.tipo === "ar"
               ? "Comprar e ligar"
-              : faltaOBerco(quarto, aComprar.id)
+              : faltaOApoio(quarto, aComprar.id)
                 ? "Comprar"
                 : `Comprar e pôr ${NO_LUGAR[ITEM_POR_ID[aComprar.id].comodo].toLowerCase()}`
           }
@@ -1913,6 +1991,7 @@ function Quartinho() {
               ? `Ver ${NO_LUGAR[ITEM_POR_ID[aComprar.id].comodo].toLowerCase()}`
               : ""
           }
+          aviso={aComprar.tipo === "item" ? avisoDoApoio(quarto, aComprar.id) : null}
           preco={precoDaCompra}
           saldo={saldo}
           dela={cantinho && cantinho !== "lendo" ? (cantinho.dela ?? null) : null}
@@ -1926,6 +2005,11 @@ function Quartinho() {
           }
           aoVoltar={pararDeProvar}
           aoQuerer={aComprar.tipo === "item" ? querer : undefined}
+          aoCompletar={
+            aComprar.tipo === "item" && portasAbertas()
+              ? () => irAsSementinhas(aComprar.id)
+              : undefined
+          }
           aoFechar={() => {
             if (comprando) return;
             setAComprar(null);
@@ -3710,30 +3794,39 @@ function FalaDaBolha({
   );
 }
 
+/** A página dos pacotes, com o item que ela quer completar no palco. */
+const irAsSementinhas = (item?: IdDoItem) =>
+  router.push({ pathname: "/sementinhas", params: item ? { item } : {} });
+
 function Saldo({
   cantinho,
   meta,
   aoTocar,
+  aoPedirMais,
 }: {
   cantinho: CantinhoOk | null | "lendo";
   meta: { item: ItemDoQuarto; preco: number } | null;
   aoTocar: (id: IdDoItem) => void;
+  /** Os pacotes de sementinhas (sem ele, não há venda). Com meta, quem leva lá é a folha dela. */
+  aoPedirMais?: () => void;
 }) {
   if (!cantinho || cantinho === "lendo") return null;
   const saldo = cantinho.balance;
+  const mais = meta ? undefined : aoPedirMais;
   return (
     <Pressable
       accessible
-      accessibilityRole={meta ? "button" : undefined}
+      accessibilityRole={meta || mais ? "button" : undefined}
       accessibilityLabel={
         meta
           ? `${saldo} sementinhas. A sua meta: ${meta.item.nome}. ${fraseDaMeta(meta.preco, saldo)}`
-          : `${saldo} sementinhas`
+          : `${saldo} sementinhas${mais ? ". Conseguir mais" : ""}`
       }
-      disabled={!meta}
+      disabled={!meta && !mais}
       onPress={() => {
         toque();
         if (meta) aoTocar(meta.item.id);
+        else mais?.();
       }}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
@@ -3744,7 +3837,7 @@ function Saldo({
           alignItems: "center",
           gap: 3,
           paddingLeft: 11,
-          paddingRight: meta ? 6 : 11,
+          paddingRight: meta ? 6 : mais ? 8 : 11,
         }}
       >
         <View>
@@ -3758,6 +3851,20 @@ function Saldo({
         {meta ? (
           <View style={{ marginLeft: 4 }}>
             <AnelDaMeta item={meta.item.id} preco={meta.preco} saldo={saldo} lado={36} />
+          </View>
+        ) : mais ? (
+          <View
+            style={{
+              marginLeft: 4,
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: cor.primaria,
+            }}
+          >
+            <Plus size={17} color={cor.branco} strokeWidth={3} />
           </View>
         ) : null}
       </VidroLilas>

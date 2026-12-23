@@ -281,15 +281,13 @@ function Casal() {
             {ROTULO_DO_ALVO[bloco.alvo]}
           </Text>
         </View>
-        <View
-          style={{ marginTop: 28, height: 112, alignItems: "center", justifyContent: "center" }}
-        >
+        <View style={{ marginTop: espaco.lg, alignItems: "center", justifyContent: "center" }}>
           <FiguraDoCasal tipo={bloco.figura} parado={pausado} />
         </View>
         <Text
           key={bloco.id}
           style={{
-            marginTop: 28,
+            marginTop: espaco.lg,
             maxWidth: 384,
             textAlign: "center",
             ...fonte.display,

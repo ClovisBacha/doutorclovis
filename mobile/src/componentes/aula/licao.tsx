@@ -16,7 +16,7 @@ import {
 } from "~/componentes/movimento";
 import { falaDaLicao } from "~/lib/bolha/falas-do-jogo";
 import { assuntoDaAula, type Cartao } from "~/lib/jornada/licao-em-cartoes";
-import { escala, espaco, florDoRespiro, folha, fonte } from "~/tema";
+import { bolhaDaLicao, escala, espaco, folha, fonte } from "~/tema";
 
 /**
  * A LIÇÃO, CARTÃO A CARTÃO (17/12/2026, o dono: "mais claras [...] mais
@@ -450,8 +450,8 @@ function VoceSabia({
                 <BolhaDeSabao
                   id={77}
                   lado={LADO_DO_SABAO}
-                  tom={florDoRespiro.petalas[1]!.tom}
-                  brilho={florDoRespiro.petalas[1]!.brilho}
+                  tom={bolhaDaLicao.tom}
+                  brilho={bolhaDaLicao.brilho}
                 />
               </View>
               <Image

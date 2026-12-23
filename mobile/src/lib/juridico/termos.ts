@@ -1,5 +1,6 @@
-import { ASSINATURA_NO_APP, CONTATO_EMAIL } from "~/config";
+import { ASSINATURA_NO_APP, CONTATO_EMAIL, SEMENTINHAS_A_VENDA } from "~/config";
 import { numerarSecoes, type DocumentoJuridico, type Secao } from "~/lib/juridico/documento";
+import { SEMENTINHAS_A_VENDA_NOS_TERMOS, SEMENTINHAS_SO_GANHAS } from "~/lib/juridico/sementinhas";
 
 /**
  * OS TERMOS DE USO DO APP — escritos para o app de 11/11/2026 (decisão do
@@ -95,7 +96,7 @@ export const TERMOS: DocumentoJuridico = {
     {
       titulo: "Sementinhas, conquistas e o quartinho",
       blocos: [
-        "As sementinhas são pontos do jogo, ganhos com as atividades do app. Elas não têm valor em dinheiro, não podem ser compradas, vendidas, trocadas por dinheiro nem levadas para fora do app. Os itens do quartinho são enfeites virtuais.",
+        ...(SEMENTINHAS_A_VENDA ? SEMENTINHAS_A_VENDA_NOS_TERMOS : SEMENTINHAS_SO_GANHAS),
         "As regras do jogo (quanto cada atividade vale, os limites por dia, as conquistas) podem mudar para mantê-lo justo. Abusos — contas falsas, automação, combinação para ganhar pontos — podem zerar o saldo e levar à suspensão da conta.",
       ],
     },

@@ -111,11 +111,14 @@ export function NumeroQueConta({
   prefixo = "",
   atraso = 350,
   estilo,
+  escrever = String,
 }: {
   valor: number;
   prefixo?: string;
   atraso?: number;
   estilo?: object;
+  /** Como o número se escreve: na casa dos milhares, com o ponto. */
+  escrever?: (n: number) => string;
 }) {
   const reduzido = useMovimentoReduzido();
   const pula = valor <= PULO_ATE;
@@ -164,7 +167,7 @@ export function NumeroQueConta({
       ]}
     >
       {prefixo}
-      {agora}
+      {escrever(agora)}
     </Animated.Text>
   );
 }

@@ -46,7 +46,7 @@ import {
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
-import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
+import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
 import { FolhaDeSons, type SomEscolhido } from "~/componentes/jornada/folha-de-sons";
 import { CoracoesSubindo, LinhaQueTroca } from "~/componentes/jornada/leitura-da-carta";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
@@ -312,38 +312,32 @@ function Bebe() {
 
   if (etapa === "fim") {
     miolo = (
-      <>
-        <TopoDaAtividade aoFechar={sair} />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: margem.tela, paddingBottom: espaco.xxl }}
-        >
-          <FimDoMomento
-            momento="bonding"
-            cor={PALETA.acao}
-            titulo="Beijo entregue"
-            fala="Esse minuto com a sua voz ficou guardado, só de vocês."
-            desfecho={desfecho}
-            D={at.D}
-            cuidado={false}
-            pos={at.pos}
-            /* O fim do site: o 💋 grande, o confete a cada carta e a bolha
+      <FimDaAtividade
+        aoFechar={sair}
+        momento="bonding"
+        cor={PALETA.acao}
+        titulo="Beijo entregue"
+        fala="Esse minuto com a sua voz ficou guardado, só de vocês."
+        desfecho={desfecho}
+        D={at.D}
+        cuidado={false}
+        pos={at.pos}
+        /* O fim do site: o 💋 grande, o confete a cada carta e a bolha
                acompanhando ("Guardei esse minuto com você") — ela é o
                acompanhamento, não o clímax. */
-            arte={
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
-                <Brilho tamanho={200} tinta={PALETA.luz} />
-                <Image
-                  source={ARTE_DA_CARTA}
-                  accessibilityIgnoresInvertColors
-                  style={{ width: 128, height: 128 }}
-                />
-              </View>
-            }
-            confete
-            balao={falaDaBolhaNaCartaNoApp({ tela: "done" })}
-          />
-        </ScrollView>
-      </>
+        arte={
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <Brilho tamanho={200} tinta={PALETA.luz} />
+            <Image
+              source={ARTE_DA_CARTA}
+              accessibilityIgnoresInvertColors
+              style={{ width: 128, height: 128 }}
+            />
+          </View>
+        }
+        confete
+        balao={falaDaBolhaNaCartaNoApp({ tela: "done" })}
+      />
     );
   } else if (etapa === "leitura") {
     const total = carta.lines.length;

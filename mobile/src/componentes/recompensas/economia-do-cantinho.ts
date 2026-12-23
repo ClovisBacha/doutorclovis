@@ -121,6 +121,14 @@ export async function lerOCantinho(): Promise<CantinhoOk | null> {
   }
 }
 
+/** Na bancada, um pacote "comprado" (`/sementinhas?bancada=1`) cai no saldo de exemplo. */
+export function somarNaBancada(n: number): void {
+  if (!ehBancada()) return;
+  const b = cantinhoDaBancada();
+  b.balance += n;
+  if (b.dela) b.dela = { ...b.dela, saldo: b.balance };
+}
+
 /**
  * O saldo e o ritmo dela, direto do banco (o fim de um exercício mostra a meta
  * com ele). `null`: o banco ainda não sabe contar, ou a leitura falhou.

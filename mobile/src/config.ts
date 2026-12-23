@@ -89,3 +89,24 @@ export const COMUNIDADE_NO_APP = false;
  * preço, a renovação e como cancelar). `assinatura.test.ts` cobra os Termos.
  */
 export const ASSINATURA_NO_APP = true;
+
+/**
+ * OS PACOTES DE SEMENTINHAS — DESLIGADOS até o dono ligar (22/12/2026).
+ *
+ * Desligada, ninguém vê a página `/sementinhas`, nem as portas dela na Casa e
+ * nas Recompensas, e o StoreKit não é perguntado sobre os pacotes. O que falta
+ * ANTES de ligar, nesta ordem (`docs/proposta-venda-de-sementinhas.md`, "Ligar
+ * a venda"):
+ *
+ * 1. `supabase/APLICAR_LOJA_POR_FASE.sql` e `supabase/APLICAR_PACOTES_DE_SEMENTINHAS.sql`
+ *    rodados no banco: sem os raros, não há o que comprar com um pacote;
+ * 2. a função `sementinhas` publicada no Supabase: é ela que confere a compra
+ *    com a Apple e põe as sementinhas na conta. Sem ela, a Apple cobra e nada chega;
+ * 3. os três consumíveis no App Store Connect (os ids em `lib/sementinhas/pacotes.ts`)
+ *    e a URL dos avisos do servidor da Apple (o reembolso);
+ * 4. `true` aqui, com a `VERSAO_DOS_TERMOS` nova e as cópias dos Termos e da
+ *    Privacidade geradas de novo (os dois textos já mudam por esta chave);
+ * 5. um build novo, com os três produtos anexados à versão, e "Compras" no
+ *    rótulo de privacidade do app (App Store Connect, Privacidade do App).
+ */
+export const SEMENTINHAS_A_VENDA = false;

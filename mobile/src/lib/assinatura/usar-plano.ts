@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
+import { SEMENTINHAS_A_VENDA } from "~/config";
 import { gravarJson, lerJson } from "~/lib/armazem";
 import { ehBancada } from "~/lib/bancada";
 import { planoDaBancada, portaoLigado, vendaLigada } from "~/lib/assinatura/bancada";
@@ -72,6 +73,9 @@ async function comecar() {
     const direito = await loja.lerDireito();
     if (direito) guardarDireito(direito.plano);
     else if (!atual.conhecido) definir(null);
+    /* Um pacote de sementinhas pago que não chegou à conta (a internet caiu):
+       tenta de novo a cada abertura, sem ela precisar pedir. */
+    if (SEMENTINHAS_A_VENDA) void loja.entregarPendentes();
   };
   await reler();
   let ultima = Date.now();

@@ -54,6 +54,10 @@ export function EtiquetaDaRaridade({ raridade }: { raridade: Raro["raridade"] })
  * (a folha encolhe numa barra, e o item aparece lá, aceso e andando) e, sem
  * sementinhas para ele, oferece guardar como meta em vez de um botão apagado.
  * Só diz os dias que faltam quando o ritmo dela permite dizer (`fraseDoRitmo`).
+ *
+ * Com os pacotes à venda (`aoCompletar`), o que chama é completar agora; ver no
+ * quarto e guardar como meta ficam na linha de baixo, do mesmo tamanho, e a
+ * frase de que se ganha todo dia continua ali.
  */
 export function FolhaDeCompra({
   nome,
@@ -61,6 +65,7 @@ export function FolhaDeCompra({
   raro,
   acao,
   verEm,
+  aviso,
   preco,
   saldo,
   dela,
@@ -72,16 +77,19 @@ export function FolhaDeCompra({
   aoProvar,
   aoVoltar,
   aoQuerer,
+  aoCompletar,
   aoFechar,
   fundo,
 }: {
   nome: string;
   arte: number;
   raro?: Raro;
-  /** O botão: "Comprar e pôr no quarto", "Comprar e ligar" ou só "Comprar" (o móbile sem berço). */
+  /** O botão: "Comprar e pôr no quarto", "Comprar e ligar" ou só "Comprar" (o que espera um móvel). */
   acao: string;
   /** "Ver no quarto", "Ver na cozinha": o cômodo do item. */
   verEm: string;
+  /** O móvel que falta para o item aparecer ("Ele fica em cima da cômoda, …"). */
+  aviso?: string | null;
   preco: number;
   saldo: number | null;
   dela: SementinhasDela | null;
@@ -97,6 +105,8 @@ export function FolhaDeCompra({
   aoVoltar: () => void;
   /** Põe ou tira a meta. Sem ele, não há meta (o ar do quarto). */
   aoQuerer?: () => void;
+  /** Abre os pacotes de sementinhas com este item. Sem ele, não há venda. */
+  aoCompletar?: () => void;
   aoFechar: () => void;
   fundo: number;
 }) {
@@ -124,6 +134,7 @@ export function FolhaDeCompra({
           aoTocar: aoQuerer,
         }
       : { rotulo: "Comprar", acessivel: `Comprar, ${preco} sementinhas` };
+  const completar = conta.pode ? undefined : aoCompletar;
   const estado = conta.pode
     ? conta.fica == null
       ? "É seu na hora."
@@ -152,7 +163,16 @@ export function FolhaDeCompra({
               <Preco preco={preco} />
             </View>
             <View style={{ flexDirection: "row", gap: espaco.sm }}>
-              {!conta.pode && ehMeta ? (
+              {completar ? (
+                <>
+                  <BotaoClaro rotulo="Voltar" aoTocar={aoVoltar} />
+                  <BotaoCheio
+                    rotulo="Completar"
+                    acessivel={`Completar as sementinhas para ${nome}`}
+                    aoTocar={completar}
+                  />
+                </>
+              ) : !conta.pode && ehMeta ? (
                 <BotaoCheio rotulo="Voltar" acessivel="Voltar" aoTocar={aoVoltar} />
               ) : (
                 <>
@@ -228,13 +248,32 @@ export function FolhaDeCompra({
               {raro.faz}
             </Text>
           ) : null}
+          {aviso ? (
+            <Text style={{ ...fonte.normal, fontSize: 15, lineHeight: 20, color: TINTA }}>
+              {aviso}
+            </Text>
+          ) : null}
           {!conta.pode ? (
             <Text style={{ ...fonte.normal, fontSize: 15, lineHeight: 20, color: TINTA }}>
               {ritmo ? `${ritmo} ` : ""}Você ganha sementinhas nas aulas e nas atividades do dia.
             </Text>
           ) : null}
+          {completar ? (
+            <View style={{ flexDirection: "row" }}>
+              <BotaoCheio
+                rotulo="Completar agora"
+                acessivel={`Completar as sementinhas para ${nome}`}
+                aoTocar={completar}
+              />
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", gap: espaco.sm }}>
-            {!conta.pode && ehMeta && aoProvar && agir.aoTocar ? (
+            {completar ? (
+              <>
+                {aoProvar ? <BotaoClaro rotulo={verEm} aoTocar={aoProvar} /> : null}
+                {agir.aoTocar ? <BotaoClaro {...agir} aoTocar={agir.aoTocar} /> : null}
+              </>
+            ) : !conta.pode && ehMeta && aoProvar && agir.aoTocar ? (
               /* Já é a meta: tirá-la nunca é o botão que chama. */
               <>
                 <BotaoClaro {...agir} aoTocar={agir.aoTocar} />

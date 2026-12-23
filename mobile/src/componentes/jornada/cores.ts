@@ -79,6 +79,8 @@ export const corNoite = {
   icone: "rgba(255,255,255,0.45)",
   trilho: "rgba(255,255,255,0.16)",
   cartao: "rgba(255,255,255,0.08)",
+  /** O cartão que passa por cima da lua (os sons e as histórias): cheio, ou ela risca a letra. */
+  cartaoCheio: "rgba(35,40,82,0.86)",
   cartaoBorda: "rgba(255,255,255,0.12)",
   /** O "vidro" da noite (o tocador, o fechar): um material escuro, e não o vidro claro do sistema. */
   material: "rgba(30,34,72,0.72)",

@@ -13,6 +13,7 @@ import VolumeX from "lucide-react-native/icons/volume-x";
 import X from "lucide-react-native/icons/x";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   AppState,
   Dimensions,
@@ -42,8 +43,7 @@ import {
   FIGURA_DO_TEMA,
 } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
-import { BolhaViva } from "~/componentes/movimento";
-import { CEUS } from "~/componentes/ceu-vivo";
+import { BolhaViva, useMovimentoReduzido } from "~/componentes/movimento";
 import { FlorDeBolhas } from "~/componentes/jornada/flor-de-bolhas";
 import { corNoite } from "~/componentes/jornada/cores";
 import {
@@ -75,7 +75,7 @@ import {
 } from "~/componentes/jornada/atividade";
 import { clarear, comAlfa, escurecer } from "~/lib/cor";
 import { corDaAtividade } from "~/componentes/jornada/cores";
-import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
+import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
 import { FolhaDeSons } from "~/componentes/jornada/folha-de-sons";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { tocarAmostra, tocarSomDeFundo, type SomDeFundo } from "~/lib/audio/som-de-fundo";
@@ -91,10 +91,12 @@ import { VOZ_REGRAVADA } from "~/lib/audio/regravadas";
 import { VOZ_DA_MEDITACAO, VOZ_DA_RESPIRACAO } from "~/lib/audio/vozes";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import {
+  COMO_SEGUIR_A_FLOR,
   FALA_DO_REFLEXO,
   falaDaMeditacao,
   falaDaPausa,
   FIM_DA_MEDITACAO_SEM_RESPOSTA,
+  NO_SEU_RITMO,
   RESPIRA_COMIGO,
 } from "~/lib/jornada/bolha-nos-cuidados";
 import { ymdLocal } from "~/lib/gestacao";
@@ -136,6 +138,7 @@ import {
   curva,
   escala,
   espaco,
+  florDoRespiro,
   fonte,
   luz,
   margem,
@@ -515,38 +518,31 @@ function Meditar() {
     const m = minutosFeitos || minutos;
     const seqDepois = sequenciaDeDatas(lerRegistro(loja.blob[CHAVE_LOG_MEDITACAO]).dias);
     miolo = (
-      <>
-        <TopoDaAtividade />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: margem.tela, paddingBottom: espaco.xxl }}
-        >
-          <FimDoMomento
-            momento="meditation"
-            cor={PALETA.acao}
-            titulo={`${m} ${m === 1 ? "minuto" : "minutos"} só seus`}
-            /* A resposta dela tem a fala gravada: o balão da Bolha mostra o
+      <FimDaAtividade
+        momento="meditation"
+        cor={PALETA.acao}
+        titulo={`${m} ${m === 1 ? "minuto" : "minutos"} só seus`}
+        /* A resposta dela tem a fala gravada: o balão da Bolha mostra o
                mesmo texto que a voz diz. */
-            balao={(humor && FECHAMENTO[humor]) || FIM_DA_MEDITACAO_SEM_RESPOSTA}
-            desfecho={desfecho}
-            D={at.D}
-            cuidado={at.cuidado}
-            pos={at.pos}
-            arte={
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
-                <Brilho tamanho={200} tinta={PALETA.luz} />
-                <Image
-                  source={ARTE_LOTUS}
-                  style={{ width: 132, height: 132 }}
-                  contentFit="contain"
-                  accessibilityIgnoresInvertColors
-                />
-              </View>
-            }
-            confete
-            extra={seqDepois > 0 ? <Sequencia dias={seqDepois} /> : null}
-          />
-        </ScrollView>
-      </>
+        balao={(humor && FECHAMENTO[humor]) || FIM_DA_MEDITACAO_SEM_RESPOSTA}
+        desfecho={desfecho}
+        D={at.D}
+        cuidado={at.cuidado}
+        pos={at.pos}
+        arte={
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <Brilho tamanho={200} tinta={PALETA.luz} />
+            <Image
+              source={ARTE_LOTUS}
+              style={{ width: 132, height: 132 }}
+              contentFit="contain"
+              accessibilityIgnoresInvertColors
+            />
+          </View>
+        }
+        confete
+        extra={seqDepois > 0 ? <Sequencia dias={seqDepois} /> : null}
+      />
     );
   } else {
     miolo = (
@@ -1307,6 +1303,28 @@ function Sessao({
   const [folha, setFolha] = useState(inicio.folha);
   const relogio = useRef({ desde: Date.now(), acumulado: inicio.t, rodando: false });
   const terminou = useRef(false);
+  /* A CHEGADA (23/12/2026): uns segundos com a Bolha dormindo no meio e uma linha
+     que diz como seguir a flor. O tempo da sessão só começa depois dela, e um
+     toque a pula. */
+  const [chegando, setChegando] = useState(inicio.t === 0 && !inicio.pausa);
+  const parado = pausada || chegando;
+  const bolha = useRef(new Animated.Value(chegando ? 1 : 0)).current;
+  const reduzido = useMovimentoReduzido();
+  useEffect(() => {
+    if (!chegando) {
+      Animated.timing(bolha, {
+        toValue: 0,
+        duration: 1100,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start();
+      return;
+    }
+    if (pausada) return;
+    const id = setTimeout(() => setChegando(false), CHEGADA_MS);
+    return () => clearTimeout(id);
+  }, [chegando, pausada, bolha]);
+  const cromo = useCromo(parado || folha);
   const respiro = useRef(new Animated.Value(ESCALA_RESPIRO.solte)).current;
   const barra = useRef(new Animated.Value(Math.min(1, inicio.t / total))).current;
 
@@ -1317,7 +1335,7 @@ function Sessao({
 
   /* O relógio de parede anda só com a sessão rodando. */
   useEffect(() => {
-    if (pausada) return;
+    if (parado) return;
     const r = relogio.current;
     r.desde = Date.now();
     r.rodando = true;
@@ -1325,14 +1343,14 @@ function Sessao({
       r.acumulado += (Date.now() - r.desde) / 1000;
       r.rodando = false;
     };
-  }, [pausada]);
+  }, [parado]);
 
   const inst = instanteNoTempo(Math.min(t, total - 0.001), semSegurar);
   const falaAgora = falaNoCiclo(plano, inst.ciclo);
 
   /* A próxima troca de fase: um `setTimeout`, e um render por fase. */
   useEffect(() => {
-    if (pausada || t >= total) return;
+    if (parado || t >= total) return;
     const prox = Math.min(total, t + (1 - inst.progresso) * DURACAO_DA_FASE[inst.fase]);
     const id = setTimeout(
       () => setT(Math.max(prox + 1e-3, agora())),
@@ -1340,13 +1358,13 @@ function Sessao({
     );
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, pausada, total, agora]);
+  }, [t, parado, total, agora]);
 
   /* A barra da sessão anda sozinha no motor nativo, do ponto de agora ao fim. */
   useEffect(() => {
     const ja = Math.min(1, agora() / total);
     barra.setValue(ja);
-    if (pausada) return;
+    if (parado) return;
     const a = Animated.timing(barra, {
       toValue: 1,
       duration: Math.max(0, (total - agora()) * 1000),
@@ -1356,11 +1374,12 @@ function Sessao({
     a.start();
     return () => a.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pausada, retomada]);
+  }, [parado, retomada]);
 
   function pausar(motivo: "toque" | "fundo") {
     if (pausada || terminou.current) return;
     setT(agora());
+    setChegando(false);
     setPausa(motivo);
     pararVozes();
     aoPausar(true);
@@ -1386,10 +1405,12 @@ function Sessao({
     return () => sub.remove();
   }, []);
 
-  /* O círculo e a bolha andam até a escala da fase no tempo que resta dela. */
+  /* A flor vai até a escala da fase no tempo que resta dela. Ela sai e chega
+     DEVAGAR (o seno), como um peito que enche: em linha reta, cada troca de fase
+     era um tranco. */
   useEffect(() => {
-    if (pausada) {
-      /* Pausada, a bolha volta ao repouso (a expiração), de onde a próxima
+    if (parado) {
+      /* Parada, a flor volta ao repouso (a expiração), de onde a próxima
          inspiração tem para onde crescer. */
       respiro.stopAnimation();
       respiro.setValue(ESCALA_RESPIRO.solte);
@@ -1398,41 +1419,41 @@ function Sessao({
     Animated.timing(respiro, {
       toValue: ESCALA_RESPIRO[inst.fase],
       duration: Math.max(150, DURACAO_DA_FASE[inst.fase] * (1 - inst.progresso) * 1000),
-      easing: Easing.linear,
+      easing: Easing.inOut(Easing.sin),
       useNativeDriver: true,
     }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inst.fase, inst.ciclo, pausada, retomada]);
+  }, [inst.fase, inst.ciclo, parado, retomada]);
 
   /* A VIBRAÇÃO NO RITMO (23/11/2026, o dono: "deixar tremendo enquanto
      respira, que nem a Apple faz"): os toques da fase, do ponto em que ela
      está até o fim dela. Pausar, trocar de fase ou desligar cancela tudo. */
   useEffect(() => {
-    if (pausada || !vibrar || Platform.OS === "web") return;
+    if (parado || !vibrar || Platform.OS === "web") return;
     const passado = inst.progresso * DURACAO_DA_FASE[inst.fase] * 1000;
     const ids = toquesDaFase(inst.fase)
       .filter((t) => t.ms >= passado - 40)
       .map((t) => setTimeout(() => vibrarNoRitmo(t.forca), Math.max(0, t.ms - passado)));
     return () => ids.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inst.fase, inst.ciclo, pausada, retomada, vibrar]);
+  }, [inst.fase, inst.ciclo, parado, retomada, vibrar]);
 
   /* A fala gravada do ciclo, no canal da guia. */
   useEffect(() => {
-    if (pausada || !voz || !falaAgora) return;
+    if (parado || !voz || !falaAgora) return;
     tocarVoz(VOZ_REGRAVADA[falaAgora.id] ?? VOZ_DA_MEDITACAO[falaAgora.id], { canal: "guia" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [falaAgora?.id, inst.ciclo, voz, pausada, retomada]);
+  }, [falaAgora?.id, inst.ciclo, voz, parado, retomada]);
 
   /* As palavras da respiração no começo, só nos ciclos sem fala (duas vozes
      ao mesmo tempo viram ruído), no canal do pulso, um pouco mais baixas. */
   useEffect(() => {
-    if (pausada || !voz || falaAgora || inst.ciclo >= plano.palavrasAte) return;
+    if (parado || !voz || falaAgora || inst.ciclo >= plano.palavrasAte) return;
     /* O tempo livre não tem palavra: é o silêncio. */
     if (inst.fase !== "livre")
       tocarVoz(VOZ_DA_RESPIRACAO[inst.fase], { canal: "pulso", volume: 0.85 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inst.fase, inst.ciclo, voz, pausada, retomada]);
+  }, [inst.fase, inst.ciclo, voz, parado, retomada]);
 
   useEffect(() => {
     if (!voz) pararVozes();
@@ -1447,103 +1468,163 @@ function Sessao({
     }
   }, [t, total, aoTerminar, semAviso]);
 
+  /* Quanto falta da fase e do ciclo: as palavras somem um pouco antes da troca. */
+  const restaDaFase = DURACAO_DA_FASE[inst.fase] * (1 - inst.progresso) * 1000;
+  const restaDoCiclo = (CICLO - (Math.min(t, total) % CICLO)) * 1000;
   return (
     <View style={{ flex: 1 }}>
-      {/* A sessão respira na NOITE do app (23/11/2026): a flor acende sobre o
-          escuro, como a do Respirar da Apple. */}
+      {/* A sessão respira no azul-noite (23/12/2026): sem lua, sem estrela, sem
+          cartão. Só a flor se mexe. */}
       <FundoDaSessao />
       <StatusBar style="light" animated />
       {Platform.OS !== "web" && !pausada ? <MantemAcesa /> : null}
-      <TopoDaAtividade
-        escuro
-        aoFechar={() => aoEncerrar(inst.ciclo)}
-        meio={
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
-            <BarraQueAnda valor={barra} />
-            <TempoQueFalta total={total} agora={agora} parado={pausada} />
-          </View>
-        }
+
+      {/* Tocar em qualquer lugar traz os controles de volta (ou os leva). */}
+      <Pressable
+        accessible={false}
+        importantForAccessibility="no"
+        onPress={() => (chegando ? setChegando(false) : cromo.alternar())}
+        style={StyleSheet.absoluteFill}
       />
 
-      <View style={{ flex: 1 }}>
+      <Animated.View
+        pointerEvents={cromo.aparece ? "auto" : "none"}
+        style={{ zIndex: 5, opacity: cromo.valor }}
+      >
+        <TopoDaAtividade
+          escuro
+          aoFechar={() => aoEncerrar(inst.ciclo)}
+          meio={
+            <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
+              <BarraQueAnda valor={barra} />
+              <TempoQueFalta total={total} agora={agora} parado={parado} />
+            </View>
+          }
+        />
+      </Animated.View>
+
+      <View
+        pointerEvents="none"
+        importantForAccessibility={pausada ? "no-hide-descendants" : "auto"}
+        accessibilityElementsHidden={pausada}
+        style={{
+          flex: 1,
+          alignItems: "center",
+          paddingHorizontal: margem.foco,
+          /* O pé é dos controles, e a nota mora logo acima deles. */
+          paddingBottom: PE_DOS_CONTROLES,
+        }}
+      >
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <FlorDeBolhas respiro={respiro} lado={LADO_DA_FLOR} bolha={bolha} apagada={pausada} />
+        </View>
+        {/* Pausada, a palavra e a fala somem: vazariam por trás do "Pausado". */}
+        <View style={{ height: 40, justifyContent: "center", opacity: pausada ? 0 : 1 }}>
+          <Surge
+            key={chegando ? "chegada" : `${inst.ciclo}-${inst.fase}-${retomada}`}
+            dura={chegando ? CHEGADA_MS : restaDaFase}
+            parado={pausada || reduzido}
+          >
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                textAlign: "center",
+                ...fonte.display,
+                ...escala.titulo1,
+                fontWeight: "400",
+                letterSpacing: 0,
+                /* Depois das primeiras voltas ela já sabe: a palavra se recolhe. */
+                color: inst.ciclo < 3 ? corNoite.textoForte : corNoite.textoApagado,
+              }}
+            >
+              {chegando ? RESPIRA_COMIGO : ROTULO_DA_FASE[inst.fase]}
+            </Text>
+          </Surge>
+        </View>
+        {/* Altura fixa: a fala muda, e a flor não sai do lugar. */}
         <View
-          importantForAccessibility={pausada ? "no-hide-descendants" : "auto"}
-          accessibilityElementsHidden={pausada}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: margem.foco,
-            paddingBottom: 96,
-          }}
+          style={{ height: 116, paddingTop: espaco.sm, maxWidth: 340, opacity: pausada ? 0 : 1 }}
         >
-          <FlorDeBolhas respiro={respiro} lado={LADO_DA_FLOR} apagada={pausada} />
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{
-              marginTop: espaco.md,
-              /* Pausada, a palavra da fase some: ela vazaria por trás do "Pausado". */
-              opacity: pausada ? 0 : 1,
-              ...fonte.forte,
-              fontSize: 15,
-              lineHeight: 20,
-              letterSpacing: 2.4,
-              textTransform: "uppercase",
-              color: corNoite.textoForte,
-            }}
+          <Surge
+            key={chegando ? "chegada" : `${inst.ciclo}-${retomada}`}
+            dura={chegando ? CHEGADA_MS : restaDoCiclo}
+            parado={pausada || reduzido}
           >
-            {ROTULO_DA_FASE[inst.fase]}
-          </Text>
-          <Text
-            style={{
-              marginTop: 4,
-              opacity: pausada ? 0 : 1,
-              ...fonte.normal,
-              ...escala.nota,
-              color: corNoite.textoApagado,
-            }}
-          >
-            No seu ritmo. Se incomodar, respire normal.
-          </Text>
-          <Text
-            key={inst.ciclo}
-            style={{
-              marginTop: 22,
-              /* Quatro linhas de altura fixa: a fala muda e a flor não pula. */
-              minHeight: 124,
-              maxWidth: 360,
-              textAlign: "center",
-              ...fonte.display,
-              ...escala.titulo2,
-              lineHeight: 30,
-              fontWeight: "400",
-              letterSpacing: -0.2,
-              color: falaAgora ? corNoite.texto : corNoite.textoApagado,
-            }}
-          >
-            {falaAgora?.texto ?? RESPIRA_COMIGO}
-          </Text>
+            <Text
+              style={{
+                textAlign: "center",
+                ...fonte.normal,
+                ...escala.corpo,
+                lineHeight: 25,
+                color: corNoite.textoCorpo,
+              }}
+            >
+              {chegando ? COMO_SEGUIR_A_FLOR : (falaAgora?.texto ?? "")}
+            </Text>
+          </Surge>
         </View>
       </View>
       {/* O véu cobre a tela inteira (até atrás da barra de status), por baixo
           do fechar e dos controles: sem faixa cortada no alto. */}
       {pausada ? <VeuDaPausa motivo={pausa} /> : null}
 
-      <ControlesDaSessao
-        paleta={PALETA}
-        pausada={pausada}
-        aoAlternar={() => (pausada ? retomar() : pausar("toque"))}
-        esquerda={<BotaoDaVoz ligada={voz} aoTocar={aoTrocarVoz} />}
-        direita={
-          <BotaoDoControle rotulo="Trocar o som de fundo" aoTocar={() => setFolha(true)}>
-            {som === "silencio" ? (
-              <VolumeX size={22} color={cor.textoApagado} strokeWidth={2.2} />
-            ) : (
-              <Volume2 size={22} color={cor.texto} strokeWidth={2.2} />
-            )}
-          </BotaoDoControle>
-        }
-      />
+      {/* Os controles DESLIZAM para fora, e não somem por opacidade: o vidro do
+          iOS deixa de ser vidro dentro de uma vista translúcida. */}
+      <Animated.View
+        pointerEvents={cromo.aparece ? "box-none" : "none"}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: PE_DOS_CONTROLES,
+          transform: [
+            {
+              translateY: cromo.valor.interpolate({
+                inputRange: [0, 1],
+                outputRange: [PE_DOS_CONTROLES + 60, 0],
+              }),
+            },
+          ],
+        }}
+      >
+        {pausada ? null : (
+          <Text
+            style={{
+              textAlign: "center",
+              paddingHorizontal: margem.foco,
+              ...fonte.normal,
+              ...escala.nota,
+              color: corNoite.textoApagado,
+            }}
+          >
+            {NO_SEU_RITMO}
+          </Text>
+        )}
+        <ControlesDaSessao
+          paleta={PALETA}
+          pausada={pausada}
+          aoAlternar={() => (pausada ? retomar() : pausar("toque"))}
+          esquerda={
+            <BotaoDaVoz
+              ligada={voz}
+              aoTocar={() => {
+                cromo.segurar();
+                aoTrocarVoz();
+              }}
+            />
+          }
+          direita={
+            <BotaoDoControle rotulo="Trocar o som de fundo" aoTocar={() => setFolha(true)}>
+              {som === "silencio" ? (
+                <VolumeX size={22} color={cor.textoApagado} strokeWidth={2.2} />
+              ) : (
+                <Volume2 size={22} color={cor.texto} strokeWidth={2.2} />
+              )}
+            </BotaoDoControle>
+          }
+        />
+      </Animated.View>
       <FolhaDeSons
         aberta={folha}
         som={som}
@@ -1557,6 +1638,91 @@ function Sessao({
       />
     </View>
   );
+}
+
+/** A chegada, antes da primeira inspiração. */
+const CHEGADA_MS = 5600;
+/** Quanto o fechar, a barra e os controles ficam à vista depois de um toque. */
+const CROMO_FICA_MS = 5000;
+/** O pé da sessão: a nota e a pílula dos controles. */
+const PE_DOS_CONTROLES = 118;
+
+/**
+ * O CROMO QUE SAI DA FRENTE (23/12/2026): durante a respiração ficam só a flor e
+ * a palavra. Um toque o traz de volta. Pausada, na chegada, com a folha de sons
+ * aberta ou com o leitor de tela ligado, ele não sai.
+ */
+function useCromo(preso: boolean) {
+  const valor = useRef(new Animated.Value(1)).current;
+  const [aparece, setAparece] = useState(true);
+  const [vez, setVez] = useState(0);
+  const [leitor, setLeitor] = useState(false);
+  useEffect(() => {
+    /* Na web a pergunta responde sempre que sim. */
+    if (Platform.OS === "web") return;
+    let vivo = true;
+    void AccessibilityInfo.isScreenReaderEnabled()
+      .then((l) => vivo && setLeitor(l))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("screenReaderChanged", setLeitor);
+    return () => {
+      vivo = false;
+      sub.remove();
+    };
+  }, []);
+  const fica = preso || leitor;
+  useEffect(() => {
+    if (fica) {
+      setAparece(true);
+      return;
+    }
+    if (!aparece) return;
+    const id = setTimeout(() => setAparece(false), CROMO_FICA_MS);
+    return () => clearTimeout(id);
+  }, [fica, aparece, vez]);
+  useEffect(() => {
+    Animated.timing(valor, {
+      toValue: aparece ? 1 : 0,
+      duration: aparece ? 320 : 900,
+      easing: Easing.inOut(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }, [aparece, valor]);
+  return {
+    valor,
+    aparece,
+    alternar: () => !fica && setAparece((a) => !a),
+    segurar: () => setVez((v) => v + 1),
+  };
+}
+
+/** Um texto que surge e some por igual dentro do tempo que tem (`dura`, em ms). */
+function Surge({ dura, parado, children }: { dura: number; parado: boolean; children: ReactNode }) {
+  const luz = useRef(new Animated.Value(parado ? 1 : 0)).current;
+  useEffect(() => {
+    if (parado) {
+      luz.setValue(1);
+      return;
+    }
+    const entra = Math.min(700, dura * 0.25);
+    const sai = Math.min(500, dura * 0.2);
+    const ir = (toValue: number, duration: number) =>
+      Animated.timing(luz, {
+        toValue,
+        duration,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      });
+    const a = Animated.sequence([
+      ir(1, entra),
+      Animated.delay(Math.max(0, dura - entra - sai)),
+      ir(0, sai),
+    ]);
+    a.start();
+    return () => a.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parado, luz]);
+  return <Animated.View style={{ opacity: luz }}>{children}</Animated.View>;
 }
 
 /** A barra da sessão: enche no motor nativo, do ponto de agora até o fim. */
@@ -1591,8 +1757,14 @@ function BarraQueAnda({ valor }: { valor: Animated.Value }) {
   );
 }
 
-/** A flor ocupa a largura útil, até 320 pt. */
-const LADO_DA_FLOR = Math.min(320, Dimensions.get("window").width - 2 * margem.foco);
+/** A flor ocupa a largura útil, até 340 pt, e cede num iPhone baixo. */
+const LADO_DA_FLOR = Math.round(
+  Math.min(
+    340,
+    Dimensions.get("window").width - 2 * margem.foco,
+    Dimensions.get("window").height * 0.4,
+  ),
+);
 
 /** Cada força de toque no motor do iPhone. */
 const ESTILO_DO_TOQUE: Record<ForcaDoToque, Haptics.ImpactFeedbackStyle> = {
@@ -1605,33 +1777,16 @@ function vibrarNoRitmo(forca: ForcaDoToque) {
   void Haptics.impactAsync(ESTILO_DO_TOQUE[forca]).catch(() => {});
 }
 
-/** O fundo da sessão: o céu da noite do app, parado, com o véu que fecha embaixo. */
+/** O fundo da sessão: o azul-noite da flor, parado. */
 function FundoDaSessao() {
   const area = useSafeAreaInsets();
   return (
-    <View
+    <LinearGradient
       pointerEvents="none"
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        top: -area.top,
-        bottom: -area.bottom,
-        backgroundColor: corNoite.historia,
-      }}
-    >
-      <Image
-        source={CEUS.noite.arte}
-        contentFit="cover"
-        style={StyleSheet.absoluteFill}
-        accessible={false}
-      />
-      <LinearGradient
-        colors={[...corNoite.veu]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-    </View>
+      colors={[...florDoRespiro.fundo]}
+      locations={[0, 0.34, 0.66, 1]}
+      style={{ position: "absolute", left: 0, right: 0, top: -area.top, bottom: -area.bottom }}
+    />
   );
 }
 

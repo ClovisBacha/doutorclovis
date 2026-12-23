@@ -41,7 +41,7 @@ import { CHAVE_CHECKIN, lerCheckin, marcouHumorHoje } from "~/lib/jornada/caminh
 import { desdeDestaGestacao } from "~/lib/jornada/cartas";
 import { CHECKINS_DE_DIA_DIFICIL, perguntaDoDiaNoApp, semEmoji } from "~/lib/jornada/gratidao";
 import { useLoja } from "~/lib/jornada/loja";
-import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
+import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { supabase } from "~/servidor/supabase";
@@ -298,102 +298,93 @@ export default function GratidaoTela() {
         ? "Guardei 💛 Está no seu diário."
         : falaDaBolha({ tela: "guardado", total, marco, temReleitura: !!releitura });
     miolo = (
-      <>
-        <TopoDaAtividade />
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: margem.tela, paddingBottom: espaco.xxl }}
-        >
-          <FimDoMomento
-            momento="gratitude"
-            cor={PALETA.acao}
-            titulo="Guardei"
-            /* O confete GRANDE só no número redondo — no dia comum, a estrela. */
-            confete={marco ? "grande" : false}
-            /* "E olha o que você me contou antes:" apontava para um cartão
+      <FimDaAtividade
+        momento="gratitude"
+        cor={PALETA.acao}
+        titulo="Guardei"
+        /* O confete GRANDE só no número redondo — no dia comum, a estrela. */
+        confete={marco ? "grande" : false}
+        /* "E olha o que você me contou antes:" apontava para um cartão
                que mora lá embaixo, depois do placar. */
-            balao={frase.replace(/^Guardei 💛\s*/, "").replace(/:$/, ", lá embaixo.")}
-            arte={
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
-                <Brilho tamanho={200} tinta={PALETA.luz} />
-                <Image
-                  source={ARTE_DO_DIARIO}
-                  accessibilityIgnoresInvertColors
-                  style={{ width: 128, height: 128 }}
-                  contentFit="contain"
-                />
-              </View>
-            }
-            desfecho={desfecho}
-            D={at.D}
-            cuidado={at.cuidado}
-            pos={at.pos}
-            extra={
-              <View style={{ alignItems: "center", gap: espaco.md }}>
-                {/* O NÚMERO GRANDE — só no marco: nos dias comuns o contador já
+        balao={frase.replace(/^Guardei 💛\s*/, "").replace(/:$/, ", lá embaixo.")}
+        arte={
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <Brilho tamanho={200} tinta={PALETA.luz} />
+            <Image
+              source={ARTE_DO_DIARIO}
+              accessibilityIgnoresInvertColors
+              style={{ width: 128, height: 128 }}
+              contentFit="contain"
+            />
+          </View>
+        }
+        desfecho={desfecho}
+        D={at.D}
+        cuidado={at.cuidado}
+        pos={at.pos}
+        extra={
+          <View style={{ alignItems: "center", gap: espaco.md }}>
+            {/* O NÚMERO GRANDE — só no marco: nos dias comuns o contador já
                     está na fala, e repeti-lo em fonte gigante seria ruído. */}
-                {marco ? (
-                  <Text
-                    accessibilityLabel={`${marco} coisas boas`}
-                    style={{
-                      ...fonte.titulo,
-                      fontSize: 60,
-                      lineHeight: 66,
-                      color: PALETA.acao,
-                      fontVariant: ["tabular-nums"],
-                    }}
-                  >
-                    {marco}
-                  </Text>
-                ) : null}
-                {releitura ? (
-                  <View style={CARTAO_DA_GRATIDAO}>
-                    <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.texto }}>
-                      “{releitura.texto}”
-                    </Text>
-                    <Text style={estiloDoQuando}>
-                      {emFrase(haQuantoTempo(releitura.quando, new Date()))}
-                    </Text>
-                  </View>
-                ) : null}
-                {/* A carta deixou de ficar escondida: o aviso aparece UMA vez, na
-                    oitava, na cor de quem recebe a visita. */}
-                {cartaNova && !at.cuidado ? (
-                  <View
-                    style={{
-                      width: "100%",
-                      borderRadius: canto.dentro + 2,
-                      ...curva,
-                      backgroundColor: CARTA.luz,
-                      padding: espaco.lg,
-                      gap: espaco.md,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        textAlign: "center",
-                        ...fonte.normal,
-                        ...escala.legenda,
-                        color: cor.texto,
-                      }}
-                    >
-                      Já dá para fazer uma carta para o bebê com tudo o que você me contou.
-                    </Text>
-                    <BotaoDaAtividade cor={CARTA.acao} rotulo="Ver a carta" aoTocar={irParaCarta} />
-                  </View>
-                ) : null}
-                {(total ?? 0) > 1 ? (
-                  <Link texto="Ver todas" aoTocar={() => setEtapa("lista")} />
-                ) : null}
-                {/* Fora do instante da oitava, a carta não pode depender de estar
-                    bem naquele dia: o link fica, sem duplicar o anúncio acima. */}
-                {!cartaNova && temCarta ? (
-                  <Link texto="Ver a carta para o bebê" tinta={CARTA.acao} aoTocar={irParaCarta} />
-                ) : null}
+            {marco ? (
+              <Text
+                accessibilityLabel={`${marco} coisas boas`}
+                style={{
+                  ...fonte.titulo,
+                  fontSize: 60,
+                  lineHeight: 66,
+                  color: PALETA.acao,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {marco}
+              </Text>
+            ) : null}
+            {releitura ? (
+              <View style={CARTAO_DA_GRATIDAO}>
+                <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.texto }}>
+                  “{releitura.texto}”
+                </Text>
+                <Text style={estiloDoQuando}>
+                  {emFrase(haQuantoTempo(releitura.quando, new Date()))}
+                </Text>
               </View>
-            }
-          />
-        </ScrollView>
-      </>
+            ) : null}
+            {/* A carta deixou de ficar escondida: o aviso aparece UMA vez, na
+                    oitava, na cor de quem recebe a visita. */}
+            {cartaNova && !at.cuidado ? (
+              <View
+                style={{
+                  width: "100%",
+                  borderRadius: canto.dentro + 2,
+                  ...curva,
+                  backgroundColor: CARTA.luz,
+                  padding: espaco.lg,
+                  gap: espaco.md,
+                }}
+              >
+                <Text
+                  style={{
+                    textAlign: "center",
+                    ...fonte.normal,
+                    ...escala.legenda,
+                    color: cor.texto,
+                  }}
+                >
+                  Já dá para fazer uma carta para o bebê com tudo o que você me contou.
+                </Text>
+                <BotaoDaAtividade cor={CARTA.acao} rotulo="Ver a carta" aoTocar={irParaCarta} />
+              </View>
+            ) : null}
+            {(total ?? 0) > 1 ? <Link texto="Ver todas" aoTocar={() => setEtapa("lista")} /> : null}
+            {/* Fora do instante da oitava, a carta não pode depender de estar
+                    bem naquele dia: o link fica, sem duplicar o anúncio acima. */}
+            {!cartaNova && temCarta ? (
+              <Link texto="Ver a carta para o bebê" tinta={CARTA.acao} aoTocar={irParaCarta} />
+            ) : null}
+          </View>
+        }
+      />
     );
   } else if (etapa === "lista") {
     const n = total ?? gratidoes?.length ?? 0;

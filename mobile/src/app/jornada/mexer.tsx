@@ -19,6 +19,7 @@ import {
   ScrollView,
   Switch,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import type { Movimento } from "@/lib/exercicios";
@@ -48,10 +49,11 @@ import {
   TopoDaAtividade,
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
+import { arteDaPose } from "~/componentes/jornada/artes-das-poses";
 import { corDaAtividade } from "~/componentes/jornada/cores";
 import { PalcoDoMovimento } from "~/componentes/jornada/palco-do-movimento";
 import { Entrada } from "~/componentes/movimento";
-import { concluirMomento, FimDoMomento, type Desfecho } from "~/componentes/jornada/fim";
+import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
 import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { pararVozes, tocarVoz } from "~/lib/audio/voz";
 import { VOZ_REGRAVADA } from "~/lib/audio/regravadas";
@@ -76,6 +78,7 @@ import {
   type DuracaoMexer,
   type Trecho,
 } from "~/lib/jornada/mexer";
+import { DEMONSTRACOES, fraseDoQuePrecisa, type Corpo } from "~/lib/jornada/poses-do-mexer";
 import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, luz, margem, sombra } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 import { irParaAOferta } from "~/componentes/assinatura/cadeado";
@@ -96,8 +99,8 @@ import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
  * vai para o diário. A lista de sinais de parada virou uma linha que abre o
  * SOS, o único lugar com sinais de alerta.
  *
- * A sessão é a do app antigo: a FIGURA demonstrando cada movimento dentro do
- * anel que conta o tempo, e a VOZ gravada lendo o nome e a dica ao entrar em
+ * A sessão: a FIGURA demonstrando cada movimento, do começo ao fim, no palco
+ * (`PalcoDoMovimento`, refeito em 23/12/2026), e a VOZ gravada lendo o nome e a dica ao entrar em
  * cada um — ela olha para o próprio corpo, não para o celular. Movimento sem
  * gravação anda em silêncio (os passos estão escritos), nunca com a voz errada.
  *
@@ -166,6 +169,9 @@ function Mexer() {
   const temChao = at.pronto
     ? temChaoParaTirar({ semana: at.semana, posParto: at.pos, cuidado: at.cuidado })
     : false;
+
+  /* No pós-parto e no Modo Cuidado a personagem não está grávida. */
+  const corpo: Corpo = at.pos || at.cuidado ? "pos" : "gestante";
 
   const seq = useMemo(
     () =>
@@ -252,44 +258,37 @@ function Mexer() {
     <FundoDaAtividade paleta={PALETA}>
       <TrocaDeEtapa chave={etapa}>
         {etapa === "sessao" ? (
-          <Sessao seq={seqDaSessao} inicio={inicioDaBancada} aoTerminar={terminar} />
+          <Sessao seq={seqDaSessao} corpo={corpo} inicio={inicioDaBancada} aoTerminar={terminar} />
         ) : etapa === "fim" ? (
-          <>
-            <TopoDaAtividade />
-            <ScrollView
-              contentContainerStyle={{ paddingHorizontal: margem.tela, paddingBottom: espaco.xxl }}
-            >
-              <FimDoMomento
-                momento="movement"
-                cor={PALETA.acao}
-                titulo={contou ? "Corpo soltinho" : "Tudo bem"}
-                semFesta={!contou}
-                balao={
-                  contou
-                    ? falaDoFimDoMexer({ cuidado: at.cuidado })
-                    : /* Já feito hoje, ou no luto: não há o que "não contar". */
-                      at.jaFeita || at.cuidado
-                      ? "Pular também vale. Dá para voltar quando quiser."
-                      : "Pular também vale. Como quase tudo ficou para trás, o Mexer de hoje não contou. Dá para voltar quando quiser."
-                }
-                desfecho={desfecho}
-                D={at.D}
-                cuidado={at.cuidado}
-                pos={at.pos}
-                arte={
-                  <View style={{ alignItems: "center", justifyContent: "center" }}>
-                    <Brilho tamanho={200} tinta={PALETA.luz} />
-                    <Image
-                      source={ARTE_DO_FIM}
-                      accessibilityIgnoresInvertColors
-                      style={{ width: 132, height: 132 }}
-                    />
-                  </View>
-                }
-                confete={contou}
-              />
-            </ScrollView>
-          </>
+          <FimDaAtividade
+            momento="movement"
+            cor={PALETA.acao}
+            titulo={contou ? "Corpo soltinho" : "Tudo bem"}
+            semFesta={!contou}
+            balao={
+              contou
+                ? falaDoFimDoMexer({ cuidado: at.cuidado })
+                : /* Já feito hoje, ou no luto: não há o que "não contar". */
+                  at.jaFeita || at.cuidado
+                  ? "Pular também vale. Dá para voltar quando quiser."
+                  : "Pular também vale. Como quase tudo ficou para trás, o Mexer de hoje não contou. Dá para voltar quando quiser."
+            }
+            desfecho={desfecho}
+            D={at.D}
+            cuidado={at.cuidado}
+            pos={at.pos}
+            arte={
+              <View style={{ alignItems: "center", justifyContent: "center" }}>
+                <Brilho tamanho={200} tinta={PALETA.luz} />
+                <Image
+                  source={ARTE_DO_FIM}
+                  accessibilityIgnoresInvertColors
+                  style={{ width: 132, height: 132 }}
+                />
+              </View>
+            }
+            confete={contou}
+          />
         ) : (
           <Abertura
             fala={falaDoMexer({ jaFeita: at.jaFeita, cuidado: at.cuidado, energia })}
@@ -301,6 +300,8 @@ function Mexer() {
               minutosLiberados("mexer", m, completo) ? setMinutos(m) : irParaAOferta("mexer")
             }
             completo={completo}
+            seq={seq}
+            corpo={corpo}
             temChao={temChao}
             semChao={semChao}
             aoTrocarChao={() => setSemChao((v) => !v)}
@@ -333,6 +334,8 @@ function Abertura({
   minutos,
   aoEscolherMinutos,
   completo,
+  seq,
+  corpo,
   temChao,
   semChao,
   aoTrocarChao,
@@ -347,6 +350,9 @@ function Abertura({
   aoEscolherMinutos: (m: DuracaoMexer) => void;
   /** Ela tem a atividade inteira (o Plus, ou a venda desligada). */
   completo: boolean;
+  /** Os movimentos que as escolhas dela montaram. */
+  seq: Movimento[];
+  corpo: Corpo;
   temChao: boolean;
   semChao: boolean;
   aoTrocarChao: () => void;
@@ -401,6 +407,7 @@ function Abertura({
             />
           ))}
         </View>
+        <OQueVem seq={seq} corpo={corpo} />
         {/* Só aparece quando há chão a tirar: a partir da 37ª semana, no
             pós-parto e no Modo Cuidado a régua já o tirou sozinha. */}
         {temChao ? (
@@ -435,6 +442,91 @@ function Abertura({
           para outra hora.
         </Text>
       </ScrollView>
+    </>
+  );
+}
+
+/**
+ * O QUE VEM HOJE (23/12/2026): as posições da sessão, em figura, e o que deixar
+ * por perto. Ela vê antes de começar o que o corpo vai fazer, e não descobre no
+ * meio que precisava de uma cadeira.
+ */
+function OQueVem({ seq, corpo }: { seq: Movimento[]; corpo: Corpo }) {
+  const precisa = fraseDoQuePrecisa(seq.map((m) => m.id));
+  if (!seq.length) return null;
+  return (
+    <>
+      <Secao>O que vem hoje</Secao>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -margem.foco }}
+        contentContainerStyle={{
+          paddingHorizontal: margem.foco,
+          paddingBottom: espaco.xs,
+          gap: espaco.sm,
+        }}
+      >
+        {seq.map((m, i) => {
+          const d = DEMONSTRACOES[m.id];
+          const quadros = d ? arteDaPose(d.figura, corpo).quadros : [];
+          return (
+            <View
+              key={`${m.id}-${i}`}
+              accessible
+              accessibilityLabel={`${i + 1}: ${m.name}`}
+              style={{
+                width: 116,
+                borderRadius: canto.dentro,
+                ...curva,
+                backgroundColor: luz.cartao,
+                padding: espaco.sm,
+                gap: 6,
+              }}
+            >
+              <View
+                style={{
+                  height: 92,
+                  borderRadius: canto.campo,
+                  ...curva,
+                  backgroundColor: PALETA.luz,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Image
+                  source={quadros[quadros.length - 1]}
+                  resizeMode="contain"
+                  style={{ width: 88, height: 82 }}
+                />
+              </View>
+              <Text
+                numberOfLines={2}
+                style={{
+                  ...fonte.forte,
+                  ...escala.nota,
+                  minHeight: escala.nota.lineHeight * 2,
+                  color: cor.texto,
+                }}
+              >
+                {m.name}
+              </Text>
+            </View>
+          );
+        })}
+      </ScrollView>
+      {precisa ? (
+        <Text
+          style={{
+            marginTop: espaco.sm,
+            ...fonte.normal,
+            ...escala.legenda,
+            color: cor.textoCorpo,
+          }}
+        >
+          {precisa}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -510,7 +602,7 @@ function MantemAcesa() {
   return null;
 }
 
-/* ── O anel que conta o tempo, no motor nativo ────────────────────────── */
+/* ── O relógio ────────────────────────────────────────────────────────── */
 
 /**
  * Os segundos que faltam: o ÚNICO pedaço da sessão que se redesenha durante
@@ -559,6 +651,14 @@ function SegundosQueFaltam({
   );
 }
 
+/** Dois toques: agora é do outro lado (ela pode estar de olhos fechados). */
+function vibrarNaTroca() {
+  if (Platform.OS === "web") return;
+  const toca = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  toca();
+  setTimeout(toca, 180);
+}
+
 /** Onde a sessão muda de novo depois do segundo t: o fim do movimento, ou o começo do próximo. */
 function proximaFronteira(trechos: Trecho[], t: number): number | null {
   const pos = posicaoNoTempo(trechos, t);
@@ -569,15 +669,18 @@ function proximaFronteira(trechos: Trecho[], t: number): number | null {
 
 function Sessao({
   seq,
+  corpo,
   inicio,
   aoTerminar,
 }: {
   seq: Movimento[];
+  corpo: Corpo;
   /** Na bancada, o segundo da sessão em que ela abre. */
   inicio: number;
   /** `fez`: passou pela maior parte (`mexerContaComoFeito`). */
   aoTerminar: (fez: boolean) => void;
 }) {
+  const { width: larguraDaTela, height: alturaDaTela } = useWindowDimensions();
   const { trechos, total } = useMemo(() => linhaDoTempo(seq), [seq]);
   /* Os segundos que o "Pular" deixou para trás. */
   const pulados = useRef(0);
@@ -645,7 +748,7 @@ function Sessao({
   const fimDoTrecho =
     pos.tipo === "movimento" ? pos.trecho.fim : pos.tipo === "troca" ? pos.proximo.inicio : 0;
 
-  /* O anel: do que resta até o zero, no tempo que resta, no motor nativo. A
+  /* A barra do tempo: do que resta até o zero, no tempo que resta, no motor nativo. A
      pausa o congela onde está; o pulo e a troca de movimento o recomeçam. */
   useEffect(() => {
     if (pos.tipo === "fim") return;
@@ -733,18 +836,12 @@ function Sessao({
       {m ? (
         <ScrollView
           contentContainerStyle={{
-            paddingHorizontal: margem.foco,
+            paddingHorizontal: margem.tela,
             paddingBottom: FOLGA_DOS_CONTROLES + espaco.lg,
             alignItems: "center",
           }}
         >
-          {/* A personagem DEMONSTRANDO, dentro do anel que conta o tempo. */}
-          <View style={{ marginTop: espaco.lg }}>
-            <PalcoDoMovimento resta={anel} movimento={m}>
-              <SegundosQueFaltam ate={fimDoTrecho} agora={agora} parado={pausada} />
-            </PalcoDoMovimento>
-          </View>
-          <View style={{ marginTop: espaco.xl, alignItems: "center" }}>
+          <View style={{ marginTop: espaco.xs, alignItems: "center" }}>
             <SobrelinhaDaAtividade paleta={PALETA}>
               {troca ? "Prepare-se" : `Movimento ${indice + 1} de ${seq.length}`}
             </SobrelinhaDaAtividade>
@@ -752,7 +849,8 @@ function Sessao({
           <Text
             accessibilityRole="header"
             style={{
-              marginTop: 6,
+              marginTop: 2,
+              marginBottom: espaco.md,
               textAlign: "center",
               ...fonte.display,
               ...escala.titulo1,
@@ -762,18 +860,20 @@ function Sessao({
           >
             {m.name}
           </Text>
-          <Text
-            style={{
-              marginTop: 6,
-              maxWidth: 330,
-              textAlign: "center",
-              ...fonte.normal,
-              ...escala.corpo,
-              color: cor.textoCorpo,
-            }}
+          {/* A personagem DEMONSTRANDO, do começo ao fim do movimento, com o
+              tempo no alto e as duas instruções embaixo. */}
+          <PalcoDoMovimento
+            key={`${m.id}-${indice}`}
+            resta={anel}
+            movimento={m}
+            corpo={corpo}
+            parado={pausada || troca}
+            largura={Math.min(420, larguraDaTela - 2 * margem.tela)}
+            altura={Math.round(Math.min(350, Math.max(210, alturaDaTela * 0.36)))}
+            aoTrocarDeLado={vibrarNaTroca}
           >
-            {m.cue}
-          </Text>
+            <SegundosQueFaltam ate={fimDoTrecho} agora={agora} parado={pausada} />
+          </PalcoDoMovimento>
           {/* A Bolha acompanha: fala no começo, na troca de posição, na metade e
               no último, e no resto lembra que pular vale (o aviso que morava
               aqui, fixo, agora é dela). A fala nova entra uma vez, e para. */}
@@ -793,7 +893,11 @@ function Sessao({
               accessibilityRole="header"
               style={{ ...fonte.forte, ...escala.manchete, color: cor.texto }}
             >
-              Como fazer
+              Passo a passo
+            </Text>
+            {/* A dica que a voz lê. */}
+            <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoCorpo }}>
+              {m.cue}
             </Text>
             {m.passos.map((p, i) => (
               <View key={i} style={{ flexDirection: "row", gap: espaco.md }}>

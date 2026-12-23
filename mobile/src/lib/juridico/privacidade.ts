@@ -1,5 +1,6 @@
-import { ASSINATURA_NO_APP, CONTATO_EMAIL } from "~/config";
+import { ASSINATURA_NO_APP, CONTATO_EMAIL, SEMENTINHAS_A_VENDA } from "~/config";
 import { numerarSecoes, type DocumentoJuridico } from "~/lib/juridico/documento";
+import { PACOTES_NA_PRIVACIDADE } from "~/lib/juridico/sementinhas";
 
 /**
  * A POLÍTICA DE PRIVACIDADE DO APP — escrita a partir do que o app coleta de
@@ -38,6 +39,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             "O Modo Cuidado: se você o ligar (para quando a gestação não seguiu), essa escolha e a data. Para o app parar de falar do bebê.",
             "Quem acompanha a sua gestação: o nome, o celular e o e-mail que você cadastrar. Para você ter o contato à mão.",
             "A sua trilha: o que você fez a cada dia (as aulas e as respostas, as atividades, como você estava), o registro das meditações, as sementinhas, as conquistas, o quartinho do bebê (o que você pôs e onde), as linhas que você guarda (as coisas boas e as cartas para o bebê) e a agenda (as consultas, os ultrassons, os exames e as vacinas que você marcar, com o local e a anotação). Para o jogo e para você não perder nada ao trocar de aparelho.",
+            ...(SEMENTINHAS_A_VENDA ? [PACOTES_NA_PRIVACIDADE.guarda] : []),
             'As Amigas: as amizades e os pedidos, a dupla e a última vez em que você abriu o app (as amigas veem "vista há…"). Se você pedir amizade pelo e-mail de alguém, o e-mail serve só para encontrar a conta dela — a resposta é a mesma, achando ou não.',
             "Os convites: o seu código de convite, quem convidou você e, se você usar o código de uma embaixadora ou de uma médica, esse vínculo.",
             'O depoimento, se você escrever um: o texto e o nome que você escolher. Depois de revisto, ele pode aparecer na página pública de depoimentos do site, com esse nome (ou "Paciente").',
@@ -97,6 +99,7 @@ export const PRIVACIDADE: DocumentoJuridico = {
             ASSINATURA_NO_APP
               ? "Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple, e as compras e assinaturas do Mãe Esperta Plus, que são feitas e cobradas por ela: o app não recebe dados do seu cartão)."
               : "Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple).",
+            ...(SEMENTINHAS_A_VENDA ? [PACOTES_NA_PRIVACIDADE.vaiParaAApple] : []),
             "Autoridades, quando a lei ou uma ordem judicial exigir.",
           ],
         },
@@ -107,14 +110,14 @@ export const PRIVACIDADE: DocumentoJuridico = {
     {
       titulo: "Onde os dados ficam",
       blocos: [
-        "O banco de dados e os servidores do app ficam no Brasil (Supabase e Vercel, na região de São Paulo). Sai do país só o login com a Apple, se você o usar. Essa transferência segue o art. 33 da Lei Geral de Proteção de Dados, nos termos dos contratos e das políticas de proteção de dados da Apple.",
+        `O banco de dados e os servidores do app ficam no Brasil (Supabase e Vercel, na região de São Paulo). Sai do país só o login com a Apple, se você o usar${SEMENTINHAS_A_VENDA ? ", e o código interno da conta, se você comprar um pacote de sementinhas" : ""}. Essa transferência segue o art. 33 da Lei Geral de Proteção de Dados, nos termos dos contratos e das políticas de proteção de dados da Apple.`,
       ],
     },
     {
       titulo: "Por quanto tempo",
       blocos: [
         "Enquanto a sua conta existir.",
-        "Ao excluir a conta (Perfil → Excluir minha conta), o seu perfil, a trilha, os dados de saúde, as amizades e a foto são apagados. Ficam só: os registros que a lei manda guardar, pelo prazo dela (como os de acesso, por 6 meses); o registro dos acessos da equipe; e as cópias de segurança, que se renovam sozinhas com o tempo.",
+        `Ao excluir a conta (Perfil → Excluir minha conta), o seu perfil, a trilha, os dados de saúde, as amizades e a foto são apagados. Ficam só: os registros que a lei manda guardar, pelo prazo dela (como os de acesso, por 6 meses); o registro dos acessos da equipe;${SEMENTINHAS_A_VENDA ? ` ${PACOTES_NA_PRIVACIDADE.fica};` : ""} e as cópias de segurança, que se renovam sozinhas com o tempo.`,
       ],
     },
     {

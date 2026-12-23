@@ -7,6 +7,7 @@ import {
   Animated,
   Modal,
   Platform,
+  ScrollView,
   Pressable,
   Text,
   useWindowDimensions,
@@ -21,7 +22,13 @@ import { LinhaDaMeta } from "~/componentes/quartinho/meta";
 import { marcarLivre } from "~/componentes/jornada/livres";
 import { Constelacao, SementesSubindo } from "~/componentes/jornada/efeitos";
 import { NumeroQueConta, numeroDaPedra, PedraDoPlacar, Raios } from "~/componentes/jornada/festa";
-import { BolhaComBalao, BotaoDaAtividade } from "~/componentes/jornada/atividade";
+import {
+  BolhaComBalao,
+  BotaoDaAtividade,
+  FOLGA_DO_RODAPE,
+  RodapeDaAtividade,
+  TopoDaAtividade,
+} from "~/componentes/jornada/atividade";
 import { Bolha, Confete, Estrela, Estrelas, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { TrofeuSeConstruindo } from "~/componentes/caminho/pecas";
 import { FALA_DO_DIA_COMPLETO } from "~/lib/bolha/falas-do-jogo";
@@ -30,7 +37,7 @@ import { marcar, useLoja, estadoAtual } from "~/lib/jornada/loja";
 import { ymdLocal } from "~/lib/gestacao";
 import { depoisDaCorrecao } from "~/lib/jornada/datacao";
 import { comAlfa } from "~/lib/cor";
-import { canto, cor, curva, escala, espaco, fonte, sombra, veu } from "~/tema";
+import { canto, cor, curva, escala, espaco, fonte, margem, sombra, veu } from "~/tema";
 
 /**
  * O FIM DE UM MOMENTO — marca, paga, e celebra quando fecha o dia.
@@ -98,40 +105,7 @@ function fraseDoGanho(d: Desfecho): { texto: string; ok: boolean } | null {
   return { texto: "Este momento já tinha sido contado hoje.", ok: true };
 }
 
-/**
- * A FESTA DO FIM (18/11/2026, a vistoria: "o herói é tímido", o placar pulava
- * e as estrelas pareciam nota). Uma coreografia só, do primeiro quadro:
- *   0 ms a bolha chega numa mola (0,4 → 1) · 120 os raios abrem · 220 o título
- *   · ~300 o toque de sucesso · 350 e 490 as pedras do placar · 700 a estrela
- *   deste momento acende.
- * O placar fica no lugar desde o começo: a pedra das sementinhas espera com
- * "+…" e só mostra NÚMERO quando o servidor confirmou o crédito. As estrelas
- * têm nome ("Cuidados de hoje") e ficam longe dos acertos, para não lerem
- * como nota.
- *
- * 19/11/2026 (a Bolha guia): a Bolha da festa FALA, num balão logo abaixo
- * dela (`falaDaBolha`; no dia fechado, "Os cinco cuidados de hoje, feitos.
- * Cuidar de você é cuidar de vocês dois."). O brilho que ficava atrás da
- * bolha padrão saiu: nada atrás dela (os raios são a festa, e não um disco).
- */
-export function FimDoMomento({
-  titulo,
-  fala,
-  falaDaBolha,
-  desfecho,
-  D,
-  cuidado,
-  pos,
-  aoTentarPagar,
-  extra,
-  arte,
-  confete,
-  balao,
-  acertos,
-  momento,
-  cor: corDoBotao,
-  semFesta,
-}: {
+type PropsDoFim = {
   titulo: string;
   fala?: string;
   /**
@@ -165,7 +139,45 @@ export function FimDoMomento({
   cor?: string;
   /** A atividade não contou (tudo pulado): sem raios nem toque de sucesso. */
   semFesta?: boolean;
-}) {
+  /** O "Continuar" mora fora, preso no pé da tela (`FimDaAtividade`). */
+  semBotao?: boolean;
+};
+
+/**
+ * A FESTA DO FIM (18/11/2026, a vistoria: "o herói é tímido", o placar pulava
+ * e as estrelas pareciam nota). Uma coreografia só, do primeiro quadro:
+ *   0 ms a bolha chega numa mola (0,4 → 1) · 120 os raios abrem · 220 o título
+ *   · ~300 o toque de sucesso · 350 e 490 as pedras do placar · 700 a estrela
+ *   deste momento acende.
+ * O placar fica no lugar desde o começo: a pedra das sementinhas espera com
+ * "+…" e só mostra NÚMERO quando o servidor confirmou o crédito. As estrelas
+ * têm nome ("Cuidados de hoje") e ficam longe dos acertos, para não lerem
+ * como nota.
+ *
+ * 19/11/2026 (a Bolha guia): a Bolha da festa FALA, num balão logo abaixo
+ * dela (`falaDaBolha`; no dia fechado, "Os cinco cuidados de hoje, feitos.
+ * Cuidar de você é cuidar de vocês dois."). O brilho que ficava atrás da
+ * bolha padrão saiu: nada atrás dela (os raios são a festa, e não um disco).
+ */
+export function FimDoMomento({
+  titulo,
+  fala,
+  falaDaBolha,
+  desfecho,
+  D,
+  cuidado,
+  pos,
+  aoTentarPagar,
+  extra,
+  arte,
+  confete,
+  balao,
+  acertos,
+  momento,
+  cor: corDoBotao,
+  semFesta,
+  semBotao,
+}: PropsDoFim) {
   const loja = useLoja();
   const reduzido = useMovimentoReduzido();
   const flags = D != null && !pos ? flagsDoDia(loja.blob, D) : null;
@@ -256,10 +268,16 @@ export function FimDoMomento({
       onLayout={() =>
         raiz.current?.measureInWindow((x, y) => setOrigem((o) => (o?.y === y ? o : { x, y })))
       }
-      style={{ flexGrow: 1, minHeight: altura }}
+      style={{ flexGrow: 1, minHeight: semBotao ? undefined : altura }}
     >
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: espaco.md }}>
-        <View style={{ alignItems: "center", justifyContent: "center", minHeight: 236 }}>
+        <View
+          style={{
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: semBotao && !festa ? 184 : 236,
+          }}
+        >
           {/* O sol de raios atrás da bolha: o "você conseguiu" (não no Modo
               Cuidado, que não festeja desempenho). */}
           {cuidado || semFesta ? null : (
@@ -301,7 +319,7 @@ export function FimDoMomento({
           </T>
         ) : null}
         {balao && !festa ? (
-          <BolhaComBalao humor={cuidado ? "feliz" : "comemorando"} fala={balao} tamanho={72} />
+          <BolhaComBalao humor={cuidado ? "feliz" : "comemorando"} fala={balao} tamanho={60} />
         ) : null}
 
         {/* O PLACAR: o que ela levou deste momento, em pedras que entram uma
@@ -375,7 +393,13 @@ export function FimDoMomento({
             ela quer na Casa. Só com o crédito confirmado, e nunca no luto. */}
         <LinhaDaMeta ligada={ganhouConfirmado && !cuidado} reservar={pagavel} />
         {flags && !cuidado ? (
-          <View style={{ alignItems: "center", gap: espaco.sm, marginTop: espaco.xl }}>
+          <View
+            style={{
+              alignItems: "center",
+              gap: espaco.sm,
+              marginTop: semBotao ? espaco.xs : espaco.xl,
+            }}
+          >
             <Text
               importantForAccessibility="no"
               accessibilityElementsHidden
@@ -411,11 +435,13 @@ export function FimDoMomento({
             ) : null}
           </Cartao>
         ) : null}
-        <BotaoDaAtividade
-          cor={corDoBotao ?? corJornada.roxo}
-          rotulo="Continuar"
-          aoTocar={voltarParaJornada}
-        />
+        {semBotao ? null : (
+          <BotaoDaAtividade
+            cor={corDoBotao ?? corJornada.roxo}
+            rotulo="Continuar"
+            aoTocar={voltarParaJornada}
+          />
+        )}
       </View>
       {mostrarConfete && origem ? (
         <View
@@ -434,6 +460,40 @@ export function FimDoMomento({
       ) : null}
       {trofeu ? <TrofeuConquistado aoFechar={() => setTrofeu(false)} /> : null}
     </View>
+  );
+}
+
+/**
+ * O FIM DE UMA ATIVIDADE, a tela inteira (23/12/2026): o fechar no alto, a festa
+ * no meio e o "Continuar" PRESO no pé. Ele morava no fim da rolagem, abaixo do
+ * que cabe num iPhone: ela terminava o exercício e via meio botão.
+ */
+export function FimDaAtividade({
+  aoFechar,
+  ...fim
+}: Omit<PropsDoFim, "semBotao"> & { aoFechar?: () => void }) {
+  return (
+    <>
+      <TopoDaAtividade aoFechar={aoFechar} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        alwaysBounceVertical={false}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: margem.tela,
+          paddingBottom: FOLGA_DO_RODAPE,
+        }}
+      >
+        <FimDoMomento {...fim} semBotao />
+      </ScrollView>
+      <RodapeDaAtividade>
+        <BotaoDaAtividade
+          cor={fim.cor ?? corJornada.roxo}
+          rotulo="Continuar"
+          aoTocar={voltarParaJornada}
+        />
+      </RodapeDaAtividade>
+    </>
   );
 }
 

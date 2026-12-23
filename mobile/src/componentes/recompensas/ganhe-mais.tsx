@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Linking, Pressable, Share, Text, View } from "react-native";
@@ -18,6 +19,7 @@ import {
 import { Broto, vibrar } from "~/componentes/recompensas/pecas";
 import { mensagemDeConviteDoApp } from "~/lib/jornada/amigas";
 import { RECOMPENSA_DA_INDICACAO, RECOMPENSA_DO_DEPOIMENTO } from "~/lib/jornada/recompensas";
+import { portasAbertas } from "~/lib/sementinhas/bancada";
 import { useSessao } from "~/lib/sessao";
 import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte } from "~/tema";
 
@@ -76,6 +78,7 @@ export function GanheMais({
           <CartaoDaIndicacao avisar={avisar} />
           <CartaoDoDepoimento avisar={avisar} />
           <CodigoDeQuemIndicou aoGanhar={aoGanhar} avisar={avisar} />
+          {portasAbertas() ? <LinhaDosPacotes /> : null}
           <Extrato />
           <Text
             style={{
@@ -93,6 +96,26 @@ export function GanheMais({
         </View>
       ) : null}
     </Cartao>
+  );
+}
+
+/**
+ * Os pacotes (22/12/2026), DEPOIS de tudo o que é de graça: quem abre o "Ganhe
+ * mais" veio saber como ganhar.
+ */
+function LinhaDosPacotes() {
+  return (
+    <Parte titulo="Pacotes de sementinhas">
+      <Text style={corpo}>Para quem quer encurtar o caminho até um item da Casa.</Text>
+      <View style={{ alignItems: "flex-start", marginTop: espaco.xs }}>
+        <Botao
+          rotulo="Ver os pacotes"
+          tamanho="compacto"
+          tipo="secundario"
+          aoTocar={() => router.push("/sementinhas")}
+        />
+      </View>
+    </Parte>
   );
 }
 

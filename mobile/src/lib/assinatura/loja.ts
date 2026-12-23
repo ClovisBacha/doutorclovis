@@ -15,6 +15,15 @@ import {
   type Plano,
 } from "~/lib/assinatura/plano";
 import { numeroDoPreco, ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/assinatura/precos";
+import {
+  PACOTE_POR_ID,
+  pacoteDoProduto,
+  PRODUTOS_DOS_PACOTES,
+  type IdDoPacote,
+  type PacoteDaLoja,
+} from "~/lib/sementinhas/pacotes";
+import { avisarSementinhas } from "~/lib/sementinhas/saldo";
+import { entregarPacote } from "~/servidor/sementinhas";
 
 /**
  * A LOJA DA APPLE (StoreKit 2, pelo `expo-iap` 6.4.3) — o único arquivo do app
@@ -30,7 +39,11 @@ import { numeroDoPreco, ofertaIntrodutoria, type ProdutoDaLoja } from "~/lib/ass
  *   `appAccountToken`, para o plano seguir a conta e não só o Apple ID;
  * - toda compra entregue é TERMINADA (`finishTransaction`) depois de lida: sem
  *   isso o iPhone a entrega de novo a cada abertura;
- * - todo erro vira uma frase calma (`erros.ts`); cancelar não é erro.
+ * - todo erro vira uma frase calma (`erros.ts`); cancelar não é erro;
+ * - os PACOTES DE SEMENTINHAS (22/12/2026) são consumíveis, e a regra deles é a
+ *   contrária da do plano: só se termina a compra DEPOIS que o servidor disse
+ *   que as sementinhas estão na conta. Sem isso, a internet que cai na hora
+ *   errada come o dinheiro dela.
  */
 
 type Modulo = typeof ExpoIap;
@@ -46,7 +59,9 @@ export type ResultadoDaCompra =
   | { tipo: "comprou" }
   | { tipo: "cancelou" }
   | { tipo: "esperando" }
-  | { tipo: "erro"; frase: string };
+  | { tipo: "erro"; frase: string }
+  /** Só dos pacotes: a Apple cobrou, e as sementinhas ainda não chegaram à conta. */
+  | { tipo: "a-caminho" };
 
 export type ResultadoDaRestauracao =
   | { tipo: "restaurou"; plano: Plano }
@@ -75,7 +90,15 @@ function responder(r: ResultadoDaCompra, sku?: string) {
   quem.responder(r);
 }
 
+/** A Apple devolveu o dinheiro desta compra. */
+const foiDevolvida = (c: Purchase): boolean =>
+  "revocationDateIOS" in c && (c.revocationDateIOS ?? 0) > 0;
+
 async function aoReceberCompra(compra: Purchase) {
+  if (pacoteDoProduto(compra.productId)) {
+    await aoReceberPacote(compra);
+    return;
+  }
   const comprado = planoDoProduto(compra.productId);
   if (!comprado) return;
   if (compra.purchaseState === "pending") {
@@ -96,7 +119,7 @@ async function aoReceberCompra(compra: Purchase) {
        é tratada de novo. O direito vale do mesmo jeito. */
     if (chave) tratadas.delete(chave);
   }
-  const revogada = "revocationDateIOS" in compra && (compra.revocationDateIOS ?? 0) > 0;
+  const revogada = foiDevolvida(compra);
   const direito = await lerDireito();
   /* A compra que ela ACABOU de fazer vale na hora (mesmo que o StoreKit ainda
      não a liste); uma entregue depois (renovação, aprovação, reembolso) vale
@@ -113,6 +136,124 @@ async function aoReceberCompra(compra: Purchase) {
         : comprado;
   for (const f of aoMudarDireito) f(vale);
   responder({ tipo: "comprou" }, compra.productId);
+}
+
+/* ── Os pacotes de sementinhas ────────────────────────────────────────── */
+
+/** As entregas em curso, pelo número da compra: o iOS pode mandar a mesma duas vezes. */
+const entregando = new Map<string, Promise<boolean>>();
+/** As que já chegaram à conta nesta abertura. */
+const entregues = new Set<string>();
+
+/**
+ * Um pacote pago: leva o recibo da Apple ao servidor e, com as sementinhas na
+ * conta, termina a compra. Não chegou lá? A compra fica por terminar, o iPhone a
+ * guarda, e `entregarPendentes` tenta de novo. Devolve se está na conta.
+ */
+function aoReceberPacote(compra: Purchase): Promise<boolean> {
+  if (compra.purchaseState === "pending") {
+    responder({ tipo: "esperando" }, compra.productId);
+    return Promise.resolve(false);
+  }
+  const chave = compra.id || compra.productId;
+  if (entregues.has(chave)) {
+    /* Já está na conta, e o iPhone a mandou de novo: só falta terminar. */
+    void iap()
+      .then((m) => m.finishTransaction({ purchase: compra, isConsumable: true }))
+      .catch(() => {});
+    return Promise.resolve(true);
+  }
+  const emCurso = entregando.get(chave);
+  if (emCurso) return emCurso;
+  const entrega = (async () => {
+    const m = await iap();
+    if (foiDevolvida(compra)) {
+      /* A Apple já devolveu o dinheiro: não há o que entregar, só terminar. */
+      await m.finishTransaction({ purchase: compra, isConsumable: true }).catch(() => {});
+      return false;
+    }
+    const r = compra.purchaseToken
+      ? await entregarPacote(compra.purchaseToken)
+      : ({ ok: false } as const);
+    if (!r.ok) {
+      responder({ tipo: "a-caminho" }, compra.productId);
+      return false;
+    }
+    try {
+      await m.finishTransaction({ purchase: compra, isConsumable: true });
+    } catch {
+      /* O iPhone a entrega de novo, e o servidor responde "já está na conta". */
+    }
+    if (compra.id) entregues.add(chave);
+    avisarSementinhas();
+    responder({ tipo: "comprou" }, compra.productId);
+    return true;
+  })()
+    .catch(() => {
+      responder({ tipo: "a-caminho" }, compra.productId);
+      return false;
+    })
+    .finally(() => entregando.delete(chave));
+  entregando.set(chave, entrega);
+  return entrega;
+}
+
+/**
+ * Os pacotes pagos que ainda não chegaram à conta (a internet caiu, o servidor
+ * estava fora do ar). `entregues`: quantos chegaram agora; `faltam`: quantos
+ * continuam a caminho. Nulo: não deu para perguntar à Apple.
+ */
+export async function entregarPendentes(): Promise<{ entregues: number; faltam: number } | null> {
+  try {
+    if (!(await abrirConexao())) return null;
+    const m = await iap();
+    const pagos = ((await m.getPendingTransactionsIOS()) ?? []).filter(
+      (c) => pacoteDoProduto(c.productId) && c.purchaseState !== "pending",
+    );
+    let chegaram = 0;
+    let faltam = 0;
+    for (const c of pagos) {
+      if (await aoReceberPacote(c)) chegaram += 1;
+      else if (!foiDevolvida(c)) faltam += 1;
+    }
+    return { entregues: chegaram, faltam };
+  } catch {
+    return null;
+  }
+}
+
+/** Os pacotes com o preço da loja dela. Lista vazia: a App Store não devolveu nenhum. */
+export async function buscarPacotes(): Promise<PacoteDaLoja[]> {
+  if (!(await abrirConexao())) return [];
+  const m = await iap();
+  const lidos = ((await m.fetchProducts({ skus: [...PRODUTOS_DOS_PACOTES], type: "in-app" })) ??
+    []) as Product[];
+  const fora: PacoteDaLoja[] = [];
+  for (const p of lidos) {
+    const pacote = pacoteDoProduto(p.id);
+    if (!pacote || !p.displayPrice) continue;
+    fora.push({
+      id: pacote.id,
+      precoTexto: p.displayPrice,
+      preco: numeroDoPreco(p.displayPrice, p.price),
+      moeda: p.currency || null,
+    });
+  }
+  return fora;
+}
+
+/**
+ * Compra um pacote PARA A CONTA `uid`: ela vai dentro do recibo que a Apple
+ * assina (`appAccountToken`), e é nela que o servidor credita, mesmo que outra
+ * pessoa entre no app neste iPhone antes de a compra terminar.
+ */
+export async function comprarPacote(id: IdDoPacote, uid: string): Promise<ResultadoDaCompra> {
+  if (!(await abrirConexao())) return { tipo: "erro", frase: fraseDoErro("init-connection")! };
+  const m = await iap();
+  const sku = PACOTE_POR_ID[id].produto;
+  return pedir(sku, () =>
+    m.requestPurchase({ request: { apple: { sku, appAccountToken: uid } }, type: "in-app" }),
+  );
 }
 
 function aoReceberErro(erro: { code?: unknown }) {
@@ -253,6 +394,15 @@ export async function comprar(plano: Plano): Promise<ResultadoDaCompra> {
   if (!(await abrirConexao())) return { tipo: "erro", frase: fraseDoErro("init-connection")! };
   const m = await iap();
   const sku = PRODUTOS[plano];
+  return pedir(sku, () =>
+    plano === "vitalicio"
+      ? m.requestPurchase({ request: { apple: { sku } }, type: "in-app" })
+      : m.requestPurchase({ request: { apple: { sku } }, type: "subs" }),
+  );
+}
+
+/** Uma compra na folha da Apple, e a resposta que vier pelos ouvintes. */
+function pedir(sku: string, abrir: () => Promise<unknown>): Promise<ResultadoDaCompra> {
   /* Uma compra de cada vez: a anterior (se a folha sumiu sem resposta) acaba aqui. */
   responder({ tipo: "cancelou" });
   return new Promise<ResultadoDaCompra>((resolver) => {
@@ -264,15 +414,11 @@ export async function comprar(plano: Plano): Promise<ResultadoDaCompra> {
         resolver(r);
       },
     };
-    const pedido =
-      plano === "vitalicio"
-        ? m.requestPurchase({ request: { apple: { sku } }, type: "in-app" })
-        : m.requestPurchase({ request: { apple: { sku } }, type: "subs" });
-    void Promise.resolve(pedido)
+    void Promise.resolve(abrir())
       .then((volta) => {
         /* No iPhone a compra também volta aqui; o ouvinte já a trata, e uma
            transação só é tratada uma vez. */
-        const lista = Array.isArray(volta) ? volta : volta ? [volta] : [];
+        const lista = (Array.isArray(volta) ? volta : volta ? [volta] : []) as Purchase[];
         for (const c of lista) if (c && c.productId === sku) void aoReceberCompra(c);
       })
       .catch((e: unknown) => {

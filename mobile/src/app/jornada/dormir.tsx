@@ -358,7 +358,7 @@ function Dormir() {
                   ...curva,
                   borderWidth: StyleSheet.hairlineWidth,
                   borderColor: corNoite.cartaoBorda,
-                  backgroundColor: corNoite.cartao,
+                  backgroundColor: corNoite.cartaoCheio,
                   opacity: pressed ? 0.8 : 1,
                 })}
               >

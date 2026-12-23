@@ -303,24 +303,22 @@ export const luz = {
 } as const;
 
 /**
- * A FLOR DO RESPIRO (23/11/2026, o dono: "uma outra arte mais 3D, com
- * movimentos, assim como a Apple faz"): as seis pétalas da tela de respirar
- * são bolhas de sabão furta-cor, como a Bolha — o tom do corpo e o brilho da
- * borda de cada uma. Elas se somam (`mixBlendMode: "screen"`) sobre a noite.
- * Enfeite: nenhum texto em cima delas.
+ * A FLOR DO RESPIRO (refeita em 23/12/2026, o dono: "a arte também da de
+ * respirar deixe mais paz e melhor, algo parecido com o do iOS"). Eram seis
+ * bolhas furta-cor, cada uma de uma cor e de borda acesa: bonitas, e agitadas.
+ * Agora são seis pétalas de luz numa família só, do azul ao lilás, que se somam
+ * (`mixBlendMode: "screen"`) sobre o azul-noite. Nenhum texto em cima delas.
  */
 export const florDoRespiro = {
-  petalas: [
-    { tom: "#ff7eb6", brilho: "#ffd3e7" },
-    { tom: "#b49bff", brilho: "#e7deff" },
-    { tom: "#7fb6ff", brilho: "#d8e9ff" },
-    { tom: "#74dcca", brilho: "#d6faf3" },
-    { tom: "#ffbd85", brilho: "#ffe9d4" },
-    { tom: "#ff9bd0", brilho: "#ffe1f1" },
-  ],
+  petalas: ["#6fb2ff", "#7f9dff", "#9a8dff", "#b48ff5", "#9a8dff", "#7f9dff"],
   /** O halo atrás da flor, que acende quando ela inspira. */
-  halo: "#a98bff",
+  halo: "#7a7dff",
+  /** O fundo da sessão: um azul-noite fundo, sem lua nem estrela. */
+  fundo: ["#060a20", "#0c1034", "#171343", "#0d0d2c"],
 } as const;
+
+/** A bolha de sabão do "Você sabia?" (a aula): o tom do corpo e o da borda. */
+export const bolhaDaLicao = { tom: "#b49bff", brilho: "#e7deff" } as const;
 
 /**
  * O VÉU DA ENTRADA (17/11/2026, o dono: "esse fundo branco aí no cadastro do

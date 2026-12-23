@@ -104,6 +104,10 @@ export default function Raiz() {
               gestureEnabled: false,
             }}
           />
+          <Stack.Screen
+            name="sementinhas"
+            options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+          />
         </Stack>
       </ProvedorDeSessao>
     </SafeAreaProvider>

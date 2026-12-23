@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { duracaoAproximada } from "@/lib/historias-para-dormir";
@@ -36,7 +37,7 @@ import {
   type ForcaDoToque,
 } from "~/lib/jornada/respiracao";
 import { HISTORIAS_NO_APP } from "~/lib/jornada/sons";
-import { canto, cor, curva, escala, espaco, fonte, margem } from "~/tema";
+import { canto, cor, curva, escala, espaco, florDoRespiro, fonte, margem } from "~/tema";
 
 /**
  * AS CENAS DA VITRINE DO PLUS (20/12/2026, o dono: "ainda mais interativo,
@@ -197,7 +198,12 @@ function CenaDoRespiro({ modo, viva, topo, pe, largura }: PropsDaCena) {
 
   const lado = Math.min(340, largura * 0.84);
   return (
-    <FundoDaNoite bordas={[]}>
+    /* O mesmo azul-noite da sessão (`FundoDaSessao`, em meditar.tsx). */
+    <LinearGradient
+      colors={[...florDoRespiro.fundo]}
+      locations={[0, 0.34, 0.66, 1]}
+      style={{ flex: 1 }}
+    >
       <View
         style={{
           flex: 1,
@@ -264,7 +270,7 @@ function CenaDoRespiro({ modo, viva, topo, pe, largura }: PropsDaCena) {
           )}
         </View>
       </View>
-    </FundoDaNoite>
+    </LinearGradient>
   );
 }
 
@@ -371,7 +377,7 @@ const DO_MOVIMENTO = MOVIMENTOS_DA_VITRINE.map((id) => MOVIMENTOS.find((m) => m.
 );
 const PASSO_DO_MOVIMENTO_MS = { vitrine: 6000, provar: 12_000 } as const;
 
-function CenaDoMovimento({ modo, viva, topo, pe }: PropsDaCena) {
+function CenaDoMovimento({ modo, viva, topo, pe, largura }: PropsDaCena) {
   const paleta = corDaAtividade.mexer;
   const reduzido = useMovimentoReduzido();
   const passo = usePassos(DO_MOVIMENTO.length, PASSO_DO_MOVIMENTO_MS[modo], viva, 2);
@@ -406,7 +412,14 @@ function CenaDoMovimento({ modo, viva, topo, pe }: PropsDaCena) {
           <Segmentos paleta={paleta} total={DO_MOVIMENTO.length} atual={i} />
         </View>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <PalcoDoMovimento resta={anel} movimento={m}>
+          <PalcoDoMovimento
+            key={m.id}
+            resta={anel}
+            movimento={m}
+            parado={!viva}
+            largura={Math.min(384, largura - 2 * margem.foco)}
+            altura={modo === "vitrine" ? 320 : 250}
+          >
             <Text style={{ ...fonte.titulo, ...escala.manchete, color: cor.branco }}>
               {m.secs} s
             </Text>
@@ -553,8 +566,8 @@ function CenaDaCarta({ modo, viva, dados, topo, pe }: PropsDaCena) {
 function CenaDoCasal({ modo, viva, topo, pe }: PropsDaCena) {
   const passo = usePassos(GESTOS_DO_CASAL.length, 4200, viva, modo === "vitrine" ? 2 : 1);
   const [pulos, setPulos] = useState(0);
-  /* Começa por um gesto com as duas pessoas na figura, e não pela respiração
-     (dois círculos): num aparelho pequeno, é o que se entende de primeira. */
+  /* Começa pela mão nas costas: num aparelho pequeno, é o gesto que se entende
+     de primeira. */
   const i = (passo + pulos + 1) % GESTOS_DO_CASAL.length;
   const gesto = GESTOS_DO_CASAL[i]!;
   return (
@@ -585,16 +598,7 @@ function CenaDoCasal({ modo, viva, topo, pe }: PropsDaCena) {
             Vocês dois
           </Text>
         </View>
-        {/* A figura da sessão, ampliada (ela é vetor: não perde nada). */}
-        <View
-          style={{
-            height: modo === "vitrine" ? 250 : 190,
-            justifyContent: "center",
-            transform: [{ scale: modo === "vitrine" ? 2.1 : 1.6 }],
-          }}
-        >
-          <FiguraDoCasal tipo={gesto.figura} parado={!viva} />
-        </View>
+        <FiguraDoCasal tipo={gesto.figura} parado={!viva} lado={modo === "vitrine" ? 300 : 230} />
         <Text
           accessibilityLiveRegion="polite"
           style={{

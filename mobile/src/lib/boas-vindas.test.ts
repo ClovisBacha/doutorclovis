@@ -55,7 +55,7 @@ describe("os slides vendem bem-estar, com a Bolha", () => {
     expect(fora).toEqual([]);
     const vitrines = fonte("componentes", "boas-vindas.tsx");
     expect(vitrines).not.toMatch(
-      /arte-do-bebe|arteDoBebe|ceu-do-bebe|bebe-da-semana|assets\/bebes?\/|RECEM_NASCIDO|figura-movimento/,
+      /arte-do-bebe|arteDoBebe|ceu-do-bebe|bebe-da-semana|assets\/bebes?\/|RECEM_NASCIDO|artes-das-poses|palco-do-movimento/,
     );
   });
 

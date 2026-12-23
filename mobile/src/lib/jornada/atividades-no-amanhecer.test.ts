@@ -37,7 +37,7 @@ const SESSOES = [
   ["app", "jornada", "gratidao.tsx"],
   ["app", "jornada", "casal.tsx"],
   ["app", "jornada", "dormir.tsx"],
-  ["componentes", "jornada", "figura-movimento.tsx"],
+  ["componentes", "jornada", "palco-do-movimento.tsx"],
   ["componentes", "jornada", "atividade.tsx"],
 ] as const;
 
@@ -62,15 +62,27 @@ describe("as atividades no Amanhecer, sem relógio no JS", () => {
     expect(contagem).toMatch(/setInterval\(/);
   });
 
-  test("o anel do Mexer e a figura andam no motor nativo", () => {
+  test("o fim de cada atividade tem o Continuar preso no pé da tela (23/12/2026)", () => {
+    const fim = de("componentes", "jornada", "fim.tsx");
+    expect(fim).toMatch(
+      /<\/ScrollView>\s*<RodapeDaAtividade>\s*<BotaoDaAtividade[\s\S]{0,120}rotulo="Continuar"/,
+    );
+    for (const tela of ["bebe", "mexer", "meditar", "gratidao"]) {
+      const fonte = de("app", "jornada", `${tela}.tsx`);
+      expect({ tela, tem: /<FimDaAtividade\b/.test(fonte) }).toEqual({ tela, tem: true });
+      expect({ tela, solto: /<FimDoMomento\b/.test(fonte) }).toEqual({ tela, solto: false });
+    }
+  });
+
+  test("a barra do tempo do Mexer e a figura andam no motor nativo", () => {
     const mexer = de("app", "jornada", "mexer.tsx");
     expect(mexer).toMatch(/Animated\.timing\(anel, \{[\s\S]*?useNativeDriver: true/);
     expect(mexer).not.toMatch(/strokeDashoffset/);
     /* A tela-ponte "Terminou!" (sobra do "Melhorou / Piorou") não volta. */
     expect(mexer).not.toMatch(/"reflexo"\)|etapa === "reflexo"/);
-    const figura = de("componentes", "jornada", "figura-movimento.tsx");
+    const figura = de("componentes", "jornada", "palco-do-movimento.tsx");
     expect(figura).toMatch(/useNativeDriver: true/);
-    expect(figura).not.toMatch(/useState/);
+    expect(figura).not.toMatch(/useNativeDriver: false|Animated\.loop/);
   });
 
   test("a paleta Tailwind das atividades não volta", () => {

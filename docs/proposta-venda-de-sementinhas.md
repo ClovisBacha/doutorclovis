@@ -127,11 +127,11 @@ desejo, e o que faz os últimos dias parecerem perto o bastante para completar.
 
 ### 3. Os três pacotes
 
-| Pacote  | 🌱    | Preço    | 🌱 por real | O que compra              | Equivale a (típica) | Do catálogo novo |
-| ------- | ----- | -------- | ----------- | ------------------------- | ------------------- | ---------------- |
-| Punhado | 1.000 | R$ 14,90 | 67          | um épico                  | 26 dias             | 4%               |
-| Cesta   | 3.000 | R$ 29,90 | 100 (+49%)  | um lendário               | 77 dias             | 11%              |
-| Jardim  | 7.000 | R$ 59,90 | 117 (+74%)  | dois lendários e um épico | 179 dias            | 26%              |
+| Pacote          | 🌱    | Preço    | 🌱 por real | O que compra              | Equivale a (típica) | Do catálogo novo |
+| --------------- | ----- | -------- | ----------- | ------------------------- | ------------------- | ---------------- |
+| Saquinho        | 1.000 | R$ 14,90 | 67          | um épico                  | 26 dias             | 4%               |
+| Cesta           | 3.000 | R$ 29,90 | 100 (+49%)  | um lendário               | 77 dias             | 11%              |
+| Carroça florida | 7.000 | R$ 59,90 | 117 (+74%)  | dois lendários e um épico | 179 dias            | 26%              |
 
 - O de 1.000 por R$ 14,90 é o seu de agosto, com a sua regra: o menor pacote tem de
   comprar uma coisa inteira.
@@ -287,6 +287,54 @@ Como ler:
   pacotes.
 - **Poucas metas**: o problema é o item ou o caminho até ele. Pacote não resolve.
 - **Todas comprando em duas semanas**: os preços estão baixos.
+
+## A página dos pacotes (22 e 23/12/2026)
+
+Pronta no app e DESLIGADA (`SEMENTINHAS_A_VENDA`, em `mobile/src/config.ts`). Os
+nomes mudaram com a arte: Saquinho, Cesta e Carroça florida.
+
+O que ela pega das lojas de jogo: três pacotes de relance, a arte que cresce com a
+quantidade, o "+49%" e o "+74%" (contados dos preços da loja), um botão só, e as
+sementes que voam para a barra. O que é dela: quem chega vê o ITEM, vivo, com a conta
+feita ("Com a Cesta, dá para levar, e sobram 1.440"), e nasce escolhido o MENOR pacote
+que fecha essa conta.
+
+As três portas: a folha de compra da Casa quando falta ("Completar agora"), o "+" no
+saldo da Casa, e uma linha no fim do "Ganhe mais". Nunca no fim de um exercício.
+
+### Como o dinheiro vira sementinha
+
+1. O app compra na Apple, com a conta dela dentro do recibo (`appAccountToken`).
+2. O recibo assinado vai à função `sementinhas` do Supabase, que confere a assinatura
+   até o certificado raiz da Apple e credita uma vez só, pelo número da compra.
+3. Só então o app termina a compra. A internet caiu? O iPhone guarda a compra, e o app
+   tenta de novo a cada abertura; há também o "Minha compra não chegou".
+4. Um reembolso chega da Apple à mesma função, que tira as sementinhas (o saldo nunca
+   fica negativo).
+
+### Ligar a venda
+
+1. Rodar no SQL Editor do Supabase `mobile/supabase/APLICAR_LOJA_POR_FASE.sql` e, depois,
+   `mobile/supabase/APLICAR_PACOTES_DE_SEMENTINHAS.sql`. Os dois podem ser repetidos.
+2. Publicar a função `mobile/supabase/functions/sementinhas`, com a verificação de JWT
+   DESLIGADA (quem prova a compra é a assinatura da Apple, e os avisos dela não têm
+   login).
+3. No App Store Connect: os três consumíveis (`br.com.obstetrica.app.sementinhas.1000`,
+   `.3000` e `.7000`, a R$ 14,90, R$ 29,90 e R$ 59,90); a URL da função nos avisos do
+   servidor (versão 2, produção e sandbox); e "Compras" no rótulo de privacidade.
+4. `SEMENTINHAS_A_VENDA = true`, uma `VERSAO_DOS_TERMOS` nova e
+   `bun mobile/scripts/gerar-juridico.ts`. Os Termos e a Privacidade já mudam pela chave.
+5. Um build novo, com os três produtos anexados à versão, e uma compra de verdade no
+   ambiente de teste da Apple (TestFlight) antes de enviar. ⚠️ O StoreKit de teste do Xcode
+   não serve: ele assina com um certificado local, que a função recusa.
+
+⚠️ Vender cedo demais é o risco: o combinado é medir antes (a consulta acima).
+
+### Faltam itens?
+
+Ninguém fica sem o que comprar, mas os raros estão mal repartidos: sete no quarto, dois
+no banho, dois na cozinha, e os três lendários no quarto. O próximo lote são dois
+lendários, um para a cozinha e um para o banho, a uns 2.600 🌱 (6 a 12 créditos).
 
 ## Fontes
 

@@ -2561,8 +2561,6 @@ export function faltaOApoio(q: Quartinho, id: IdDoItem): IdDoItem | null {
   return apoio && !q.postos.includes(apoio) ? apoio : null;
 }
 
-export const faltaOBerco = (q: Quartinho, id: IdDoItem) => faltaOApoio(q, id) === "berco";
-
 /** Quantos grupos da missão já estão no quarto, de quantos. */
 export function progressoDaMissao(m: Missao, q: Quartinho): { feitos: number; total: number } {
   const feitos = m.precisa.filter((grupo) => grupo.some((i) => q.postos.includes(i))).length;

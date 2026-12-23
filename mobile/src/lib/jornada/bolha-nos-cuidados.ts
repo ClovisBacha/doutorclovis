@@ -77,8 +77,11 @@ export function falaDaMeditacao(o: {
   return "Respira comigo? Você escolhe o tempo e eu conto com você.";
 }
 
-/** O ciclo sem fala gravada: a Bolha, de olhos fechados, respira junto. */
-export const RESPIRA_COMIGO = "Respira comigo.";
+/** A chegada, antes da primeira inspiração: a Bolha dormindo no meio da flor. */
+export const RESPIRA_COMIGO = "Respira comigo";
+export const COMO_SEGUIR_A_FLOR = "Quando a luz abrir, puxe o ar. Quando a luz fechar, solte.";
+/** Embaixo da flor, junto dos controles. */
+export const NO_SEU_RITMO = "No seu ritmo. Se incomodar, respire normal.";
 
 /** O véu da pausa. */
 export function falaDaPausa(motivo: "toque" | "fundo" | null): string {
@@ -146,6 +149,8 @@ export function todasAsFalasDosCuidados(): string[] {
         for (const diaDoPrograma of [null, { dia: 3, de: 7 }])
           frases.add(falaDaMeditacao({ cuidado, jaFeita, seguidos, diaDoPrograma }));
   frases.add(RESPIRA_COMIGO);
+  frases.add(COMO_SEGUIR_A_FLOR);
+  frases.add(NO_SEU_RITMO);
   for (const m of ["toque", "fundo", null] as const) frases.add(falaDaPausa(m));
   frases.add(FALA_DO_REFLEXO);
   frases.add(FIM_DA_MEDITACAO_SEM_RESPOSTA);

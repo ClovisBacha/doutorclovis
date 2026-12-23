@@ -49,7 +49,7 @@ export const CartaoDeSom = memo(function CartaoDeSom({
         ...curva,
         borderWidth: ativo ? 1 : StyleSheet.hairlineWidth,
         borderColor: ativo ? corNoite.escolhidoBorda : corNoite.cartaoBorda,
-        backgroundColor: ativo ? corNoite.escolhidoFundo : corNoite.cartao,
+        backgroundColor: ativo ? corNoite.escolhidoFundo : corNoite.cartaoCheio,
         opacity: pressed ? 0.8 : 1,
       })}
     >

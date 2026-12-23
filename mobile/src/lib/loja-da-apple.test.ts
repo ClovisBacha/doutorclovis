@@ -15,8 +15,11 @@ import { letraPequena, type ProdutoDaLoja } from "~/lib/assinatura/precos";
  *   nos componentes dela (`componentes/assinatura/`);
  * - preço escrito à mão ("R$ 9…") continua proibido em TODAS as telas,
  *   inclusive na do plano: o preço vem só do StoreKit;
- * - Stripe, porta de compra no site e a loja paga de sementinhas continuam
+ * - Stripe, porta de compra no site e a "Loja de Sementinhas" dele continuam
  *   proibidos em toda parte;
+ * - os PACOTES DE SEMENTINHAS (22/12/2026) também são vendidos pela Apple: só na
+ *   página deles (`app/sementinhas.tsx`, `componentes/sementinhas/`), e toda
+ *   porta que leva a ela passa pela chave (`portasAbertas`);
  * - a tela do plano tem "Restaurar compras", Termos, Privacidade e a letra
  *   pequena (renovação automática e como cancelar), e não tem número de
  *   usuárias, nota, avaliações nem contagem regressiva.
@@ -50,7 +53,7 @@ const PROIBIDOS_EM_TODA_PARTE: { re: RegExp; por: string }[] = [
   { re: /\bPremium\b/, por: "o plano se chama Mãe Esperta Plus, e não Premium" },
   { re: /R\$\s?\d/, por: "preço escrito à mão: o preço vem só do StoreKit" },
   { re: /\bStripe\b/i, por: "pagamento fora da Apple" },
-  { re: /Loja de Sementinhas|pacotes? de [Ss]ementinhas/, por: "a loja paga de sementinhas" },
+  { re: /Loja de Sementinhas/, por: "a loja paga do site" },
   {
     re: /obstetrica\.com\.br\/(premium|assinar|assinatura|planos|loja|checkout)/i,
     por: "porta de compra no site",
@@ -93,6 +96,62 @@ describe("as telas do app não vendem nada fora da Apple (3.1.1)", () => {
   });
 });
 
+/** A página dos pacotes de sementinhas, a outra venda do app. */
+function ehDosPacotes(f: string): boolean {
+  const r = relative(RAIZ, f);
+  return (
+    r === join("app", "sementinhas.tsx") || r.startsWith(join("componentes", "sementinhas") + sep)
+  );
+}
+
+/** O que nenhuma tela de venda diz: número inventado nem pressa. */
+const MENTIRAS_DE_VENDA = [
+  /\d[\d.]*\s*(mães|mamães|usuárias|gestantes|pessoas|avaliações|downloads)/i,
+  /junte-se a/i,
+  /★|⭐|estrelas na App Store|nota \d/i,
+  /depoimento/i,
+  /só hoje|somente hoje|acaba hoje|últimas horas|últimas vagas|oferta por tempo|contagem regressiva|expira em/i,
+];
+
+describe("a página dos pacotes de sementinhas é honesta", () => {
+  const todos = PASTAS.flatMap((p) => arquivos(join(RAIZ, p)));
+  const pagina = todos.filter(ehDosPacotes).map(ler).join("\n");
+
+  test("diz que é compra única, da Apple, e que dá para juntar sem pagar", () => {
+    expect(pagina).toContain("Compra única, cobrada pela Apple");
+    expect(pagina).toContain("Dá para juntar sem pagar");
+    expect(pagina).toContain("Minha compra não chegou");
+    expect(pagina).toContain("<LinksDosDocumentos");
+  });
+
+  test("sem número inventado, pressa, sorteio nem “o mais vendido”", () => {
+    const DE_JOGO = [
+      /mais (vendid|escolhid|popular|comprad|amad)[oa]/i,
+      /surpresa|sorte(io)?\b|raspadinha|roleta/i,
+      /promoção|desconto|line-through|de R\$/i,
+    ];
+    for (const re of [...MENTIRAS_DE_VENDA, ...DE_JOGO])
+      expect({ re: String(re), achou: re.test(pagina) }).toEqual({ re: String(re), achou: false });
+  });
+
+  test("fora dela, só as portas conhecidas levam lá, e só com a chave", () => {
+    const portas = todos.filter((f) => !ehDosPacotes(f) && /["'`]\/sementinhas/.test(ler(f)));
+    expect(portas.map((f) => relative(RAIZ, f)).sort()).toEqual([
+      join("app", "(abas)", "quartinho.tsx"),
+      join("componentes", "recompensas", "ganhe-mais.tsx"),
+    ]);
+    for (const f of portas) expect(ler(f)).toContain("portasAbertas()");
+  });
+
+  test("com a chave desligada, ou no Modo Cuidado, a página não abre", () => {
+    const rota = ler(join(RAIZ, "app", "sementinhas.tsx"));
+    expect(rota).toContain("!paginaAberta() || perfil?.care_mode === true");
+    const bancada = ler(join(RAIZ, "lib", "sementinhas", "bancada.ts"));
+    expect(bancada).toContain("SEMENTINHAS_A_VENDA || ehBancada()");
+    expect(bancada).toContain('SEMENTINHAS_A_VENDA || parametroDaBancada("pacotes") === "1"');
+  });
+});
+
 describe("a tela do plano é honesta (3.1.2, 2.3.1, 5.6 e o CDC)", () => {
   const venda = PASTAS.flatMap((p) => arquivos(join(RAIZ, p))).filter(ehDaVenda);
   const tudo = venda.map(ler).join("\n");
@@ -127,14 +186,7 @@ describe("a tela do plano é honesta (3.1.2, 2.3.1, 5.6 e o CDC)", () => {
   });
 
   test("sem prova social inventada nem pressa falsa", () => {
-    const PROIBIDO = [
-      /\d[\d.]*\s*(mães|mamães|usuárias|gestantes|pessoas|avaliações|downloads)/i,
-      /junte-se a/i,
-      /★|⭐|estrelas na App Store|nota \d/i,
-      /depoimento/i,
-      /só hoje|somente hoje|acaba hoje|últimas horas|últimas vagas|oferta por tempo|contagem regressiva|expira em/i,
-    ];
-    for (const re of PROIBIDO)
+    for (const re of MENTIRAS_DE_VENDA)
       expect({ re: String(re), achou: re.test(tudo) }).toEqual({ re: String(re), achou: false });
   });
 });
