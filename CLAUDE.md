@@ -70,12 +70,18 @@ Nas palavras dele, ao mandar as telas de um app que converte muito bem: "um
 processo [...] onde a pessoa fica preenchendo informações, muitas informações.
 O aplicativo demonstra informações ali, validando que o aplicativo é bom".
 
-- **O funil** (`app/(entrada)/plano.tsx`, regras em `lib/plano/`): o último
-  slide da entrada leva a "Montar o meu plano"; a Bolha pergunta o nome, a
-  fase, a data, o bebê, como ela está, o que a preocupa, o que quer cultivar,
-  o tempo e o momento do dia, e mostra a cada tanto (a semana em letras
-  grandes, o "você não está sozinha", as horas de cuidado somadas, a
-  montagem, a diferença, o plano pronto). Salvar o plano é criar a conta.
+- ⚠️ **SÃO 13 TELAS, DA ABERTURA AO PLUS (pedido do dono, 23/12/2026)**:
+  "ficaram muitas telas, talvez em excesso [...] umas 13 [...] não tantas
+  perguntas, algo mais dinâmico". A abertura, os onze passos de `PASSOS`
+  (`lib/plano/passos.ts`) e o Plus. O que não muda o plano nem a venda não se
+  pergunta, e o aplauso é a reação da própria tela (a Bolha responde enquanto
+  ela digita, as horas somam enquanto ela escolhe), nunca uma tela a mais.
+  Pergunta nova entra no lugar de outra (`plano.test.ts` cobra a conta).
+- **O funil** (`app/(entrada)/plano.tsx`, regras em `lib/plano/`): a Bolha
+  pergunta o nome, a fase e a data, o bebê, como ela está, o que a preocupa, o
+  que quer cultivar, o tempo e o momento do dia, e mostra a semana em letras
+  grandes, o "você não está sozinha" e o plano pronto. Salvar o plano é criar
+  a conta.
 - Depois do cadastro, a porta (`app/index.tsx`) leva a `app/guardar-plano.tsx`
   (grava o perfil, o lembrete na hora escolhida, "o que muda", a revelação);
   quem não montou o plano continua no ritual.
@@ -116,6 +122,17 @@ O aplicativo demonstra informações ali, validando que o aplicativo é bom".
   O resto aparece com o cadeado, e o toque leva ao Plus naquela atividade
   (`useAcessoCompleto`, `Cadeado`, `irParaAOferta`). Só "Para vocês dois" fecha
   na porta. A carta das coisas boas que ela anotou é dela: nunca tem cadeado.
+- ⚠️ **O PLUS USA O QUE ELA ESCOLHEU, NUNCA O QUE ELA SENTE (23/12/2026)**: a
+  atividade que abre o carrossel vem do que ela quer cultivar
+  (`lib/assinatura/para-ela.ts`). O que ela contou sentir ou temer não entra na
+  venda: `para-ela.test.ts` proíbe nas telas do Plus.
+- ⚠️ **O PRESENTE DE QUEM ASSINA ESTÁ PRONTO E DESLIGADO (pedido do dono,
+  23/12/2026)**: mensal 300, anual 1.500 e vitalício 10.000 sementinhas
+  (`lib/assinatura/bonus.ts`), com a explicação de para que servem, uma vez só,
+  no primeiro pagamento. A chave é `PRESENTE_DO_PLUS` (`mobile/src/config.ts`
+  diz o que falta antes de ligar). Quem credita é a função `sementinhas` do
+  Supabase, e o banco decide quanto falta (`APLICAR_PRESENTE_DO_PLUS.sql`,
+  gerado de `bonus-sql.ts`). Mudou um número? A tela e o SQL mudam juntos.
 - **Os preços (decisão do dono)**: anual R$ 99,90, mensal R$ 34,90 e vitalício
   **R$ 249,90** (20/12/2026: ele pediu três vezes o anual, 299,90, e no mesmo dia
   voltou: "pode deixar o vitalício por 249,90"). A frase "O preço de 2 anos e
@@ -306,6 +323,18 @@ flor-de-bolhas.tsx`, 23/11/2026, o dono: "uma arte mais 3D, com movimentos,
   sabão que abrem em flor ao inspirar e se recolhem na Bolha ao soltar, no
   mesmo valor da respiração; o celular vibra no ritmo (`toquesDaFase`, em
   `lib/jornada/respiracao.ts`), com "Vibrar no ritmo" no menu.
+- ⚠️ **A MULHER DO MEXER E DO "PARA VOCÊS DOIS" É NAS CORES DO APP, E SE MOVE
+  COMO UM CORPO (pedido do dono, 23/12/2026)**: "não estou gostando dessa cor
+  verde da camisa", "movimentos cada vez mais fiéis ao corpo humano". A cor sai
+  de `scripts/preparar-poses.mjs` (`poses-receita.json`, `tingir-poses.js`), e o
+  movimento, das juntas medidas em cada pose (`juntas-das-poses.mjs`,
+  `mover-poses.mjs`, `articular-pose.js`; fontes em `mobile/arte/poses/`). Nunca
+  um arquivo de `assets/poses` retocado à mão. O membro
+  gira na junta, e o corpo não estica (`poses-do-mexer.test.ts`).
+- **As atividades ficam sobre o céu do app** (`horizonteDaAtividade`,
+  `palcoDoMexer`; a luz é `assets/luz.webp`, por `scripts/gerar-luz.mjs`), e as
+  conquistas têm figura do app, nunca emoji
+  (`componentes/figuras-das-conquistas.ts`).
 - **O cartão da semana segue o céu da hora** (`cartao-da-semana.tsx`,
   23/11/2026): o mesmo céu que ela vê no app, e não mais o pôr do sol fixo.
 - **O quartinho do bebê** (`app/(abas)/quartinho.tsx`, regras em

@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import Lock from "lucide-react-native/icons/lock";
@@ -7,6 +8,7 @@ import { ActivityIndicator, Animated, Platform, Pressable, Text, View } from "re
 import type { Raridade } from "@/lib/conquistas";
 import { Botao, Cartao, T, TituloDaSecao, toque } from "~/componentes/base";
 import { useMolaDeToque } from "~/componentes/movimento";
+import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { corDaRaridade } from "~/componentes/recompensas/cores";
 import { comAlfa } from "~/lib/cor";
 import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, sombra } from "~/tema";
@@ -29,19 +31,17 @@ export function vibrar(tipo: "sucesso" | "erro") {
 
 /**
  * A sementinha: a moeda do jogo, o 🌱 que a trilha já usa no placar (o emoji
- * é a moeda, e não um enfeite do rótulo). O `tinta` fica para quando a
- * moeda ganhar um desenho próprio; o emoji tem a cor dele.
+ * é a moeda, e não um enfeite do rótulo). Desde 23/12/2026 é o broto desenhado
+ * do fim dos exercícios, na tinta de quem o usa, e não mais o emoji do sistema.
  */
-export function Broto({ tamanho = 14 }: { tamanho?: number; tinta?: string }) {
-  return (
-    <Text
-      accessible={false}
-      allowFontScaling={false}
-      style={{ fontSize: tamanho, lineHeight: Math.round(tamanho * 1.25) }}
-    >
-      🌱
-    </Text>
-  );
+export function Broto({
+  tamanho = 14,
+  tinta = cor.sementinha,
+}: {
+  tamanho?: number;
+  tinta?: string;
+}) {
+  return <IconeSementinha cor={tinta} tamanho={Math.round(tamanho * 1.3)} />;
 }
 
 /**
@@ -167,19 +167,20 @@ function PilulaTocavel({
 }
 
 /**
- * A MEDALHA de uma conquista (como os Prêmios do Fitness): o círculo com o
- * emoji e o anel na cor da raridade — a épica no degradê do amanhecer. A
- * bloqueada é um círculo apagado, com o emoji a 30% e um cadeado; o texto
- * em volta continua pleno (quem apaga é a arte, nunca a letra).
+ * A MEDALHA de uma conquista (como os Prêmios do Fitness): o círculo com a
+ * figura da Casa e o anel na cor da raridade — a épica no degradê do amanhecer.
+ * A bloqueada é o mesmo círculo em branco translúcido, com a figura
+ * esmaecida e o cadeado: ela vê o que vai ganhar, e a sala não fica cinza.
  */
 export function Medalha({
-  emoji,
+  figura,
   raridade,
   tamanho = 76,
   anel = 3,
   bloqueada = false,
 }: {
-  emoji: string;
+  /** A arte, de `figuraDaConquista(chave)`. */
+  figura: number;
   raridade: Raridade;
   tamanho?: number;
   anel?: number;
@@ -188,17 +189,15 @@ export function Medalha({
   const r = corDaRaridade[raridade];
   const dentro = tamanho - anel * 2;
   const arte = (
-    <Text
-      allowFontScaling={false}
+    <Image
+      source={figura}
+      contentFit="contain"
       style={{
-        fontSize: Math.round(tamanho / 2),
-        lineHeight: Math.round(tamanho * 0.64),
-        textAlign: "center",
-        opacity: bloqueada ? 0.3 : 1,
+        width: Math.round(tamanho * 0.66),
+        height: Math.round(tamanho * 0.66),
+        opacity: bloqueada ? 0.42 : 1,
       }}
-    >
-      {emoji}
-    </Text>
+    />
   );
   const miolo = (
     <View
@@ -208,7 +207,7 @@ export function Medalha({
         borderRadius: dentro / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: bloqueada ? cor.apagado : r.fundo,
+        backgroundColor: r.fundo,
       }}
     >
       {arte}
@@ -223,10 +222,10 @@ export function Medalha({
             height: tamanho,
             borderRadius: tamanho / 2,
             borderWidth: anel,
-            borderColor: cor.trilho,
+            borderColor: comAlfa(cor.branco, 0.75),
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: cor.apagado,
+            backgroundColor: comAlfa(cor.branco, 0.5),
           }}
         >
           {arte}
@@ -339,16 +338,20 @@ export function SecaoComArte({
   titulo,
   direita,
 }: {
-  arte?: string;
+  /** A figura da seção (`FIGURA_DA_SECAO`). */
+  arte?: number;
   titulo: string;
   direita?: ReactNode;
 }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
       {arte ? (
-        <Text accessible={false} allowFontScaling={false} style={{ fontSize: 20, lineHeight: 26 }}>
-          {arte}
-        </Text>
+        <Image
+          accessible={false}
+          source={arte}
+          contentFit="contain"
+          style={{ width: 36, height: 36 }}
+        />
       ) : null}
       <View style={{ flex: 1 }}>
         <TituloDaSecao direita={direita}>{titulo}</TituloDaSecao>

@@ -9,7 +9,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import X from "lucide-react-native/icons/x";
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -24,9 +24,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
-import { Sobrelinha, toque, Tocavel } from "~/componentes/base";
-import { CEUS } from "~/componentes/ceu-vivo";
-import { corNoite } from "~/componentes/jornada/cores";
+import { Sobrelinha, TintaClara, toque, Tocavel } from "~/componentes/base";
+import { CEUS, CeuVivo, useFaseDoCeu, type Ceu } from "~/componentes/ceu-vivo";
+import {
+  corDaAtividade,
+  corNoite,
+  horizonteDaAtividade,
+  type NomeDaAtividade,
+} from "~/componentes/jornada/cores";
 import { BolhaViva, Entrada, type HumorDaBolha } from "~/componentes/movimento";
 import { Vidro } from "~/componentes/vidro";
 import { clarear, comAlfa, escurecer, misturar } from "~/lib/cor";
@@ -43,21 +48,27 @@ import {
   margem,
   sombra,
   sombraFlutuante,
+  veu,
 } from "~/tema";
 
 /**
  * AS PEÇAS DAS ATIVIDADES — Mexer, Meditar, a Carta, a Gratidão e as duas da
- * noite (Para vocês dois, Para dormir) têm o mesmo esqueleto: a luz do app no
+ * noite (Para vocês dois, Para dormir) têm o mesmo esqueleto: o céu do app no
  * fundo, a bolha falando ao lado, as escolhas com relevo, o botão de começar
  * fixo no pé e, na sessão, os controles flutuando ao alcance do polegar.
  *
  * O AMANHECER (18/11/2026, a vistoria): antes cada atividade era pintada com
  * a paleta Tailwind do site, num degradê que acabava em branco puro, com o
  * título e o texto na cor dela — quatro marcas de cor, e quem tocava "Começar"
- * no cartão verde caía em outro app. Agora o fundo é a luz do app, o texto é
- * a tinta ameixa, e a cor da atividade (`PaletaDaAtividade`) é só ACENTO: o
- * botão cheio, a escolha marcada, a ficha do ícone, o rótulo e o brilho atrás
- * da arte.
+ * no cartão verde caía em outro app. A cor da atividade (`PaletaDaAtividade`) é
+ * o botão cheio, a escolha marcada, a ficha do ícone e o rótulo.
+ *
+ * O CÉU (23/12/2026, o dono: "algumas páginas estão com esse visual um pouco
+ * muito apagado [...] uma repaginada visual"): o fundo era quase branco. Agora é
+ * o céu da hora, vivo, como na aula e nas abas, com o horizonte na cor da
+ * atividade. O texto SOLTO se escreve pelas peças daqui (`TituloDaAtividade`,
+ * `Secao`, `ApoioDaAtividade`, `LinkDaAtividade`), que leem a tinta do céu; o
+ * que mora num cartão claro continua na tinta do app.
  *
  * O MATERIAL (out/2026): os botões e as escolhas têm RELEVO — a face em cima
  * de um "lábio" mais escuro, que afunda quando o dedo aperta. O lábio é
@@ -80,9 +91,6 @@ export function materialDe(p: PaletaDaAtividade) {
     labioClaro: misturar(p.luz, p.acao, 0.22),
     /** O círculo claro atrás de um ícone. */
     ficha: p.luz,
-    /** Desligado: a face clara da própria paleta, com a letra na ação pela metade. */
-    faceApagada: p.luz,
-    letraApagada: comAlfa(p.acao, 0.5),
   };
 }
 
@@ -108,37 +116,27 @@ export function fecharAtividade() {
 /* ── O fundo ──────────────────────────────────────────────────────────── */
 
 /**
- * A LUZ DA ATIVIDADE: a mesma luz de estúdio do app (`FundoDeLuz`), com a cor
- * da atividade no lugar do lilás — pêssego no alto à esquerda, a luz dela no
- * alto à direita, rosé embaixo. Nunca chega ao branco puro. Parada, em SVG.
+ * O CÉU EM QUE A ATIVIDADE ESTÁ: é dele que o texto solto tira a tinta. `null`
+ * fora das atividades, dentro de um cartão claro (`SobreOPapel`) e nas folhas.
  */
-const LuzDaAtividade = memo(function LuzDaAtividade({ tom }: { tom: string }) {
-  /* Na web os ids de degradê são do documento inteiro: um por cor. */
-  const id = tom.replace(/[^0-9a-z]/gi, "");
+const CeuDaAtividade = createContext<Ceu | null>(null);
+export const useCeuDaAtividade = () => useContext(CeuDaAtividade);
+/** A cor em que o fundo termina embaixo: é nela que a rolagem se desfaz no rodapé. */
+const HorizonteDoFundo = createContext<string>(luz.base);
+
+/** Um cartão claro (ou uma folha) sobre o céu: ali dentro a tinta volta à do app. */
+export function SobreOPapel({ children }: { children: ReactNode }) {
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <RadialGradient id={`atv-pessego-${id}`} cx="0%" cy="0%" r="62%">
-            <Stop offset="0" stopColor={luz.pessego} stopOpacity={0.85} />
-            <Stop offset="1" stopColor={luz.pessego} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`atv-tom-${id}`} cx="100%" cy="4%" r="70%">
-            <Stop offset="0" stopColor={tom} stopOpacity={0.9} />
-            <Stop offset="1" stopColor={tom} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`atv-rose-${id}`} cx="22%" cy="100%" r="58%">
-            <Stop offset="0" stopColor={luz.rose} stopOpacity={0.6} />
-            <Stop offset="1" stopColor={luz.rose} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#atv-pessego-${id})`} />
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#atv-tom-${id})`} />
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#atv-rose-${id})`} />
-      </Svg>
-    </View>
+    <CeuDaAtividade.Provider value={null}>
+      <TintaClara.Provider value={false}>{children}</TintaClara.Provider>
+    </CeuDaAtividade.Provider>
   );
-});
+}
+
+const nomeDa = (p: PaletaDaAtividade) =>
+  (Object.keys(corDaAtividade) as NomeDaAtividade[]).find(
+    (n) => corDaAtividade[n].acao === p.acao,
+  ) ?? "meditar";
 
 /**
  * A ÁREA SEGURA, pela medida do aparelho. ⚠️ O `SafeAreaView` nativo se mede no
@@ -166,7 +164,10 @@ export function AreaSegura({
   );
 }
 
-/** O fundo de todas as etapas de uma atividade: a luz, e a área segura por dentro. */
+/**
+ * O fundo de todas as etapas de uma atividade: o céu da hora, que desce até a
+ * cor dela, e a área segura por dentro.
+ */
 export function FundoDaAtividade({
   paleta,
   children,
@@ -176,11 +177,27 @@ export function FundoDaAtividade({
   children: ReactNode;
   bordas?: Edge[];
 }) {
+  const fase = useFaseDoCeu();
+  const ceu = CEUS[fase];
+  const horizonte = horizonteDaAtividade[nomeDa(paleta)][ceu.claro ? "dia" : "noite"];
   return (
-    <View style={{ flex: 1, backgroundColor: luz.base }}>
-      <LuzDaAtividade tom={paleta.luz} />
-      <AreaSegura bordas={bordas}>{children}</AreaSegura>
-    </View>
+    <CeuDaAtividade.Provider value={ceu}>
+      <TintaClara.Provider value={!ceu.claro}>
+        <HorizonteDoFundo.Provider value={horizonte}>
+          <View style={{ flex: 1, backgroundColor: horizonte }}>
+            <StatusBar style={ceu.claro ? "dark" : "light"} animated />
+            <CeuVivo fase={fase} />
+            <LinearGradient
+              pointerEvents="none"
+              colors={[comAlfa(horizonte, 0), comAlfa(horizonte, 0.56), comAlfa(horizonte, 0.9)]}
+              locations={[0.24, 0.62, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+            <AreaSegura bordas={bordas}>{children}</AreaSegura>
+          </View>
+        </HorizonteDoFundo.Provider>
+      </TintaClara.Provider>
+    </CeuDaAtividade.Provider>
   );
 }
 
@@ -302,7 +319,7 @@ export function BotaoRedondo({
 export function TopoDaAtividade({
   aoFechar = fecharAtividade,
   voltar,
-  escuro,
+  escuro: pedido,
   meio,
   direita,
 }: {
@@ -312,6 +329,8 @@ export function TopoDaAtividade({
   meio?: ReactNode;
   direita?: ReactNode;
 }) {
+  const ceu = useCeuDaAtividade();
+  const escuro = pedido ?? (ceu ? !ceu.claro : false);
   const tinta = escuro ? cor.branco : cor.texto;
   return (
     <View
@@ -341,7 +360,8 @@ export function TopoDaAtividade({
 
 /**
  * A CÁPSULA DE PROGRESSO em segmentos (os movimentos, as linhas da carta):
- * os feitos na ação, o de agora pela metade, os que faltam no trilho.
+ * os feitos na ação, o de agora pela metade, os que faltam no trilho. Sobre o
+ * céu, em branco, como os passos da aula.
  */
 export function Segmentos({
   paleta,
@@ -356,6 +376,10 @@ export function Segmentos({
   altura?: number;
   rotulo?: string;
 }) {
+  const ceu = useCeuDaAtividade();
+  const [feito, agora, falta] = ceu
+    ? [cor.branco, comAlfa(cor.branco, 0.72), comAlfa(ceu.tinta, 0.24)]
+    : [paleta.acao, comAlfa(paleta.acao, 0.45), cor.trilho];
   return (
     <View
       accessible={!!rotulo}
@@ -369,8 +393,7 @@ export function Segmentos({
             flex: 1,
             height: altura,
             borderRadius: altura / 2,
-            backgroundColor:
-              i < atual ? paleta.acao : i === atual ? comAlfa(paleta.acao, 0.45) : cor.trilho,
+            backgroundColor: i < atual ? feito : i === atual ? agora : falta,
           }}
         />
       ))}
@@ -415,7 +438,8 @@ export function Brilho({ tamanho, tinta = "#ffffff" }: { tamanho: number; tinta?
 /**
  * O balão: branco, com a sombra do material, e a ponta virada para quem fala.
  * Na noite (`escuro`), o material escuro e opaco da noite, com a letra clara:
- * um balão branco acendia uma pastilha no céu de quem quer dormir.
+ * um balão branco acendia uma pastilha no céu de quem quer dormir. Em todo o
+ * resto, o violeta da conversa: a voz da Bolha tem uma cor só no app.
  */
 function Balao({
   fala,
@@ -426,7 +450,12 @@ function Balao({
   ponta: "cima" | "esquerda";
   escuro?: boolean;
 }) {
-  const fundo = escuro ? corNoite.balao : cor.branco;
+  const ceu = useCeuDaAtividade();
+  const fundo = escuro
+    ? corNoite.balao
+    : (ceu?.claro ?? true)
+      ? veu.balaoDaTrilhaDeDia
+      : veu.balaoDaTrilha;
   return (
     <View style={ponta === "esquerda" ? { flex: 1, justifyContent: "center" } : null}>
       <View
@@ -447,7 +476,7 @@ function Balao({
             textAlign: ponta === "cima" ? "center" : "left",
             ...fonte.media,
             ...escala.legenda,
-            color: escuro ? corNoite.textoForte : cor.textoCorpo,
+            color: escuro ? corNoite.textoForte : cor.branco,
           }}
         >
           {fala}
@@ -521,14 +550,21 @@ export function BolhaComBalao({
 function EsqueletoDaAbertura({ paleta }: { paleta: PaletaDaAtividade }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md + 2 }}>
-      <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: paleta.luz }} />
+      <View
+        style={{
+          width: 88,
+          height: 88,
+          borderRadius: 44,
+          backgroundColor: comAlfa(paleta.luz, 0.6),
+        }}
+      />
       <View
         style={{
           flex: 1,
           height: 64,
           borderRadius: canto.dentro,
           ...curva,
-          backgroundColor: luz.cartao,
+          backgroundColor: comAlfa(cor.branco, 0.3),
         }}
       />
     </View>
@@ -536,7 +572,7 @@ function EsqueletoDaAbertura({ paleta }: { paleta: PaletaDaAtividade }) {
 }
 
 /**
- * CARREGANDO: a luz da atividade desde o primeiro quadro (o fundo não pisca de
+ * CARREGANDO: o céu da atividade desde o primeiro quadro (o fundo não pisca de
  * uma cor para outra durante a entrada da tela) e o esqueleto da abertura por
  * cima. A roda só aparece se passar de 400 ms.
  */
@@ -589,22 +625,25 @@ export function TituloDaAtividade({
   centro,
   escuro,
   figura,
+  topo = espaco.xl,
 }: {
   children: string;
   centro?: boolean;
   escuro?: boolean;
   figura?: number;
+  topo?: number;
 }) {
+  const ceu = useCeuDaAtividade();
   const titulo = (
     <Text
       accessibilityRole="header"
       style={{
-        ...(figura ? { flex: 1 } : { marginTop: espaco.xl }),
+        ...(figura ? { flex: 1 } : { marginTop: topo }),
         textAlign: centro ? "center" : "left",
         ...fonte.display,
         ...escala.titulo1,
         letterSpacing: -0.2,
-        color: escuro ? corNoite.texto : cor.texto,
+        color: escuro ? corNoite.texto : (ceu?.tinta ?? cor.texto),
       }}
     >
       {children}
@@ -621,7 +660,7 @@ export function TituloDaAtividade({
       }}
     >
       {titulo}
-      <ArteDaLinha fonte={figura} tamanho={96} />
+      <ArteDaLinha fonte={figura} tamanho={112} />
     </View>
   );
 }
@@ -634,7 +673,96 @@ export function SobrelinhaDaAtividade({
   paleta: PaletaDaAtividade;
   children: ReactNode;
 }) {
-  return <Sobrelinha tinta={paleta.acao}>{children}</Sobrelinha>;
+  const ceu = useCeuDaAtividade();
+  return (
+    <Sobrelinha tinta={ceu ? (ceu.claro ? ceu.tinta : ceu.sec) : paleta.acao}>
+      {children}
+    </Sobrelinha>
+  );
+}
+
+/** O texto de apoio SOLTO (fora de cartão): a segunda tinta do céu. */
+export function ApoioDaAtividade({
+  children,
+  centro,
+  nota,
+  topo = 0,
+}: {
+  children: ReactNode;
+  centro?: boolean;
+  /** Miúdo (13): a linha do pé. */
+  nota?: boolean;
+  topo?: number;
+}) {
+  const ceu = useCeuDaAtividade();
+  return (
+    <Text
+      style={{
+        marginTop: topo,
+        textAlign: centro ? "center" : "left",
+        ...fonte.media,
+        ...(nota ? escala.nota : escala.legenda),
+        color: ceu?.sec ?? cor.textoApagado,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * O LINK SOLTO ("Ver todas", "Escolher outra"): uma pílula clara, porque letra
+ * colorida direto sobre o céu não se lê. À noite, o vidro com a letra branca.
+ */
+export function LinkDaAtividade({
+  texto,
+  tinta,
+  aoTocar,
+  rotuloAcessivel,
+  antes,
+  depois,
+}: {
+  texto: string;
+  /** A ação da atividade. */
+  tinta: string;
+  aoTocar: () => void;
+  rotuloAcessivel?: string;
+  antes?: (cor: string) => ReactNode;
+  depois?: (cor: string) => ReactNode;
+}) {
+  const ceu = useCeuDaAtividade();
+  const noite = !!ceu && !ceu.claro;
+  const letra = noite ? cor.branco : tinta;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotuloAcessivel ?? texto}
+      onPress={() => {
+        toque();
+        aoTocar();
+      }}
+      style={({ pressed }) => ({
+        marginTop: espaco.md,
+        alignSelf: "center",
+        minHeight: ALVO_MINIMO,
+        borderRadius: canto.pilula,
+        ...curva,
+        paddingHorizontal: espaco.lg + 2,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: noite ? comAlfa(cor.branco, 0.16) : comAlfa(cor.branco, 0.94),
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      {antes?.(letra)}
+      <Text style={{ flexShrink: 1, ...fonte.forte, ...escala.legenda, color: letra }}>
+        {texto}
+      </Text>
+      {depois?.(letra)}
+    </Pressable>
+  );
 }
 
 /**
@@ -650,6 +778,7 @@ export function Secao({
   topo?: number;
   escuro?: boolean;
 }) {
+  const ceu = useCeuDaAtividade();
   return (
     <Text
       accessibilityRole="header"
@@ -658,7 +787,7 @@ export function Secao({
         marginBottom: espaco.md,
         ...fonte.forte,
         ...escala.manchete,
-        color: escuro ? corNoite.texto : cor.texto,
+        color: escuro ? corNoite.texto : (ceu?.tinta ?? cor.texto),
       }}
     >
       {children}
@@ -716,7 +845,7 @@ export function Superficie({
         ...estilo,
       }}
     >
-      {children}
+      <SobreOPapel>{children}</SobreOPapel>
     </View>
   );
 }
@@ -730,7 +859,6 @@ export function Superficie({
  */
 export function BotaoDaAtividade({
   cor: tinta,
-  luz: faceClara,
   rotulo,
   aoTocar,
   desabilitado,
@@ -741,8 +869,6 @@ export function BotaoDaAtividade({
   vibrar = true,
 }: {
   cor: string;
-  /** A luz da paleta: a face do botão desligado (sem ela, a cor clareada). */
-  luz?: string;
   rotulo: string;
   aoTocar: () => void;
   desabilitado?: boolean;
@@ -754,12 +880,12 @@ export function BotaoDaAtividade({
   /** `false` quando a própria ação vibra do seu jeito (o acerto e o erro da aula). */
   vibrar?: boolean;
 }) {
-  /* Desabilitado, o botão fica na face clara da própria cor, com a letra na
-     cor pela metade — e não a cor cheia com transparência, que virava um tom
-     de barro sobre o fundo. */
+  /* Desabilitado, o botão é a própria cor, clareada e opaca, sem o brilho e com
+     a letra branca. Era a face quase branca com a letra pela metade, e parecia um
+     botão que não carregou ("um pouco apagado", o dono, 23/12/2026). */
   const apagado = !!desabilitado && !claro;
-  const face = apagado ? (faceClara ?? clarear(tinta, 0.84)) : tinta;
-  const labio = claro || apagado ? misturar(face, tinta, 0.2) : escurecer(tinta, 0.28);
+  const face = apagado ? clarear(tinta, 0.34) : tinta;
+  const labio = apagado ? clarear(tinta, 0.18) : escurecer(tinta, 0.28);
   const off = desabilitado || carregando;
   return (
     <Pressable
@@ -800,7 +926,7 @@ export function BotaoDaAtividade({
         {claro || apagado ? null : (
           <LinearGradient
             pointerEvents="none"
-            colors={[clarear(face, 0.18), face]}
+            colors={[clarear(face, 0.12), face]}
             style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
           />
         )}
@@ -810,7 +936,7 @@ export function BotaoDaAtividade({
             ...fonte.forte,
             fontSize: claro ? 16 : 17,
             lineHeight: 22,
-            color: claro ? tinta : apagado ? comAlfa(tinta, 0.5) : cor.branco,
+            color: claro ? tinta : cor.branco,
           }}
         >
           {rotulo}
@@ -1133,11 +1259,12 @@ export const FOLGA_DO_RODAPE = 112;
  * faixa opaca (era um retângulo branco cortando a luz).
  */
 export function RodapeDaAtividade({ children }: { children: ReactNode }) {
+  const horizonte = useContext(HorizonteDoFundo);
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       <LinearGradient
         pointerEvents="none"
-        colors={[comAlfa(luz.base, 0), comAlfa(luz.base, 0.9), comAlfa(luz.base, 0.96)]}
+        colors={[comAlfa(horizonte, 0), comAlfa(horizonte, 0.9), comAlfa(horizonte, 0.98)]}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -1287,77 +1414,79 @@ export function FolhaDaAtividade({
       animationType="slide"
       onRequestClose={aoFechar}
     >
-      <View style={{ flex: 1, backgroundColor: luz.base }}>
-        <View style={{ alignItems: "center", paddingTop: 6 }}>
+      <SobreOPapel>
+        <View style={{ flex: 1, backgroundColor: luz.base }}>
+          <View style={{ alignItems: "center", paddingTop: 6 }}>
+            <View
+              style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: cor.trilho }}
+              accessible={false}
+            />
+          </View>
           <View
-            style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: cor.trilho }}
-            accessible={false}
-          />
-        </View>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: margem.tela,
-            minHeight: 52,
-          }}
-        >
-          <View style={{ width: 80 }} />
-          <Text
-            accessibilityRole="header"
             style={{
-              flex: 1,
-              textAlign: "center",
-              ...fonte.forte,
-              ...escala.manchete,
-              color: cor.texto,
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: margem.tela,
+              minHeight: 52,
             }}
           >
-            {titulo}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Pronto"
-            onPress={() => {
-              toque();
-              aoFechar();
+            <View style={{ width: 80 }} />
+            <Text
+              accessibilityRole="header"
+              style={{
+                flex: 1,
+                textAlign: "center",
+                ...fonte.forte,
+                ...escala.manchete,
+                color: cor.texto,
+              }}
+            >
+              {titulo}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Pronto"
+              onPress={() => {
+                toque();
+                aoFechar();
+              }}
+              hitSlop={8}
+              style={({ pressed }) => ({
+                width: 80,
+                minHeight: ALVO_MINIMO,
+                alignItems: "flex-end",
+                justifyContent: "center",
+                opacity: pressed ? 0.55 : 1,
+              })}
+            >
+              <Text style={{ ...fonte.forte, ...escala.manchete, color: paleta.acao }}>Pronto</Text>
+            </Pressable>
+          </View>
+          {nota ? (
+            <Text
+              style={{
+                paddingHorizontal: margem.foco,
+                textAlign: "center",
+                ...fonte.normal,
+                ...escala.nota,
+                color: cor.textoApagado,
+              }}
+            >
+              {nota}
+            </Text>
+          ) : null}
+          <ScrollView
+            contentContainerStyle={{
+              paddingHorizontal: margem.tela,
+              paddingTop: espaco.lg,
+              paddingBottom: Math.max(insets.bottom, espaco.lg) + espaco.xl,
+              gap: espaco.lg,
             }}
-            hitSlop={8}
-            style={({ pressed }) => ({
-              width: 80,
-              minHeight: ALVO_MINIMO,
-              alignItems: "flex-end",
-              justifyContent: "center",
-              opacity: pressed ? 0.55 : 1,
-            })}
           >
-            <Text style={{ ...fonte.forte, ...escala.manchete, color: paleta.acao }}>Pronto</Text>
-          </Pressable>
+            {children}
+          </ScrollView>
         </View>
-        {nota ? (
-          <Text
-            style={{
-              paddingHorizontal: margem.foco,
-              textAlign: "center",
-              ...fonte.normal,
-              ...escala.nota,
-              color: cor.textoApagado,
-            }}
-          >
-            {nota}
-          </Text>
-        ) : null}
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: margem.tela,
-            paddingTop: espaco.lg,
-            paddingBottom: Math.max(insets.bottom, espaco.lg) + espaco.xl,
-            gap: espaco.lg,
-          }}
-        >
-          {children}
-        </ScrollView>
-      </View>
+      </SobreOPapel>
     </Modal>
   );
 }

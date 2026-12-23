@@ -1,7 +1,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Text, View } from "react-native";
+import { Keyboard, Platform, View, type ScrollView } from "react-native";
 import { Botao } from "~/componentes/base";
 import {
   CampoNoVeu,
@@ -14,20 +14,35 @@ import {
   TextoNoVeu,
   TopoDoPasso,
 } from "~/componentes/entrada";
-import { BarraDoPlano, OpcaoDoPlano, PerguntaDoPlano } from "~/componentes/plano/pecas";
 import {
-  VitrineDaDiferenca,
-  VitrineDaMontagem,
-  VitrineDaSemana,
-  VitrineDasHoras,
-  VitrineDoAcolhimento,
-  VitrineDoPlanoPronto,
-  VitrineDoPrazer,
-  VitrineDoRitmo,
+  FIGURA_DA_FASE,
+  FIGURA_DA_PREOCUPACAO,
+  FIGURA_DO_MOMENTO,
+  FIGURA_DO_PILAR,
+  FIGURA_DO_SENTIR,
+} from "~/componentes/figuras-do-plano";
+import { Entrada } from "~/componentes/movimento";
+import {
+  BarraDoPlano,
+  CartaoDaResposta,
+  ChaveDoLembrete,
+  GradeDeRespostas,
+  LadrilhoDaResposta,
+  PerguntaDoPlano,
+  PilulaDaResposta,
+  SegmentosDaResposta,
+} from "~/componentes/plano/pecas";
+import {
   ResumoDoPlano,
+  SomaDoTempo,
+  VitrineDaSemana,
+  VitrineDoAcolhimento,
+  VitrineDoPlano,
 } from "~/componentes/plano/vitrines";
 import { appleDisponivel, entrarComApple } from "~/lib/apple";
 import { gravarJson, lerJson } from "~/lib/armazem";
+import { vendaLigada } from "~/lib/assinatura/bancada";
+import { AVISO_MEDICO } from "~/lib/aviso-medico";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import {
   mascaraDeData,
@@ -36,21 +51,19 @@ import {
   recusaDaDum,
   recusaDoUltrassom,
 } from "~/lib/datas";
-import { proximoApelido } from "~/lib/plano/apelidos";
+import { apelidosParaEscolher } from "~/lib/plano/apelidos";
 import {
   aulasDoPlano,
   conteudoDoApp,
   diasDoPlano,
   linhaDoTempo,
-  marcosDaCurva,
   minutosDoPlano,
-  type LinhaDoTempo,
 } from "~/lib/plano/numeros";
 import {
   ehPasso,
   falaDoPasso,
   linhasDoAcolhimento,
-  OPCOES_DA_AMIGA,
+  MOMENTO_NA_FRASE,
   OPCOES_DA_DATA,
   OPCOES_DA_FASE,
   OPCOES_DO_MOMENTO,
@@ -59,7 +72,7 @@ import {
   OPCOES_DO_TEMPO,
   opcoesDaPreocupacao,
   PASSOS,
-  PASSOS_SEM_VOLTAR,
+  PASSOS_DE_UM_TOQUE,
   passoPronto,
   progressoDoPasso,
   type Passo,
@@ -68,32 +81,29 @@ import {
   alternar,
   alternarPreocupacao,
   CHAVE_DO_PLANO_SEM_CONTA,
+  HORA_DO_MOMENTO,
   lerRespostas,
   RESPOSTAS_VAZIAS,
   type RespostasDoPlano,
 } from "~/lib/plano/respostas";
-import {
-  itensDaMontagem,
-  linhasDaDiferenca,
-  numeroDoTempo,
-  pecasDoPlano,
-  resumoDoPlano,
-} from "~/lib/plano/vitrine";
-import { espaco, veu } from "~/tema";
+import { horaNaFrase, numeroDoTempo, pecasDoPlano, resumoDoPlano } from "~/lib/plano/vitrine";
+import { espaco } from "~/tema";
 
 /**
- * MONTAR O MEU PLANO — o funil antes da conta (20/11/2026).
+ * MONTAR O MEU PLANO — o funil antes da conta (20/11/2026; encurtado em
+ * 23/12/2026).
  *
  * O dono mandou as telas de um app que converte muito bem na App Store: "um
- * processo [...] onde a pessoa fica preenchendo informações, muitas
- * informações. O aplicativo demonstra informações ali, validando que o
- * aplicativo é bom. Isso acaba criando um convencimento [...] até pelo
- * trabalho que ela já teve". Aqui, adaptado ao app de bem-estar materno: a
- * Bolha pergunta (o nome, a fase, a data, o bebê, como ela está, o que a
- * preocupa, o que quer cultivar, o tempo e o momento do dia), MOSTRA a cada
- * tanto (a semana em letras grandes, o "você não está sozinha", as horas de
- * cuidado somadas, a montagem, a diferença) e termina no plano pronto, com os
- * números dela. Salvar o plano é criar a conta.
+ * processo [...] onde a pessoa fica preenchendo informações [...] O aplicativo
+ * demonstra informações ali, validando que o aplicativo é bom". Um mês depois:
+ * "ficaram muitas telas, talvez em excesso [...] o ideal seria ali umas 13 [...]
+ * não tantas perguntas, algo mais dinâmico". Hoje são onze passos (com a
+ * abertura e o Plus, treze telas): a ordem e o porquê moram em
+ * `lib/plano/passos.ts`.
+ *
+ * O dinâmico: a Bolha reage enquanto ela digita, a resposta de um toque só já
+ * leva à próxima, as horas somam enquanto ela escolhe, e a montagem vira o
+ * plano pronto no mesmo lugar.
  *
  * ⚠️ O que a referência fazia e o app NÃO faz: número inventado ("junte-se a
  * 58.364 mães", "4,8 · 1.148 avaliações", "economiza R$ 1.500"). Todo número
@@ -104,16 +114,36 @@ import { espaco, veu } from "~/tema";
  * index.tsx`) leva a `app/guardar-plano.tsx`, que grava o perfil.
  *
  * Bancada: /plano?bancada=1 · `&passo=<nome do passo>` abre num passo, já com
- * respostas de exemplo (Marina, 30/05/2026, Helena) · `&fase=nasceu` (com
- * `&data=dd/mm/aaaa`) o caminho de depois do parto.
+ * respostas de exemplo (Marina, 30/05/2026, Helena) · `&vazio=1` o passo ainda
+ * sem resposta · `&fase=nasceu` (com `&data=dd/mm/aaaa`) o caminho de depois do
+ * parto.
  */
+
+/** Quanto a resposta de um toque fica acesa antes de a tela andar. */
+const ACENDE_MS = 420;
+
+/** O valor depois que ela parou de digitar: a Bolha não reage a cada letra. */
+function useQuandoParar(valor: string, ms = 450): string {
+  const [parado, setParado] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setParado(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return parado;
+}
+
 export default function MontarOPlano() {
   const [r, setR] = useState<RespostasDoPlano | null>(null);
   const [passo, setPasso] = useState<Passo>("nome");
   const [direcao, setDirecao] = useState<1 | -1>(1);
   const [erro, setErro] = useState<{ texto: string; vez: number; campo?: string } | null>(null);
   const [comApple, setComApple] = useState(Platform.OS === "ios");
+  const [sugestoes, setSugestoes] = useState(() => apelidosParaEscolher([], Math.random));
   const vezes = useRef(0);
+  const rolagem = useRef<ScrollView>(null);
+  const andar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nomeParado = useQuandoParar(r?.nome ?? "");
+  const bebeParado = useQuandoParar(r?.bebe ?? "");
 
   useEffect(() => {
     void appleDisponivel().then((ok) => {
@@ -130,6 +160,7 @@ export default function MontarOPlano() {
     });
     return () => {
       vivo = false;
+      if (andar.current) clearTimeout(andar.current);
     };
   }, []);
 
@@ -141,6 +172,9 @@ export default function MontarOPlano() {
   const nome = r.nome.trim().split(/\s+/)[0] ?? "";
   const conteudo = conteudoDoApp({ posParto: !gravida });
   const aulas = t ? aulasDoPlano(t) : 0;
+  /* No fim do plano (passou da data provável, ou das 12 semanas), somar "5
+     minutos até a data provável" soaria pouco: a soma vira o ritmo de cada dia. */
+  const noFim = t != null && diasDoPlano(t) < 14;
 
   function mudar(m: Partial<RespostasDoPlano>) {
     setErro(null);
@@ -158,6 +192,7 @@ export default function MontarOPlano() {
 
   function irPara(p: Passo | undefined, dir: 1 | -1) {
     if (!p) return;
+    if (andar.current) clearTimeout(andar.current);
     setErro(null);
     setDirecao(dir);
     setPasso(p);
@@ -192,16 +227,26 @@ export default function MontarOPlano() {
 
   function avancar() {
     if (!r) return;
-    if (passo === "data") {
+    if (passo === "fase") {
       const recusa =
         recusaDaData() ??
         (linhaDoTempo(r) ? null : { texto: RECADO_DA_DATA.formato, campo: "data" });
       if (recusa) return errar(recusa.texto, recusa.campo);
     }
-    if (passo === "diferenca" || passo === "pronto")
-      mudar({ completoEm: new Date().toISOString() });
     irPara(PASSOS[indice + 1], 1);
   }
+
+  /** A resposta de um toque só: acende, e a tela anda sozinha. */
+  function responder(m: Partial<RespostasDoPlano>) {
+    mudar(m);
+    if (!PASSOS_DE_UM_TOQUE.has(passo)) return;
+    if (andar.current) clearTimeout(andar.current);
+    andar.current = setTimeout(() => irPara(PASSOS[indice + 1], 1), ACENDE_MS);
+  }
+
+  /** O que a resposta abriu embaixo aparece, em vez de ficar sob o botão ou o teclado. */
+  const mostrarOFim = (ms = 120) =>
+    setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), ms);
 
   function voltar() {
     if (indice === 0) {
@@ -209,9 +254,7 @@ export default function MontarOPlano() {
       else router.replace("/entrar");
       return;
     }
-    let i = indice - 1;
-    while (i > 0 && PASSOS_SEM_VOLTAR.has(PASSOS[i]!)) i -= 1;
-    irPara(PASSOS[i], -1);
+    irPara(PASSOS[indice - 1], -1);
   }
 
   async function apple() {
@@ -229,12 +272,15 @@ export default function MontarOPlano() {
     tremer: erroEm(campo)?.vez,
   });
 
-  const fala = falaDoPasso(passo, r);
+  /* A reação ao que ela digita espera ela parar. */
+  const fala = falaDoPasso(passo, { ...r, nome: nomeParado || r.nome, bebe: bebeParado });
   const pronto = passoPronto(passo, r);
+  const montado = r.completoEm != null;
 
   /* ── O pé de cada passo ── */
   let pe: ReactNode;
-  if (passo === "montando") pe = null;
+  /* A resposta de um toque só não tem botão, a não ser para quem voltou a ela. */
+  if (PASSOS_DE_UM_TOQUE.has(passo) && !pronto) pe = null;
   else if (passo === "conta")
     pe = (
       <>
@@ -263,14 +309,14 @@ export default function MontarOPlano() {
         {erro && !erro.campo ? <ErroNoVeu>{erro.texto}</ErroNoVeu> : null}
         <Botao
           rotulo={
-            passo === "pronto"
-              ? "Salvar o meu plano"
-              : passo === "diferenca"
-                ? "Ver o meu plano"
-                : "Continuar"
+            passo !== "plano"
+              ? "Continuar"
+              : montado
+                ? "Salvar o meu plano"
+                : "Montando o seu plano…"
           }
           tamanho="grande"
-          desabilitado={!pronto}
+          desabilitado={!pronto || (passo === "plano" && !montado)}
           aoTocar={avancar}
           estilo={{ minHeight: 56 }}
         />
@@ -292,9 +338,9 @@ export default function MontarOPlano() {
       <MolduraDoPasso
         chave={passo}
         direcao={direcao}
-        centro={passo === "prazer" || passo === "montando"}
+        refDaRolagem={rolagem}
         topo={
-          <TopoDoPasso aoVoltar={voltar} semVoltar={passo === "montando"}>
+          <TopoDoPasso aoVoltar={voltar}>
             <BarraDoPlano fracao={progressoDoPasso(passo)} />
           </TopoDoPasso>
         }
@@ -325,87 +371,93 @@ export default function MontarOPlano() {
           />
         ) : null}
 
-        {passo === "prazer" ? <VitrineDoPrazer nome={nome} /> : null}
-
         {passo === "fase" ? (
-          <View style={{ gap: espaco.sm }}>
-            {OPCOES_DA_FASE.map((o) => (
-              <OpcaoDoPlano
-                key={o.valor}
-                rotulo={o.rotulo}
-                icone={o.icone}
-                marcada={r.fase === o.valor}
-                aoTocar={() =>
-                  mudar({
-                    fase: o.valor,
-                    modo: o.valor === "nasceu" ? "nasceu" : r.modo === "nasceu" ? "dum" : r.modo,
-                    preocupacoes: [],
-                  })
-                }
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {passo === "data" ? (
           <>
-            {gravida ? (
-              <View style={{ gap: espaco.sm }}>
-                {OPCOES_DA_DATA.map((o) => (
-                  <OpcaoDoPlano
-                    key={o.valor}
-                    rotulo={o.rotulo}
-                    icone={o.icone}
-                    marcada={r.modo === o.valor}
-                    aoTocar={() => mudar({ modo: o.valor })}
+            <GradeDeRespostas>
+              {OPCOES_DA_FASE.map((o) => (
+                <CartaoDaResposta
+                  key={o.valor}
+                  rotulo={o.rotulo}
+                  figura={FIGURA_DA_FASE[o.valor]}
+                  marcada={r.fase === o.valor}
+                  dica="Escolher abre a data, logo abaixo"
+                  aoTocar={() => {
+                    if (r.fase === o.valor) return;
+                    mudar({
+                      fase: o.valor,
+                      modo: o.valor === "nasceu" ? "nasceu" : r.modo === "nasceu" ? "dum" : r.modo,
+                      preocupacoes: [],
+                      completoEm: null,
+                    });
+                    mostrarOFim();
+                  }}
+                />
+              ))}
+            </GradeDeRespostas>
+            {r.fase ? (
+              <Entrada key={r.fase} deslocamento={14} estilo={{ gap: espaco.md }}>
+                {gravida ? (
+                  <SegmentosDaResposta
+                    opcoes={OPCOES_DA_DATA}
+                    valor={r.modo === "us" ? "us" : "dum"}
+                    aoEscolher={(modo) => mudar({ modo })}
                   />
-                ))}
-              </View>
-            ) : null}
-            <CampoNoVeu
-              rotulo={
-                !gravida
-                  ? "Data do nascimento"
-                  : r.modo === "us"
-                    ? "Data do ultrassom"
-                    : "Primeiro dia da última menstruação"
-              }
-              value={r.data}
-              onChangeText={(v) => mudar({ data: mascaraDeData(v) })}
-              placeholder="dd/mm/aaaa"
-              keyboardType="number-pad"
-              maxLength={10}
-              dica={r.modo === "us" && gravida ? undefined : "Dá para corrigir depois, no Perfil."}
-              {...campoComErro("data")}
-            />
-            {gravida && r.modo === "us" ? (
-              <>
-                <View style={{ flexDirection: "row", gap: espaco.md }}>
-                  <View style={{ flex: 1 }}>
-                    <CampoNoVeu
-                      rotulo="Semanas"
-                      value={r.semanasUs}
-                      onChangeText={(v) => mudar({ semanasUs: v.replace(/\D/g, "").slice(0, 2) })}
-                      keyboardType="number-pad"
-                      placeholder="12"
-                      {...campoComErro("semanas")}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <CampoNoVeu
-                      rotulo="Dias"
-                      value={r.diasUs}
-                      onChangeText={(v) => mudar({ diasUs: v.replace(/\D/g, "").slice(0, 1) })}
-                      keyboardType="number-pad"
-                      placeholder="0"
-                      {...campoComErro("dias")}
-                    />
-                  </View>
-                </View>
-                <TextoNoVeu nivel="legenda">
-                  Use as semanas e os dias que estão no laudo.
-                </TextoNoVeu>
-              </>
+                ) : null}
+                <CampoNoVeu
+                  rotulo={
+                    !gravida
+                      ? "Em que dia o bebê nasceu?"
+                      : r.modo === "us"
+                        ? "A data do ultrassom"
+                        : "O primeiro dia da última menstruação"
+                  }
+                  value={r.data}
+                  onChangeText={(v) => {
+                    const data = mascaraDeData(v);
+                    mudar({ data });
+                    if (data.length === 10 && r.modo !== "us") Keyboard.dismiss();
+                  }}
+                  onFocus={() => mostrarOFim(320)}
+                  placeholder="dd/mm/aaaa"
+                  keyboardType="number-pad"
+                  maxLength={10}
+                  dica={r.modo === "us" ? undefined : "Dá para corrigir depois, no Perfil."}
+                  {...campoComErro("data")}
+                />
+                {gravida && r.modo === "us" ? (
+                  <>
+                    <View style={{ flexDirection: "row", gap: espaco.md }}>
+                      <View style={{ flex: 1 }}>
+                        <CampoNoVeu
+                          rotulo="Semanas"
+                          value={r.semanasUs}
+                          onChangeText={(v) =>
+                            mudar({ semanasUs: v.replace(/\D/g, "").slice(0, 2) })
+                          }
+                          onFocus={() => mostrarOFim(320)}
+                          keyboardType="number-pad"
+                          placeholder="12"
+                          {...campoComErro("semanas")}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <CampoNoVeu
+                          rotulo="Dias"
+                          value={r.diasUs}
+                          onChangeText={(v) => mudar({ diasUs: v.replace(/\D/g, "").slice(0, 1) })}
+                          onFocus={() => mostrarOFim(320)}
+                          keyboardType="number-pad"
+                          placeholder="0"
+                          {...campoComErro("dias")}
+                        />
+                      </View>
+                    </View>
+                    <TextoNoVeu nivel="legenda">
+                      Use as semanas e os dias que estão no laudo.
+                    </TextoNoVeu>
+                  </>
+                ) : null}
+              </Entrada>
             ) : null}
           </>
         ) : null}
@@ -423,53 +475,51 @@ export default function MontarOPlano() {
               onSubmitEditing={avancar}
               placeholder="Nome ou apelido"
             />
+            <TextoNoVeu nivel="legenda">Ou um destes, até vocês escolherem:</TextoNoVeu>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.sm }}>
+              {sugestoes.map((a) => (
+                <PilulaDaResposta
+                  key={a}
+                  rotulo={a}
+                  marcada={r.bebe.trim() === a}
+                  aoTocar={() => {
+                    Keyboard.dismiss();
+                    mudar({ bebe: r.bebe.trim() === a ? "" : a });
+                  }}
+                />
+              ))}
+            </View>
             <LinkNoVeu
-              rotulo="Gerar um apelido"
+              rotulo="Ver outros apelidos"
               alinhar="esquerda"
-              aoTocar={() => mudar({ bebe: proximoApelido(r.bebe, Math.random()) })}
+              aoTocar={() => setSugestoes((antes) => apelidosParaEscolher(antes, Math.random))}
             />
           </>
         ) : null}
 
-        {passo === "primeira" ? (
-          <View style={{ gap: espaco.sm }}>
-            <OpcaoDoPlano
-              rotulo={gravida ? "Sim, a primeira" : "Sim, o primeiro"}
-              icone="sparkles"
-              marcada={r.primeira === true}
-              aoTocar={() => mudar({ primeira: true })}
-            />
-            <OpcaoDoPlano
-              rotulo="Não, já sou mãe"
-              icone="heart"
-              marcada={r.primeira === false}
-              aoTocar={() => mudar({ primeira: false })}
-            />
-          </View>
-        ) : null}
-
         {passo === "sentir" ? (
-          <View style={{ gap: espaco.sm }}>
-            {OPCOES_DO_SENTIR.map((o) => (
-              <OpcaoDoPlano
+          <GradeDeRespostas>
+            {OPCOES_DO_SENTIR.map((o, i) => (
+              <CartaoDaResposta
                 key={o.valor}
                 rotulo={o.rotulo}
-                icone={o.icone}
+                figura={FIGURA_DO_SENTIR[o.valor]}
                 marcada={r.sentir === o.valor}
-                aoTocar={() => mudar({ sentir: o.valor })}
+                largo={i === OPCOES_DO_SENTIR.length - 1}
+                dica="Escolher já leva para a próxima"
+                aoTocar={() => responder({ sentir: o.valor })}
               />
             ))}
-          </View>
+          </GradeDeRespostas>
         ) : null}
 
         {passo === "preocupa" ? (
-          <View style={{ gap: espaco.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.sm + 2 }}>
             {opcoesDaPreocupacao(r.fase).map((o) => (
-              <OpcaoDoPlano
+              <PilulaDaResposta
                 key={o.valor}
-                varias
                 rotulo={o.rotulo}
-                icone={o.icone}
+                figura={FIGURA_DA_PREOCUPACAO[o.valor]}
                 marcada={r.preocupacoes.includes(o.valor)}
                 aoTocar={() =>
                   mudar({ preocupacoes: alternarPreocupacao(r.preocupacoes, o.valor) })
@@ -482,106 +532,82 @@ export default function MontarOPlano() {
         {passo === "acolhe" ? <VitrineDoAcolhimento linhas={linhasDoAcolhimento(r)} /> : null}
 
         {passo === "cultivar" ? (
-          <View style={{ gap: espaco.sm }}>
-            {OPCOES_DO_PILAR.map((o) => (
-              <OpcaoDoPlano
+          <GradeDeRespostas>
+            {OPCOES_DO_PILAR.map((o, i) => (
+              <CartaoDaResposta
                 key={o.valor}
                 varias
                 rotulo={o.rotulo}
-                icone={o.icone}
+                figura={FIGURA_DO_PILAR[o.valor]}
                 marcada={r.pilares.includes(o.valor)}
+                largo={i === OPCOES_DO_PILAR.length - 1}
                 aoTocar={() => mudar({ pilares: alternar(r.pilares, o.valor) })}
               />
             ))}
-          </View>
+          </GradeDeRespostas>
         ) : null}
 
-        {passo === "tempo" ? (
-          <View style={{ gap: espaco.sm }}>
-            {OPCOES_DO_TEMPO.map((o) => (
-              <OpcaoDoPlano
-                key={o.valor}
-                rotulo={o.rotulo}
-                sub={o.sub}
-                icone={o.icone}
-                marcada={r.minutos === o.valor}
-                aoTocar={() => mudar({ minutos: o.valor })}
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {passo === "momento" ? (
-          <View style={{ gap: espaco.sm }}>
-            {OPCOES_DO_MOMENTO.map((o) => (
-              <OpcaoDoPlano
-                key={o.valor}
-                rotulo={o.rotulo}
-                sub={o.sub}
-                icone={o.icone}
-                marcada={r.momento === o.valor}
-                aoTocar={() => mudar({ momento: o.valor })}
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {passo === "horas" && t ? <Horas t={t} r={r} aulas={aulas} /> : null}
-
-        {passo === "amiga" ? (
+        {passo === "ritmo" ? (
           <>
-            <View style={{ gap: espaco.sm }}>
-              {OPCOES_DA_AMIGA.map((o) => (
-                <OpcaoDoPlano
+            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: espaco.sm }}>
+              {OPCOES_DO_TEMPO.map((o) => (
+                <LadrilhoDaResposta
                   key={o.valor}
-                  rotulo={o.rotulo}
-                  icone={o.icone}
-                  marcada={r.amiga === o.valor}
-                  aoTocar={() => mudar({ amiga: o.valor })}
+                  numero={String(o.valor)}
+                  rotulo="min"
+                  falado={`${o.rotulo}, ${o.sub}`}
+                  marcada={r.minutos === o.valor}
+                  aoTocar={() => mudar({ minutos: o.valor })}
                 />
               ))}
             </View>
-            {r.amiga === "codigo" ? (
-              <CampoNoVeu
-                rotulo="Código da amiga"
-                value={r.codigo}
-                onChangeText={(codigo) => mudar({ codigo })}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                placeholder="Ex.: JULI7K"
-                dica="Quando você salvar o plano, eu ligo vocês duas."
-              />
+            {r.minutos && t ? (
+              <Entrada deslocamento={12}>
+                <SomaDoTempo
+                  minutos={r.minutos}
+                  total={noFim ? null : minutosDoPlano(t, r.minutos)}
+                  fim={gravida ? "a data provável" : "as 12 semanas"}
+                />
+              </Entrada>
+            ) : null}
+            <TextoNoVeu>E qual é o melhor momento do seu dia?</TextoNoVeu>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: espaco.sm }}>
+              {OPCOES_DO_MOMENTO.map((o) => (
+                <LadrilhoDaResposta
+                  key={o.valor}
+                  figura={FIGURA_DO_MOMENTO[o.valor]}
+                  rotulo={o.rotulo}
+                  falado={`${o.rotulo}, às ${o.sub}`}
+                  marcada={r.momento === o.valor}
+                  aoTocar={() => {
+                    mudar({ momento: o.valor });
+                    mostrarOFim();
+                  }}
+                />
+              ))}
+            </View>
+            {r.momento ? (
+              <Entrada deslocamento={12}>
+                <ChaveDoLembrete
+                  rotulo={`Me lembrar às ${horaNaFrase(HORA_DO_MOMENTO[r.momento])}`}
+                  sub={`Um aviso por dia, ${MOMENTO_NA_FRASE[r.momento]}.`}
+                  ligada={r.lembrar}
+                  aoMudar={(lembrar) => mudar({ lembrar })}
+                />
+              </Entrada>
             ) : null}
           </>
         ) : null}
 
-        {passo === "montando" && t ? (
-          <VitrineDaMontagem
+        {passo === "plano" && t ? (
+          <VitrineDoPlano
             nome={nome}
-            itens={itensDaMontagem(r, t, aulas, conteudo)}
-            aoTerminar={() => setTimeout(() => irPara("diferenca", 1), 900)}
-          />
-        ) : null}
-
-        {passo === "diferenca" && t ? (
-          <VitrineDaDiferenca linhas={linhasDaDiferenca(r, t)} />
-        ) : null}
-
-        {passo === "pronto" && t ? (
-          <VitrineDoPlanoPronto
-            titulo={
-              nome ? (
-                <>
-                  {"O plano de "}
-                  <Text style={{ fontStyle: "italic", color: veu.destaqueNoVeu }}>{nome}</Text>
-                  {" está pronto"}
-                </>
-              ) : (
-                "O seu plano está pronto"
-              )
-            }
+            jaPronto={montado}
+            comVenda={vendaLigada()}
+            aoTerminar={() => mudar({ completoEm: new Date().toISOString() })}
+            pecas={pecasDoPlano(r, t, conteudo)}
             grandes={
-              diasDoPlano(t) < 14
+              noFim
                 ? [
                     { numero: `${r.minutos ?? 5} min`, rotulo: "por dia, só seus" },
                     { numero: String(conteudo.meditacoes), rotulo: "pausas guiadas" },
@@ -597,7 +623,6 @@ export default function MontarOPlano() {
                     },
                   ]
             }
-            pecas={pecasDoPlano(r, t, aulas, conteudo)}
           />
         ) : null}
 
@@ -606,7 +631,7 @@ export default function MontarOPlano() {
             <ResumoDoPlano linhas={resumoDoPlano(r, t, aulas)} />
             <TextoNoVeu nivel="legenda">
               Crie a sua conta para guardar o plano e a sua semana. O que você me contou sobre como
-              se sente fica só no seu celular.
+              se sente fica só no seu celular. {AVISO_MEDICO.curto}
             </TextoNoVeu>
             <LinksDosDocumentos />
           </View>
@@ -616,27 +641,19 @@ export default function MontarOPlano() {
   );
 }
 
-function Horas({ t, r, aulas }: { t: LinhaDoTempo; r: RespostasDoPlano; aulas: number }) {
-  const minutos = r.minutos ?? 5;
-  /* No fim do plano (passou da data provável, ou o bebê passou das 12
-     semanas), somar "5 minutos até a data provável" soaria pouco: aí a
-     vitrine fala do ritmo de cada dia, sem gráfico. */
-  if (diasDoPlano(t) < 14) return <VitrineDoRitmo minutos={minutos} momento={r.momento} />;
-  return (
-    <VitrineDasHoras
-      minutos={minutos}
-      total={minutosDoPlano(t, minutos)}
-      fim={t.modo === "gravida" ? "a data provável" : "as 12 semanas"}
-      marcos={marcosDaCurva(t, minutos)}
-      aulas={aulas}
-      gravida={t.modo === "gravida"}
-    />
-  );
-}
-
 /** As respostas de exemplo da bancada (as fotos de cada passo). */
 function respostasDaBancada(): RespostasDoPlano {
   const nasceu = parametroDaBancada("fase") === "nasceu";
+  if (parametroDaBancada("vazio") === "1") {
+    const oNome = parametroDaBancada("passo") === "nome" ? "" : "Marina";
+    const semData = parametroDaBancada("passo") === "fase";
+    return {
+      ...RESPOSTAS_VAZIAS,
+      nome: oNome,
+      fase: semData ? null : "gravida",
+      data: semData ? "" : "30/05/2026",
+    };
+  }
   return {
     ...RESPOSTAS_VAZIAS,
     nome: parametroDaBancada("nome") ?? "Marina",
@@ -644,14 +661,11 @@ function respostasDaBancada(): RespostasDoPlano {
     modo: nasceu ? "nasceu" : "dum",
     data: parametroDaBancada("data") ?? (nasceu ? "06/11/2026" : "30/05/2026"),
     bebe: parametroDaBancada("bebe") ?? "Helena",
-    primeira: true,
     sentir: "ansiosa",
     preocupacoes: nasceu ? ["sono", "tempo", "sozinha"] : ["semanas", "ansiedade", "sozinha"],
     pilares: ["aprender", "calma", "vinculo"],
     minutos: 5,
     momento: "noite",
-    amiga: "depois",
-    codigo: "",
     completoEm: null,
   };
 }

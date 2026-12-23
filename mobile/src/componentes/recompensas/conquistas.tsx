@@ -11,6 +11,7 @@ import {
   TituloDaSecao,
   Tocavel,
 } from "~/componentes/base";
+import { FIGURA_DA_SECAO, figuraDaConquista } from "~/componentes/figuras-das-conquistas";
 import { Brilho } from "~/componentes/jornada/atividade";
 import { CompartilharConquista } from "~/componentes/jornada/cartao-de-conquista";
 import type { LeituraDasConquistas } from "~/componentes/jornada/economia";
@@ -209,7 +210,7 @@ export function AbaDasConquistas({
       {nasSecoes.map((s) => (
         <View key={s.chave} style={{ gap: espaco.lg }}>
           <SecaoComArte
-            arte={s.emoji}
+            arte={FIGURA_DA_SECAO[s.chave]}
             titulo={s.rotulo}
             direita={
               <Contagem
@@ -439,7 +440,12 @@ function LinhaParaResgatar({
               transform: [{ scale: entrada }],
             }}
           >
-            <Medalha emoji={c.def.emoji} raridade={c.def.raridade} tamanho={52} anel={2} />
+            <Medalha
+              figura={figuraDaConquista(c.def.key)}
+              raridade={c.def.raridade}
+              tamanho={52}
+              anel={2}
+            />
           </Animated.View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={2} style={{ ...fonte.forte, ...escala.legenda, color: cor.texto }}>
@@ -485,7 +491,11 @@ function MedalhaNaGrade({
       profundidade={0.95}
     >
       <View style={{ alignItems: "center", gap: espaco.sm }}>
-        <Medalha emoji={c.def.emoji} raridade={c.def.raridade} bloqueada={bloqueada} />
+        <Medalha
+          figura={figuraDaConquista(c.def.key)}
+          raridade={c.def.raridade}
+          bloqueada={bloqueada}
+        />
         <Text
           numberOfLines={2}
           style={{
@@ -548,7 +558,7 @@ function FolhaDaMedalha({
     <Folha aberta={!!c} aoFechar={aoFechar} titulo={m.def.title}>
       <View style={{ alignItems: "center", gap: espaco.md, paddingBottom: espaco.sm }}>
         <Medalha
-          emoji={m.def.emoji}
+          figura={figuraDaConquista(m.def.key)}
           raridade={m.def.raridade}
           tamanho={112}
           anel={4}
@@ -670,7 +680,12 @@ function FestaDoResgate({
             }}
           >
             <Brilho tamanho={220} tinta={ouro.claro} />
-            <Medalha emoji={f.def.emoji} raridade={f.def.raridade} tamanho={112} anel={4} />
+            <Medalha
+              figura={figuraDaConquista(f.def.key)}
+              raridade={f.def.raridade}
+              tamanho={112}
+              anel={4}
+            />
           </Animated.View>
           <View style={{ marginTop: espaco.md }}>
             <Sobrelinha tinta={cor.primaria}>Conquista desbloqueada</Sobrelinha>

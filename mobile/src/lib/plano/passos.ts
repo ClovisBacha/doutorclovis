@@ -1,7 +1,5 @@
 import type { PoseDaBolha } from "~/lib/bolha/conversa";
-import { resumoDaData } from "~/lib/ritual";
 import type {
-  Amiga,
   Fase,
   Minutos,
   Momento,
@@ -13,14 +11,22 @@ import type {
 
 /**
  * OS PASSOS DO FUNIL "MONTAR O MEU PLANO" e o que a Bolha diz em cada um
- * (20/11/2026). A tela é `app/(entrada)/plano.tsx`; aqui mora o puro: a
- * ordem, as falas, as opções e o que libera o "Continuar".
+ * (20/11/2026; encurtado em 23/12/2026). A tela é `app/(entrada)/plano.tsx`;
+ * aqui mora o puro: a ordem, as falas, as opções e o que libera o "Continuar".
  *
- * A ordem conta uma história, como a referência que o dono mandou: ela se
- * apresenta, vê a própria semana em letras grandes, conta como está e o que
- * quer, vê o plano sendo montado com os números DELA e só então salva (cria
- * a conta). Cada pergunta é uma fala da Bolha, e a resposta anterior aparece
- * do lado dela, como no ritual.
+ * ⚠️ SÃO 13 TELAS, DA PRIMEIRA AO PLUS (o dono, 23/12/2026: "ficaram muitas
+ * telas, talvez em excesso [...] o ideal seria ali umas 13 [...] não tantas
+ * perguntas, algo mais dinâmico"): a abertura, os onze passos daqui e a tela
+ * do Plus. Antes eram dezenove passos, com cinco telas antes e três depois.
+ * O que uma pergunta não muda no plano nem na venda não se pergunta: saíram "é
+ * a sua primeira gestação?" e "quer fazer com uma amiga?" (o código dela entra
+ * na página das Amigas). E o que era uma tela só de aplauso virou a reação da
+ * própria tela: "Prazer, Marina" aparece enquanto ela digita, as horas somam
+ * enquanto ela escolhe, e a montagem vira o plano pronto no mesmo lugar.
+ *
+ * A ordem conta uma história: ela se apresenta, vê a própria semana em letras
+ * grandes, conta como está e o que quer, vê o plano sendo montado com os
+ * números DELA e só então salva (cria a conta).
  *
  * As regras das falas (catraca em `plano.test.ts`, as mesmas do ritual):
  * nunca conduta nem promessa de efeito, o bebê sem gênero, sem travessão nem
@@ -29,55 +35,42 @@ import type {
 
 export type Passo =
   | "nome"
-  | "prazer"
   | "fase"
-  | "data"
   | "semana"
   | "bebe"
-  | "primeira"
   | "sentir"
   | "preocupa"
   | "acolhe"
   | "cultivar"
-  | "tempo"
-  | "momento"
-  | "horas"
-  | "amiga"
-  | "montando"
-  | "diferenca"
-  | "pronto"
+  | "ritmo"
+  | "plano"
   | "conta";
 
 export const PASSOS: readonly Passo[] = [
   "nome",
-  "prazer",
   "fase",
-  "data",
   "semana",
   "bebe",
-  "primeira",
   "sentir",
   "preocupa",
   "acolhe",
   "cultivar",
-  "tempo",
-  "momento",
-  "horas",
-  "amiga",
-  "montando",
-  "diferenca",
-  "pronto",
+  "ritmo",
+  "plano",
   "conta",
 ];
 
-/** Os passos que não têm voltar de verdade (a montagem anda sozinha). */
-export const PASSOS_SEM_VOLTAR: ReadonlySet<Passo> = new Set(["montando"]);
+/** Quantas telas ela vê até o Plus: a abertura, os passos e a tela do Plus. */
+export const TELAS_DO_CAMINHO = 1 + PASSOS.length + 1;
+
+/** Os que são uma pergunta só, de uma resposta: o toque já leva ao próximo. */
+export const PASSOS_DE_UM_TOQUE: ReadonlySet<Passo> = new Set(["sentir"]);
 
 export function ehPasso(v: unknown): v is Passo {
   return PASSOS.includes(v as Passo);
 }
 
-/** A fração da barra do alto: a conta e a montagem contam como quase no fim. */
+/** A fração da barra do alto: cheia na conta. */
 export function progressoDoPasso(p: Passo): number {
   const i = PASSOS.indexOf(p);
   return Math.max(0.04, Math.min(1, (i + 1) / PASSOS.length));
@@ -93,74 +86,68 @@ export function oBebe(r: Pick<RespostasDoPlano, "bebe">): string {
 
 /* ── As opções ─────────────────────────────────────────────────────────── */
 
-export type Opcao<T> = { valor: T; rotulo: string; sub?: string; icone: string };
+export type Opcao<T> = { valor: T; rotulo: string; sub?: string };
 
 export const OPCOES_DA_FASE: readonly Opcao<Fase>[] = [
-  { valor: "gravida", rotulo: "Estou grávida", icone: "sprout" },
-  { valor: "nasceu", rotulo: "Meu bebê já nasceu", icone: "baby" },
+  { valor: "gravida", rotulo: "Estou grávida" },
+  { valor: "nasceu", rotulo: "Meu bebê já nasceu" },
 ];
 
 /** Como ela data a gestação (a DUM ou um ultrassom). */
 export const OPCOES_DA_DATA: readonly Opcao<"dum" | "us">[] = [
-  { valor: "dum", rotulo: "A da última menstruação", icone: "calendar" },
-  { valor: "us", rotulo: "A de um ultrassom", icone: "baby" },
+  { valor: "dum", rotulo: "Última menstruação" },
+  { valor: "us", rotulo: "Um ultrassom" },
 ];
 
 export const OPCOES_DO_SENTIR: readonly Opcao<Sentir>[] = [
-  { valor: "tranquila", rotulo: "Tranquila", icone: "leaf" },
-  { valor: "animada", rotulo: "Animada", icone: "sparkles" },
-  { valor: "cansada", rotulo: "Cansada", icone: "moon" },
-  { valor: "ansiosa", rotulo: "Ansiosa", icone: "wind" },
-  { valor: "de-tudo", rotulo: "Um pouco de tudo", icone: "shuffle" },
+  { valor: "tranquila", rotulo: "Tranquila" },
+  { valor: "animada", rotulo: "Animada" },
+  { valor: "cansada", rotulo: "Cansada" },
+  { valor: "ansiosa", rotulo: "Ansiosa" },
+  { valor: "de-tudo", rotulo: "Um pouco de tudo" },
 ];
 
 export function opcoesDaPreocupacao(fase: Fase | null): readonly Opcao<Preocupacao>[] {
   if (fase === "nasceu")
     return [
-      { valor: "mundo-do-bebe", rotulo: "Entender o mundo do bebê", icone: "book-heart" },
-      { valor: "sono", rotulo: "Noites curtas e pouco descanso", icone: "moon" },
-      { valor: "tempo", rotulo: "Não ter tempo para mim", icone: "clock" },
-      { valor: "corpo", rotulo: "O meu corpo depois do parto", icone: "heart" },
-      { valor: "sozinha", rotulo: "Me sentir sozinha nisso", icone: "users" },
-      { valor: "nenhuma", rotulo: "Nada disso, estou bem", icone: "face-slightly-smiling" },
+      { valor: "mundo-do-bebe", rotulo: "Entender o mundo do bebê" },
+      { valor: "sono", rotulo: "Noites curtas e pouco descanso" },
+      { valor: "tempo", rotulo: "Não ter tempo para mim" },
+      { valor: "corpo", rotulo: "O meu corpo depois do parto" },
+      { valor: "sozinha", rotulo: "Me sentir sozinha nisso" },
+      { valor: "nenhuma", rotulo: "Nada disso, estou bem" },
     ];
   return [
-    { valor: "semanas", rotulo: "Não saber o que acontece em cada semana", icone: "calendar" },
-    { valor: "ansiedade", rotulo: "Ficar agitada ou ansiosa", icone: "wind" },
-    { valor: "tempo", rotulo: "Não ter tempo para mim", icone: "clock" },
-    { valor: "corpo", rotulo: "As mudanças no meu corpo", icone: "heart" },
-    { valor: "parto", rotulo: "O dia do parto", icone: "sunrise" },
-    { valor: "sozinha", rotulo: "Me sentir sozinha nisso", icone: "users" },
-    { valor: "nenhuma", rotulo: "Nada disso, estou bem", icone: "face-slightly-smiling" },
+    { valor: "semanas", rotulo: "O que acontece em cada semana" },
+    { valor: "ansiedade", rotulo: "Ficar agitada ou ansiosa" },
+    { valor: "tempo", rotulo: "Não ter tempo para mim" },
+    { valor: "corpo", rotulo: "As mudanças no meu corpo" },
+    { valor: "parto", rotulo: "O dia do parto" },
+    { valor: "sozinha", rotulo: "Me sentir sozinha nisso" },
+    { valor: "nenhuma", rotulo: "Nada disso, estou bem" },
   ];
 }
 
 export const OPCOES_DO_PILAR: readonly Opcao<Pilar>[] = [
-  { valor: "aprender", rotulo: "Aprender sobre cada semana", icone: "graduation-cap" },
-  { valor: "calma", rotulo: "Momentos de calma", icone: "wind" },
-  { valor: "mexer", rotulo: "Mexer o corpo com leveza", icone: "activity" },
-  { valor: "vinculo", rotulo: "Criar vínculo com o bebê", icone: "heart-handshake" },
-  { valor: "memorias", rotulo: "Guardar as memórias boas", icone: "book-heart" },
+  { valor: "aprender", rotulo: "Aprender sobre cada semana" },
+  { valor: "calma", rotulo: "Momentos de calma" },
+  { valor: "mexer", rotulo: "Mexer o corpo com leveza" },
+  { valor: "vinculo", rotulo: "Criar vínculo com o bebê" },
+  { valor: "memorias", rotulo: "Guardar as memórias boas" },
 ];
 
 export const OPCOES_DO_TEMPO: readonly Opcao<Minutos>[] = [
-  { valor: 3, rotulo: "3 minutos", sub: "Um respiro", icone: "feather" },
-  { valor: 5, rotulo: "5 minutos", sub: "Leve", icone: "leaf" },
-  { valor: 10, rotulo: "10 minutos", sub: "Com calma", icone: "flower" },
-  { valor: 15, rotulo: "15 minutos", sub: "Um momento só meu", icone: "sparkles" },
+  { valor: 3, rotulo: "3 minutos", sub: "Um respiro" },
+  { valor: 5, rotulo: "5 minutos", sub: "Leve" },
+  { valor: 10, rotulo: "10 minutos", sub: "Com calma" },
+  { valor: 15, rotulo: "15 minutos", sub: "Só meus" },
 ];
 
 export const OPCOES_DO_MOMENTO: readonly Opcao<Momento>[] = [
-  { valor: "manha", rotulo: "Ao acordar", sub: "às 8h", icone: "sunrise" },
-  { valor: "almoco", rotulo: "Na hora do almoço", sub: "às 12h30", icone: "sun" },
-  { valor: "tarde", rotulo: "À tarde", sub: "às 16h", icone: "cloud-sun" },
-  { valor: "noite", rotulo: "Antes de dormir", sub: "às 21h", icone: "moon" },
-];
-
-export const OPCOES_DA_AMIGA: readonly Opcao<Amiga>[] = [
-  { valor: "codigo", rotulo: "Tenho o código de uma amiga", icone: "ticket" },
-  { valor: "depois", rotulo: "Quero chamar uma amiga depois", icone: "user-plus" },
-  { valor: "sozinha", rotulo: "Por enquanto, só eu", icone: "user" },
+  { valor: "manha", rotulo: "Ao acordar", sub: "8h" },
+  { valor: "almoco", rotulo: "No almoço", sub: "12h30" },
+  { valor: "tarde", rotulo: "À tarde", sub: "16h" },
+  { valor: "noite", rotulo: "Antes de dormir", sub: "21h" },
 ];
 
 /** "no fim do dia", "ao acordar": o momento no meio de uma frase. */
@@ -203,45 +190,42 @@ export function falaDoPasso(p: Passo, r: RespostasDoPlano): FalaDoPasso {
   const nasceu = r.fase === "nasceu";
   switch (p) {
     case "nome":
-      return {
-        reacao: "Oi! Eu sou a Bolha. Vou montar com você um plano de cuidado para cada dia.",
-        pergunta: "Como você quer que eu te chame?",
-        pose: "feliz",
-      };
+      return nome.length >= 2
+        ? {
+            reacao: `Prazer, ${nome}! São poucas perguntas, e o seu plano fica pronto.`,
+            pergunta: "Como você quer que eu te chame?",
+            pose: "comemorando",
+          }
+        : {
+            reacao: "Oi! Eu sou a Bolha. Vou montar com você um plano de cuidado para cada dia.",
+            pergunta: "Como você quer que eu te chame?",
+            pose: "feliz",
+          };
     case "fase":
       return {
-        reacao: null,
+        reacao: nasceu ? "Que alegria!" : "Para eu saber a sua semana.",
         pergunta: nome ? `${nome}, em que fase você está?` : "Em que fase você está?",
-        pose: "estudiosa",
+        pose: nasceu ? "apaixonado" : "estudiosa",
       };
-    case "data":
-      return nasceu
-        ? { reacao: "Que alegria!", pergunta: "Em que dia o bebê nasceu?", pose: "apaixonado" }
-        : {
-            reacao: "Para eu saber a sua semana.",
-            pergunta: "Qual data você tem?",
-            pose: "estudiosa",
-          };
-    case "bebe":
+    case "bebe": {
+      const bebe = r.bebe.trim();
       return {
-        reacao: null,
+        reacao:
+          bebe.length >= 3
+            ? `${bebe}, que amor de nome!`
+            : nasceu
+              ? "Agora me conta de quem chegou."
+              : "Agora me conta de quem vem aí.",
         pergunta: "Como vocês chamam o bebê?",
         apoio: "Pode ser o nome ou um apelido carinhoso.",
         pose: "apaixonado",
       };
-    case "primeira": {
-      const bebe = primeiroNome(r.bebe);
-      return {
-        reacao: bebe ? `${bebe}, que nome lindo!` : null,
-        pergunta: nasceu ? "É o seu primeiro bebê?" : "É a sua primeira gestação?",
-        pose: "feliz",
-      };
     }
     case "sentir":
       return {
-        reacao: null,
+        reacao: "E agora, você. Aqui não tem resposta errada.",
         pergunta: nasceu
-          ? "E você, como tem se sentido nesses dias?"
+          ? "Como você tem se sentido nesses dias?"
           : "Como você tem se sentido nos últimos dias?",
         pose: "feliz",
       };
@@ -254,32 +238,19 @@ export function falaDoPasso(p: Passo, r: RespostasDoPlano): FalaDoPasso {
       };
     case "cultivar":
       return {
-        reacao: null,
+        reacao: "Vamos escolher juntas.",
         pergunta: nasceu
-          ? "O que você quer cultivar nessas primeiras semanas?"
+          ? "O que você quer cultivar nessas semanas?"
           : "O que você quer cultivar nesta fase?",
-        apoio: "Pode marcar mais de uma.",
+        apoio: "Pode marcar mais de uma. O seu plano começa por elas.",
         pose: "estudiosa",
       };
-    case "tempo":
+    case "ritmo":
       return {
-        reacao: null,
+        reacao: "Pode ser pouquinho. O que vale é ser seu.",
         pergunta: "Quanto tempo por dia você quer para você?",
         apoio: "Dá para mudar quando quiser.",
         pose: "feliz",
-      };
-    case "momento":
-      return {
-        reacao: null,
-        pergunta: "Qual é o melhor momento do seu dia?",
-        apoio: "Eu posso te lembrar nessa hora.",
-        pose: "feliz",
-      };
-    case "amiga":
-      return {
-        reacao: "Uma segura a chama da outra.",
-        pergunta: "Quer fazer isso com uma amiga?",
-        pose: "comemorando",
       };
     case "conta":
       return {
@@ -288,8 +259,7 @@ export function falaDoPasso(p: Passo, r: RespostasDoPlano): FalaDoPasso {
         pose: "comemorando",
       };
     default:
-      /* Os passos de vitrine (prazer, semana, acolhe, horas, montando,
-         diferenca, pronto) desenham o próprio texto. */
+      /* Os passos de vitrine (semana, acolhe, plano) desenham o próprio texto. */
       return { reacao: null, pergunta: "", pose: "feliz" };
   }
 }
@@ -298,31 +268,22 @@ export function falaDoPasso(p: Passo, r: RespostasDoPlano): FalaDoPasso {
 
 /**
  * Se o passo já tem o que precisa. A data é conferida na tela (com as mesmas
- * recusas do ritual), não aqui. O nome do bebê, a amiga e o código podem
- * ficar em branco.
+ * recusas do ritual), não aqui. O nome do bebê pode ficar em branco.
  */
 export function passoPronto(p: Passo, r: RespostasDoPlano): boolean {
   switch (p) {
     case "nome":
       return primeiroNome(r.nome).length >= 2;
     case "fase":
-      return r.fase != null;
-    case "data":
-      return /^\d{2}\/\d{2}\/\d{4}$/.test(r.data.trim());
-    case "primeira":
-      return r.primeira != null;
+      return r.fase != null && /^\d{2}\/\d{2}\/\d{4}$/.test(r.data.trim());
     case "sentir":
       return r.sentir != null;
     case "preocupa":
       return r.preocupacoes.length > 0;
     case "cultivar":
       return r.pilares.length > 0;
-    case "tempo":
-      return r.minutos != null;
-    case "momento":
-      return r.momento != null;
-    case "amiga":
-      return r.amiga != null;
+    case "ritmo":
+      return r.minutos != null && r.momento != null;
     default:
       return true;
   }
@@ -360,14 +321,4 @@ export function linhasDoAcolhimento(r: RespostasDoPlano): { de: string; app: str
     de: opcoes.find((o) => o.valor === p)?.rotulo ?? "",
     app: O_QUE_O_APP_TEM[p as Exclude<Preocupacao, "nenhuma">],
   }));
-}
-
-/** A resposta da data, como ela diria (para o balão do passo seguinte). */
-export function resumoDaDataDoPlano(r: RespostasDoPlano): string | null {
-  return resumoDaData({
-    modo: r.fase === "nasceu" ? "nasceu" : r.modo,
-    data: r.data,
-    semanasUs: r.semanasUs,
-    diasUs: r.diasUs,
-  });
 }

@@ -37,8 +37,6 @@ export type Minutos = 3 | 5 | 10 | 15;
 
 export type Momento = "manha" | "almoco" | "tarde" | "noite";
 
-export type Amiga = "codigo" | "depois" | "sozinha";
-
 export type RespostasDoPlano = {
   versao: 1;
   nome: string;
@@ -50,14 +48,15 @@ export type RespostasDoPlano = {
   semanasUs: string;
   diasUs: string;
   bebe: string;
+  /** Só de quem montou o plano antes de 23/12/2026 (a pergunta saiu do funil). */
   primeira: boolean | null;
   sentir: Sentir | null;
   preocupacoes: Preocupacao[];
   pilares: Pilar[];
   minutos: Minutos | null;
   momento: Momento | null;
-  amiga: Amiga | null;
-  codigo: string;
+  /** Ela quer o lembrete na hora escolhida (o iPhone ainda pergunta, depois da conta). */
+  lembrar: boolean;
   /** Quando ela chegou ao "plano pronto" (ISO): o funil está completo. */
   completoEm: string | null;
 };
@@ -77,8 +76,7 @@ export const RESPOSTAS_VAZIAS: RespostasDoPlano = {
   pilares: [],
   minutos: null,
   momento: null,
-  amiga: null,
-  codigo: "",
+  lembrar: true,
   completoEm: null,
 };
 
@@ -103,7 +101,6 @@ const PREOCUPACOES: readonly Preocupacao[] = [
 const PILARES: readonly Pilar[] = ["aprender", "calma", "mexer", "vinculo", "memorias"];
 const MINUTOS: readonly Minutos[] = [3, 5, 10, 15];
 const MOMENTOS: readonly Momento[] = ["manha", "almoco", "tarde", "noite"];
-const AMIGAS: readonly Amiga[] = ["codigo", "depois", "sozinha"];
 
 const texto = (v: unknown, max = 80) => (typeof v === "string" ? v.slice(0, max) : "");
 const um = <T>(lista: readonly T[], v: unknown): T | null =>
@@ -135,8 +132,7 @@ export function lerRespostas(bruto: unknown): RespostasDoPlano {
     pilares: varios(PILARES, r.pilares),
     minutos: um(MINUTOS, r.minutos),
     momento: um(MOMENTOS, r.momento),
-    amiga: um(AMIGAS, r.amiga),
-    codigo: texto(r.codigo, 20),
+    lembrar: r.lembrar !== false,
     completoEm: typeof r.completoEm === "string" ? r.completoEm : null,
   };
 }

@@ -30,6 +30,18 @@ function arquivos(dir: string): string[] {
   return fora;
 }
 
+const luminancia = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contraste = (a: string, b: string) => {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+};
+
 const SESSOES = [
   ["app", "jornada", "mexer.tsx"],
   ["app", "jornada", "meditar.tsx"],
@@ -106,22 +118,40 @@ describe("as atividades no Amanhecer, sem relógio no JS", () => {
       },
     );
     expect(acoes.map((a) => a.nome)).toEqual(["mexer", "meditar", "carta", "gratidao"]);
-    const luminancia = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-    };
-    const contraste = (a: string, b: string) => {
-      const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p);
-      return (x! + 0.05) / (y! + 0.05);
-    };
     const fracos = acoes
       .flatMap((a) => [
         { onde: `branco sobre ${a.nome}`, razao: contraste("#ffffff", a.hex) },
         { onde: `${a.nome} sobre a névoa`, razao: contraste(a.hex, doTema("fundo")) },
       ])
+      .filter((x) => x.razao < 4.5);
+    expect(fracos).toEqual([]);
+  });
+
+  test("as atividades moram no céu do app, e o texto se lê até o horizonte", () => {
+    /* O fundo quase branco era o "visual muito apagado" (o dono, 23/12/2026). */
+    const atividade = de("componentes", "jornada", "atividade.tsx");
+    const fundo = atividade.slice(atividade.indexOf("export function FundoDaAtividade"));
+    expect(fundo.slice(0, 3000)).toMatch(/<CeuVivo/);
+    expect(fundo.slice(0, 3000)).toMatch(/horizonteDaAtividade/);
+
+    const ceu = de("componentes", "ceu-vivo.tsx");
+    const doCeu = (fase: string, nome: string) => {
+      const bloco = new RegExp(`\\b${fase}: \\{([\\s\\S]*?)\\n  \\}`).exec(ceu)![1]!;
+      return new RegExp(`\\b${nome}: "(#[0-9a-f]{6})"`).exec(bloco)![1]!;
+    };
+    const linhas = [
+      ...de("componentes", "jornada", "cores.ts").matchAll(
+        /(\w+): \{ dia: "(#[0-9a-f]{6})", noite: "(#[0-9a-f]{6})" \}/gi,
+      ),
+    ];
+    expect(linhas.map((l) => l[1])).toEqual(["mexer", "meditar", "carta", "gratidao"]);
+    const fracos = linhas
+      .flatMap(([, nome, dia, noite]) =>
+        (["tinta", "sec"] as const).flatMap((t) => [
+          { onde: `${nome} de dia, ${t}`, razao: contraste(doCeu("amanhecer", t), dia!) },
+          { onde: `${nome} de noite, ${t}`, razao: contraste(doCeu("noite", t), noite!) },
+        ]),
+      )
       .filter((x) => x.razao < 4.5);
     expect(fracos).toEqual([]);
   });

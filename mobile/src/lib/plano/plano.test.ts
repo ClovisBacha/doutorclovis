@@ -4,16 +4,15 @@ import { join, relative } from "node:path";
 import { CARTAS } from "@/lib/cartas-do-bebe";
 import { MOVIMENTOS } from "@/lib/exercicios";
 import { semComentarios } from "@/lib/sem-comentarios";
+import { ehDoPlano, MINUTOS_DA_PROVA, SONS_DA_PROVA } from "~/lib/assinatura/plano";
 import { temasDisponiveis } from "~/lib/jornada/meditacao";
 import { ROTULO_DO_SOM_NO_APP } from "~/lib/jornada/sons";
-import { APELIDOS, proximoApelido } from "~/lib/plano/apelidos";
+import { APELIDOS, apelidosParaEscolher } from "~/lib/plano/apelidos";
 import {
   aulasDoPlano,
   conteudoDoApp,
-  curvaDoCuidado,
   diasDoPlano,
   linhaDoTempo,
-  marcosDaCurva,
   minutosDoPlano,
   rotuloDoTempo,
 } from "~/lib/plano/numeros";
@@ -21,7 +20,6 @@ import {
   falaDoPasso,
   linhasDoAcolhimento,
   O_QUE_O_APP_TEM,
-  OPCOES_DA_AMIGA,
   OPCOES_DA_DATA,
   OPCOES_DA_FASE,
   OPCOES_DO_MOMENTO,
@@ -30,18 +28,12 @@ import {
   OPCOES_DO_TEMPO,
   opcoesDaPreocupacao,
   PASSOS,
+  PASSOS_DE_UM_TOQUE,
   passoPronto,
   progressoDoPasso,
+  TELAS_DO_CAMINHO,
 } from "~/lib/plano/passos";
-import {
-  contagemDoPlano,
-  horaNaFrase,
-  itensDaMontagem,
-  linhasDaDiferenca,
-  linhasDoQueMuda,
-  pecasDoPlano,
-  resumoDoPlano,
-} from "~/lib/plano/vitrine";
+import { contagemDoPlano, horaNaFrase, pecasDoPlano, resumoDoPlano } from "~/lib/plano/vitrine";
 import {
   alternarPreocupacao,
   lerRespostas,
@@ -60,6 +52,7 @@ import {
 const CONDUTA =
   /\b(m[eé]dic[oa]s?|consultas?|exames?|rem[eé]dios?|medica\w*|suplement\w*|vitaminas?|dieta|sintomas?|dores?|sangr\w*|contra[cç][aã]o|contra[cç][oõ]es|press[aã]o|glicemia|diagn[oó]stic\w*|procure|deve(ria)?|precisa|tratar|trata\w*|cura\w*|previne|preven\w*|reduz\w*|melhora\w*|garant\w*|saud[aá]vel|terapia|ansiedade|depress\w*)\b|normal é(?![a-zà-ú])|(?<![a-zà-ú])é normal/i;
 
+const RAIZ = join(import.meta.dir, "../..");
 const HOJE = new Date(2026, 10, 20);
 
 const base: RespostasDoPlano = {
@@ -112,7 +105,6 @@ function todasAsFrases(): string[] {
       ...OPCOES_DO_PILAR,
       ...OPCOES_DO_TEMPO,
       ...OPCOES_DO_MOMENTO,
-      ...OPCOES_DA_AMIGA,
     ].flatMap((o) => [o.rotulo, o.sub ?? ""]),
   );
   return frases.filter(Boolean);
@@ -122,9 +114,27 @@ describe("o funil: os passos", () => {
   test("começa pelo nome, revela a semana cedo e termina salvando (a conta)", () => {
     expect(PASSOS[0]).toBe("nome");
     expect(PASSOS.indexOf("semana")).toBeLessThan(PASSOS.indexOf("sentir"));
-    expect(PASSOS.indexOf("montando")).toBeLessThan(PASSOS.indexOf("pronto"));
+    expect(PASSOS.at(-2)).toBe("plano");
     expect(PASSOS.at(-1)).toBe("conta");
     expect(new Set(PASSOS).size).toBe(PASSOS.length);
+  });
+
+  test("são 13 telas da abertura ao Plus (o dono, 23/12/2026), e no máximo sete perguntas", () => {
+    expect(TELAS_DO_CAMINHO).toBe(13);
+    const perguntas = PASSOS.filter((p) => p !== "conta" && falaDoPasso(p, base).pergunta);
+    expect(perguntas).toEqual(["nome", "fase", "bebe", "sentir", "preocupa", "cultivar", "ritmo"]);
+    /* A abertura leva direto ao plano, e entre a conta e o Plus não há outra tela. */
+    const abertura = semComentarios(readFileSync(join(RAIZ, "app/(entrada)/entrar.tsx"), "utf8"));
+    expect(abertura).toMatch(
+      /rotulo="Começar"\s+tamanho="grande"\s+aoTocar=\{\(\) => router\.push\("\/plano"\)\}/,
+    );
+    const guardar = semComentarios(readFileSync(join(RAIZ, "app/guardar-plano.tsx"), "utf8"));
+    expect(guardar).toContain('type Etapa = "guardando" | "falhou";');
+    expect(guardar).toContain('origem: "plano"');
+  });
+
+  test("quem responde com um toque só não fica preso a um botão", () => {
+    for (const p of PASSOS_DE_UM_TOQUE) expect(passoPronto(p, RESPOSTAS_VAZIAS)).toBe(false);
   });
 
   test("a barra anda sempre para frente e chega ao fim na conta", () => {
@@ -138,8 +148,15 @@ describe("o funil: os passos", () => {
     expect(passoPronto("nome", { ...RESPOSTAS_VAZIAS, nome: "Ju" })).toBe(true);
     expect(passoPronto("preocupa", RESPOSTAS_VAZIAS)).toBe(false);
     expect(passoPronto("bebe", RESPOSTAS_VAZIAS)).toBe(true);
-    expect(passoPronto("montando", RESPOSTAS_VAZIAS)).toBe(true);
-    expect(passoPronto("data", { ...RESPOSTAS_VAZIAS, data: "30/05/2026" })).toBe(true);
+    expect(passoPronto("semana", RESPOSTAS_VAZIAS)).toBe(true);
+    /* A fase e a data são uma tela só: pedem as duas. */
+    expect(passoPronto("fase", { ...RESPOSTAS_VAZIAS, fase: "gravida" })).toBe(false);
+    expect(passoPronto("fase", { ...RESPOSTAS_VAZIAS, data: "30/05/2026" })).toBe(false);
+    expect(passoPronto("fase", { ...RESPOSTAS_VAZIAS, fase: "gravida", data: "30/05/2026" })).toBe(
+      true,
+    );
+    expect(passoPronto("ritmo", { ...RESPOSTAS_VAZIAS, minutos: 5 })).toBe(false);
+    expect(passoPronto("ritmo", { ...RESPOSTAS_VAZIAS, minutos: 5, momento: "noite" })).toBe(true);
   });
 
   test("'Nada disso' é exclusiva: tira as outras, e as outras a tiram", () => {
@@ -170,8 +187,16 @@ describe("o funil: a voz da Bolha", () => {
 
   test("o nome dela é só o primeiro, e o do bebê aparece quando existe", () => {
     expect(falaDoPasso("fase", base).pergunta).toBe("Marina, em que fase você está?");
-    expect(falaDoPasso("primeira", base).reacao).toBe("Helena, que nome lindo!");
-    expect(falaDoPasso("primeira", { ...base, bebe: "" }).reacao).toBeNull();
+    /* As reações chegam na mesma tela, enquanto ela digita. */
+    expect(falaDoPasso("nome", base).reacao).toMatch(/^Prazer, Marina!/);
+    expect(falaDoPasso("nome", RESPOSTAS_VAZIAS).reacao).toMatch(/^Oi! Eu sou a Bolha\./);
+    expect(falaDoPasso("bebe", base).reacao).toBe("Helena, que amor de nome!");
+    expect(falaDoPasso("bebe", { ...base, bebe: "He" }).reacao).toMatch(/^Agora me conta/);
+    /* Em toda pergunta a Bolha diz alguma coisa: ela não aparece muda. */
+    for (const p of PASSOS) {
+      const f = falaDoPasso(p, { ...base, sentir: "animada" });
+      if (f.pergunta) expect({ p, fala: !!f.reacao }).toEqual({ p, fala: true });
+    }
   });
 
   test("a Bolha reage ao que ela sentiu ANTES da pergunta, e toda pergunta é curta", () => {
@@ -222,9 +247,6 @@ describe("o funil: os números são de verdade", () => {
     expect(rotuloDoTempo(535)).toBe("8 horas");
     expect(rotuloDoTempo(59)).toBe("59 minutos");
     expect(rotuloDoTempo(60)).toBe("1 hora");
-    const curva = curvaDoCuidado(t, 5);
-    expect(curva[0]).toBe(0);
-    expect(curva.at(-1)).toBe(107 * 5);
   });
 
   test("o conteúdo do app é contado das listas que as telas leem", () => {
@@ -269,15 +291,23 @@ describe("o funil: o que fica guardado", () => {
     expect(planoCompleto({ ...base, data: "", completoEm: "2026-11-20T10:00:00Z" })).toBe(false);
   });
 
-  test("o apelido nunca repete o anterior, e mora numa lista sem gênero de frase", () => {
-    for (const a of APELIDOS) expect(proximoApelido(a, 0)).not.toBe(a);
-    expect(APELIDOS).toContain(proximoApelido("", 0.999));
+  test("o lembrete nasce ligado, e quem o desligou não o vê voltar", () => {
+    expect(lerRespostas({ nome: "Ana" }).lembrar).toBe(true);
+    expect(lerRespostas({ nome: "Ana", lembrar: false }).lembrar).toBe(false);
+  });
+
+  test("os apelidos: quatro diferentes, e 'ver outros' nunca repete os da tela", () => {
+    for (const sorteio of [0, 0.5, 0.999]) {
+      const antes = apelidosParaEscolher([], () => sorteio);
+      const depois = apelidosParaEscolher(antes, () => sorteio);
+      expect(new Set([...antes, ...depois]).size).toBe(8);
+      for (const a of [...antes, ...depois]) expect(APELIDOS).toContain(a);
+    }
   });
 });
 
 /* ── A catraca das telas: nada de prova social inventada ───────────────── */
 
-const RAIZ = join(import.meta.dir, "../..");
 function arquivos(dir: string): string[] {
   if (!existsSync(dir)) return [];
   if (!statSync(dir).isDirectory()) return [dir];
@@ -313,16 +343,12 @@ describe("o funil: as vitrines", () => {
     momento: "noite",
     pilares: ["vinculo"],
     preocupacoes: ["sozinha"],
-    amiga: "depois",
   };
   const c = conteudoDoApp({ posParto: false });
 
   test("a voz das vitrines: sem conduta, sem gênero para o bebê, sem travessão", () => {
     const frases = [
-      ...pecasDoPlano(r, t, 107, c).flatMap((p) => [p.titulo, p.quanto]),
-      ...itensDaMontagem(r, t, 107, c),
-      ...linhasDaDiferenca(r, t).flatMap((l) => [l.sem, l.com]),
-      ...linhasDoQueMuda(r, t, 107, "21:00").flatMap((l) => [l.titulo, l.sub]),
+      ...pecasDoPlano(r, t, c).flatMap((p) => [p.titulo, p.quanto]),
       ...resumoDoPlano(r, t, 107).map((l) => l.texto),
     ];
     const fora = frases.filter(
@@ -333,7 +359,24 @@ describe("o funil: as vitrines", () => {
   });
 
   test("o pilar que ela marcou vem primeiro no plano pronto", () => {
-    expect(pecasDoPlano(r, t, 107, c)[0]!.titulo).toBe("Cartas para Helena");
+    expect(pecasDoPlano(r, t, c)[0]!.titulo).toBe("Cartas para Helena");
+  });
+
+  test("⚠️ o plano diz o que é grátis e o que é do Plus, pela mesma lista da venda", () => {
+    const pecas = pecasDoPlano(r, t, c);
+    const doPlus = { meditar: "meditar", sons: "sons", mexer: "mexer", carta: "ler" } as const;
+    for (const p of pecas) {
+      const recurso = doPlus[p.figura as keyof typeof doPlus];
+      expect({ p: p.titulo, gratis: p.gratis }).toEqual({
+        p: p.titulo,
+        gratis: !recurso || !ehDoPlano(recurso),
+      });
+      /* A que é do Plus diz também a parte grátis dela. */
+      if (!p.gratis) expect(p.quanto).toMatch(/grátis/);
+    }
+    const quanto = (f: string) => pecas.find((p) => p.figura === f)!.quanto;
+    expect(quanto("sons")).toBe(`${c.sons} sons, ${SONS_DA_PROVA.length} deles grátis`);
+    expect(quanto("mexer")).toContain(`${Math.max(...MINUTOS_DA_PROVA.mexer)} minutos grátis`);
   });
 
   test("no fim do plano, nada de '1 aula' ou '0 desafios'", () => {
@@ -345,9 +388,7 @@ describe("o funil: as vitrines", () => {
     )!;
     expect(aulasDoPlano(velho)).toBe(0);
     const todas = [
-      ...itensDaMontagem(r, velho, 0, c),
-      ...pecasDoPlano(r, velho, 0, c).map((p) => p.quanto),
-      ...linhasDoQueMuda(r, velho, 0, null).map((l) => l.sub),
+      ...pecasDoPlano(r, velho, c).map((p) => p.quanto),
       ...resumoDoPlano(r, velho, 0).map((l) => l.texto),
     ];
     expect(todas.filter((f) => /\b[01] (aula|aulas|desafio|desafios)\b/.test(f))).toEqual([]);
@@ -356,12 +397,5 @@ describe("o funil: as vitrines", () => {
   test("a hora na frase: 21h e 12h30", () => {
     expect(horaNaFrase("21:00")).toBe("21h");
     expect(horaNaFrase("12:30")).toBe("12h30");
-  });
-
-  test("os marcos do gráfico: hoje, semanas redondas no caminho e a data provável", () => {
-    const m = marcosDaCurva(t, 5);
-    expect(m[0]).toEqual({ rotulo: "Hoje", dias: 0, minutos: 0 });
-    expect(m.at(-1)).toEqual({ rotulo: "Data provável", dias: 106, minutos: 107 * 5 });
-    expect(m.slice(1, -1).map((x) => x.rotulo)).toEqual(["Semana 28", "Semana 32"]);
   });
 });

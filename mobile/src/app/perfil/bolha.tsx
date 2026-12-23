@@ -4,13 +4,13 @@ import MessageCircleHeart from "lucide-react-native/icons/message-circle-heart";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import Sprout from "lucide-react-native/icons/sprout";
 import { useEffect, useMemo } from "react";
-import { Alert, Platform, Text, View } from "react-native";
+import { Alert, Platform, Text } from "react-native";
 import { LinhaDeAjuste, SecaoDeAjustes } from "~/componentes/ajustes";
 import { Carregando, Cartao } from "~/componentes/base";
 import { exemploDaBancada } from "~/componentes/bolha/caderninho";
 import { TelaDaPilha } from "~/componentes/cabecalho";
 import { useJornada } from "~/componentes/jornada/usarJornada";
-import { ArteDaBolha } from "~/componentes/movimento";
+import { BolhaComBalao } from "~/componentes/jornada/atividade";
 import { ehBancada } from "~/lib/bancada";
 import {
   abrirMemoria,
@@ -95,8 +95,8 @@ export default function OQueABolhaSabe() {
   if (cuidado) {
     return (
       <TelaDaPilha titulo={titulo} grande voltarPara="/perfil">
-        <Cartao fundo={cor.destaque}>
-          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoDestaque }}>
+        <Cartao>
+          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoCorpo }}>
             {sabe.vazio
               ? "Não há nada guardado aqui."
               : "O app guardou algumas das suas respostas neste celular. Ele não as usa no Modo Cuidado, e você pode apagar quando quiser."}
@@ -113,16 +113,16 @@ export default function OQueABolhaSabe() {
 
   return (
     <TelaDaPilha titulo={titulo} grande voltarPara="/perfil">
-      <Cartao fundo={cor.destaque}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-          <ArteDaBolha humor={sabe.vazio ? "surpresa" : "apaixonado"} tamanho={68} />
-          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoDestaque, flex: 1 }}>
-            {sabe.vazio
-              ? "Ainda estou te conhecendo. De vez em quando eu faço uma pergunta, e você responde se quiser."
-              : "Uso isto para conversar com você. Fica só neste celular, e você apaga o que quiser."}
-          </Text>
-        </View>
-      </Cartao>
+      <BolhaComBalao
+        lado
+        humor={sabe.vazio ? "feliz" : "apaixonado"}
+        tamanho={76}
+        fala={
+          sabe.vazio
+            ? "Ainda estou te conhecendo. De vez em quando eu faço uma pergunta, e você responde se quiser."
+            : "Uso isto para conversar com você. Fica só neste celular, e você apaga o que quiser."
+        }
+      />
 
       {sabe.contou.length ? (
         <SecaoDeAjustes titulo="O que você me contou" rodape="Toque numa resposta para apagar.">

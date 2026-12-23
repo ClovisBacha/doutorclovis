@@ -23,16 +23,19 @@ import { paraLike } from "@/lib/like-seguro";
 import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { Cartao, T, toque } from "~/componentes/base";
 import {
+  ApoioDaAtividade,
   BolhaComBalao,
   BotaoDaAtividade,
   Brilho,
   CarregandoAtividade,
   fecharAtividade,
   FundoDaAtividade,
+  LinkDaAtividade,
   PilulaComRelevo,
   TituloDaAtividade,
   TopoDaAtividade,
   TrocaDeEtapa,
+  useCeuDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { corDaAtividade } from "~/componentes/jornada/cores";
 import { juntarLembranca } from "~/lib/bolha/guardar-memoria";
@@ -45,7 +48,7 @@ import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jo
 import { useAtividade } from "~/componentes/jornada/usarJornada";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { supabase } from "~/servidor/supabase";
-import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, luz, margem, sombra } from "~/tema";
+import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, margem, sombra } from "~/tema";
 
 /**
  * GRATIDÃO — o `GratitudeBlock` do app antigo: a pergunta do dia (por fase, e
@@ -77,7 +80,7 @@ const CARTAO_DA_GRATIDAO = {
   width: "100%",
   borderRadius: canto.dentro,
   ...curva,
-  backgroundColor: luz.cartao,
+  backgroundColor: cor.branco,
   borderWidth: 0.5,
   borderColor: "rgba(255,255,255,0.9)",
   paddingHorizontal: espaco.lg,
@@ -326,20 +329,7 @@ export default function GratidaoTela() {
           <View style={{ alignItems: "center", gap: espaco.md }}>
             {/* O NÚMERO GRANDE — só no marco: nos dias comuns o contador já
                     está na fala, e repeti-lo em fonte gigante seria ruído. */}
-            {marco ? (
-              <Text
-                accessibilityLabel={`${marco} coisas boas`}
-                style={{
-                  ...fonte.titulo,
-                  fontSize: 60,
-                  lineHeight: 66,
-                  color: PALETA.acao,
-                  fontVariant: ["tabular-nums"],
-                }}
-              >
-                {marco}
-              </Text>
-            ) : null}
+            {marco ? <NumeroDoMarco marco={marco} /> : null}
             {releitura ? (
               <View style={CARTAO_DA_GRATIDAO}>
                 <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.texto }}>
@@ -395,11 +385,9 @@ export default function GratidaoTela() {
           contentContainerStyle={{ paddingHorizontal: margem.foco, paddingBottom: espaco.xxl }}
         >
           <TituloDaAtividade>Suas coisas boas</TituloDaAtividade>
-          <Text
-            style={{ marginTop: 4, ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}
-          >
+          <ApoioDaAtividade topo={4}>
             {n} {n === 1 ? "guardada" : "guardadas"} até aqui
-          </Text>
+          </ApoioDaAtividade>
           <View style={{ marginTop: espaco.xl, gap: espaco.md }}>
             {(gratidoes ?? []).map((g) => (
               <View key={`${g.quando}-${g.texto.slice(0, 12)}`} style={CARTAO_DA_GRATIDAO}>
@@ -438,16 +426,9 @@ export default function GratidaoTela() {
             fala={falaDaBolha({ tela: "resumo", total: semana.length })}
           />
           <TituloDaAtividade>Antes de escrever, olha a sua semana</TituloDaAtividade>
-          <Text
-            style={{
-              marginTop: espaco.sm,
-              ...fonte.normal,
-              ...escala.legenda,
-              color: cor.textoApagado,
-            }}
-          >
+          <ApoioDaAtividade topo={espaco.sm}>
             Não precisa escolher nada. É só para reler.
-          </Text>
+          </ApoioDaAtividade>
           <View style={{ marginTop: espaco.xl, gap: espaco.sm }}>
             {semana.map((g) => {
               const escolhida = favorita === g.texto;
@@ -467,7 +448,7 @@ export default function GratidaoTela() {
                       justifyContent: "center",
                       borderWidth: 2,
                       borderColor: escolhida ? PALETA.acao : "transparent",
-                      backgroundColor: escolhida ? PALETA.luz : luz.cartao,
+                      backgroundColor: escolhida ? PALETA.luz : cor.branco,
                       opacity: pressed ? 0.85 : 1,
                     },
                   ]}
@@ -480,17 +461,9 @@ export default function GratidaoTela() {
             })}
           </View>
           {favorita ? (
-            <Text
-              style={{
-                marginTop: espaco.md,
-                textAlign: "center",
-                ...fonte.forte,
-                ...escala.legenda,
-                color: PALETA.acao,
-              }}
-            >
+            <ApoioDaAtividade centro topo={espaco.md}>
               Boa escolha.
-            </Text>
+            </ApoioDaAtividade>
           ) : null}
           <View style={{ marginTop: espaco.xl }}>
             <BotaoDaAtividade
@@ -522,18 +495,11 @@ export default function GratidaoTela() {
           <BolhaComBalao lado humor="feliz" fala={fala} />
           {/* A pergunta do dia é o título — a bolha não a repete. */}
           <TituloDaAtividade figura={ARTE_DO_DIARIO}>{pergunta.texto}</TituloDaAtividade>
-          <Text
-            style={{
-              marginTop: espaco.sm,
-              ...fonte.normal,
-              ...escala.legenda,
-              color: cor.textoApagado,
-            }}
-          >
+          <ApoioDaAtividade topo={espaco.sm}>
             {diaDificil
               ? "Pode ser mínimo. Isso fica no seu diário."
               : "Pode ser bem pequeno. Vai para o seu diário."}
-          </Text>
+          </ApoioDaAtividade>
           {/* Fichinhas de um toque — destravam a escrita nos dias cansados. */}
           <View
             style={{
@@ -554,8 +520,8 @@ export default function GratidaoTela() {
               />
             ))}
           </View>
-          {/* O campo preenchido do app (a névoa, sem borda), com o aro da
-              atividade quando ela escreve. */}
+          {/* A folha do diário: branca sobre o céu, com o aro da atividade quando
+              ela escreve. */}
           <TextInput
             value={texto}
             onChangeText={(v) => {
@@ -580,7 +546,8 @@ export default function GratidaoTela() {
               ...curva,
               borderWidth: 2,
               borderColor: foco ? PALETA.acao : "transparent",
-              backgroundColor: foco ? cor.branco : cor.apagado,
+              backgroundColor: cor.branco,
+              ...sombra,
               paddingHorizontal: espaco.lg,
               paddingTop: 14,
               paddingBottom: 14,
@@ -603,7 +570,6 @@ export default function GratidaoTela() {
           <View style={{ marginTop: espaco.lg, width: "100%" }}>
             <BotaoDaAtividade
               cor={PALETA.acao}
-              luz={PALETA.luz}
               rotulo={erro ? "Tentar guardar de novo" : "Guardar"}
               carregando={salvando}
               desabilitado={texto.trim().length < 2}
@@ -633,6 +599,25 @@ const estiloDoQuando = {
   color: cor.textoApagado,
 };
 
+/** O número redondo, grande, na tinta do céu. */
+function NumeroDoMarco({ marco }: { marco: number }) {
+  const ceu = useCeuDaAtividade();
+  return (
+    <Text
+      accessibilityLabel={`${marco} coisas boas`}
+      style={{
+        ...fonte.titulo,
+        fontSize: 60,
+        lineHeight: 66,
+        color: ceu?.tinta ?? PALETA.acao,
+        fontVariant: ["tabular-nums"],
+      }}
+    >
+      {marco}
+    </Text>
+  );
+}
+
 function Link({
   texto,
   aoTocar,
@@ -642,23 +627,5 @@ function Link({
   aoTocar: () => void;
   tinta?: string;
 }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        toque();
-        aoTocar();
-      }}
-      style={({ pressed }) => ({
-        marginTop: espaco.sm,
-        alignSelf: "center",
-        minHeight: ALVO_MINIMO,
-        paddingHorizontal: espaco.md,
-        justifyContent: "center",
-        opacity: pressed ? 0.55 : 1,
-      })}
-    >
-      <Text style={{ ...fonte.forte, ...escala.legenda, color: tinta }}>{texto}</Text>
-    </Pressable>
-  );
+  return <LinkDaAtividade texto={texto} tinta={tinta} aoTocar={aoTocar} />;
 }

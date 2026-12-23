@@ -16,7 +16,8 @@ import { amanhecer, cor } from "~/tema";
 /**
  * A RARIDADE de uma conquista: a cor do anel da medalha, o fundo dela e a
  * tinta do rótulo ("Raro · 40"). Comum é cinza e quieta (como o dono pediu:
- * a maioria não pode brilhar), rara é o violeta do jogo, e a épica ganha o
+ * a maioria não pode brilhar: o anel é cinza, e o fundo branco deixa a figura
+ * em cor plena), rara é o violeta do jogo, e a épica ganha o
  * anel no degradê do amanhecer.
  */
 export const corDaRaridade: Record<
@@ -30,7 +31,7 @@ export const corDaRaridade: Record<
 > = {
   comum: {
     anel: [cor.chevron, cor.chevron],
-    fundo: cor.apagado,
+    fundo: cor.branco,
     tinta: cor.textoApagado,
     rotuloFundo: cor.apagado,
   },

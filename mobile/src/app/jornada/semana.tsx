@@ -37,6 +37,7 @@ import { tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import { estadoAtual, gravarChave } from "~/lib/jornada/loja";
 import { CHAVE_FIGURINHAS, listaDeNumeros, type Blob } from "~/lib/jornada/momentos";
 import { estadoDoNo } from "~/lib/jornada/trilha";
+import { FIGURA_DO_MARCO_DA_SEMANA } from "~/componentes/figuras-das-conquistas";
 import { MARCOS } from "~/lib/jornada/caminho";
 import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, margem, sombra } from "~/tema";
 
@@ -427,7 +428,20 @@ function SetaDaSemana({ lado, aoTocar }: { lado: "anterior" | "proxima"; aoTocar
         justifyContent: "center",
       }}
     >
-      <Icone size={20} color={cor.primaria} strokeWidth={2.6} />
+      {/* A seta mora num botão redondo: solta sobre o céu, parecia um risco. */}
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: cor.cartao,
+          ...sombra,
+        }}
+      >
+        <Icone size={20} color={cor.primaria} strokeWidth={2.6} />
+      </View>
     </Tocavel>
   );
 }
@@ -601,7 +615,11 @@ function MemoriaDaSemana({
       </Cartao>
       {marco ? (
         <Cartao estilo={{ flexDirection: "row", alignItems: "center", gap: espaco.md }}>
-          <Text style={{ fontSize: 28, lineHeight: 34 }}>{marco.emoji}</Text>
+          <Image
+            source={FIGURA_DO_MARCO_DA_SEMANA[semana]}
+            contentFit="contain"
+            style={{ width: 44, height: 44 }}
+          />
           <Text style={{ flex: 1, ...fonte.forte, ...escala.manchete, color: cor.texto }}>
             {marco.label}
           </Text>

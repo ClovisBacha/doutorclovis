@@ -19,7 +19,9 @@ export const cor = {
   primariaSuave: "#f3a5c3",
   rosaMarca: "#ffe1ec",
   apagado: "#f4f0fa",
-  textoApagado: "#6b6384",
+  /* Um degrau mais escuro desde 23/12/2026 (era #6b6384): o fundo das telas de
+     dentro ganhou cor, e ele é lido direto sobre ela. */
+  textoApagado: "#584f77",
   /** O texto de exemplo dentro de um campo vazio (não é valor: mais claro). */
   placeholder: "#958da9",
   destaque: "#ffe4ee",
@@ -294,12 +296,13 @@ export const vidro = {
 } as const;
 
 export const luz = {
-  base: "#fbf9fe",
+  /** A cor média da luz (`assets/luz.webp`), por baixo dela e onde ela se desfaz. */
+  base: "#e8def9",
   pessego: "#ffdccb",
   lilas: "#dcd2fb",
   rose: "#ffd3e2",
   /** O cartão: branco, com um tico do fundo passando. */
-  cartao: "rgba(255,255,255,0.86)",
+  cartao: "rgba(255,255,255,0.92)",
 } as const;
 
 /**
@@ -333,6 +336,12 @@ export const veu = {
   fundoDoVeu: "#140d33",
   /** O véu como cor com transparência, para o degradê. */
   tinta: (alfa: number) => `rgba(20,13,51,${alfa})`,
+  /**
+   * O mesmo véu DE DIA (23/12/2026), no pé dos slides: a ameixa quase preta por
+   * cima do pêssego e do lilás virava um marrom apagado no meio da tela. Em
+   * violeta, a passagem do céu para o pé continua cor.
+   */
+  tintaDeDia: (alfa: number) => `rgba(62,38,150,${alfa})`,
   /** O texto de apoio sobre o véu. */
   textoNoVeu: "#ddd6f7",
   /** O link sobre o véu (um rosa claro da framboesa). */

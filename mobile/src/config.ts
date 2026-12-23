@@ -110,3 +110,24 @@ export const ASSINATURA_NO_APP = true;
  *    rótulo de privacidade do app (App Store Connect, Privacidade do App).
  */
 export const SEMENTINHAS_A_VENDA = false;
+
+/**
+ * AS SEMENTINHAS DE PRESENTE DE QUEM ASSINA — DESLIGADAS até o servidor saber
+ * entregar (23/12/2026). Desligada, a tela do Plus não fala em sementinhas e
+ * nenhum recibo sai do aparelho: prometer e não entregar seria o pior começo
+ * para quem acabou de pagar. Os tamanhos: `lib/assinatura/bonus.ts`.
+ *
+ * O que falta ANTES de ligar, nesta ordem (`docs/proposta-venda-de-sementinhas.md`,
+ * "O presente de quem assina"):
+ *
+ * 1. no banco: `supabase/APLICAR_LOJA_POR_FASE.sql` (os raros, que a tela mostra),
+ *    `APLICAR_PACOTES_DE_SEMENTINHAS.sql` e `APLICAR_PRESENTE_DO_PLUS.sql`;
+ * 2. a função `sementinhas` publicada no Supabase (a mesma dos pacotes), e a URL
+ *    dela nos avisos do servidor da Apple (o reembolso e a primeira cobrança
+ *    depois dos dias grátis chegam por ali);
+ * 3. as descrições dos três planos no App Store Connect (`docs/loja-textos.md`);
+ * 4. `true` aqui, com a `VERSAO_DOS_TERMOS` nova e as cópias dos Termos e da
+ *    Privacidade geradas de novo (os textos já mudam por esta chave);
+ * 5. um build novo, com "Compras" no rótulo de privacidade do app.
+ */
+export const PRESENTE_DO_PLUS = false;

@@ -47,8 +47,8 @@ export function TelaDoDocumento({ doc }: { doc: DocumentoJuridico }) {
         <Text style={{ ...fonte.normal, ...escala.nota, color: cor.textoApagado }}>
           Versão de {DATA_DOS_TERMOS}.
         </Text>
-        <Cartao fundo={cor.destaque}>
-          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoDestaque }}>
+        <Cartao>
+          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoCorpo }}>
             {doc.resumo}
           </Text>
         </Cartao>

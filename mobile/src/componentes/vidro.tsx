@@ -68,7 +68,13 @@ export function Vidro({
       style={[
         base,
         {
-          backgroundColor: Platform.OS === "web" ? vidro.reservaWeb : vidro.reserva,
+          /* Na prévia da web, o véu que a tela pediu (no iPhone ele vai no vidro). */
+          backgroundColor:
+            Platform.OS !== "web"
+              ? vidro.reserva
+              : tinta?.startsWith("rgba")
+                ? tinta
+                : vidro.reservaWeb,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: vidro.borda,
         },

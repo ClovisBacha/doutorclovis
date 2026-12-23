@@ -47,6 +47,7 @@ import { BolhaViva, useMovimentoReduzido } from "~/componentes/movimento";
 import { FlorDeBolhas } from "~/componentes/jornada/flor-de-bolhas";
 import { corNoite } from "~/componentes/jornada/cores";
 import {
+  ApoioDaAtividade,
   ArteDaLinha,
   BolhaComBalao,
   BotaoDaAtividade,
@@ -65,10 +66,12 @@ import {
   GrupoDaFolha,
   LinhaDaAtividade,
   LinhaDaFolha,
+  LinkDaAtividade,
   materialDe,
   PilulaComRelevo,
   RodapeDaAtividade,
   Secao,
+  Superficie,
   TituloDaAtividade,
   TopoDaAtividade,
   TrocaDeEtapa,
@@ -566,7 +569,9 @@ function Meditar() {
                 diaAtual && !menuAberto ? { dia: diaAtual.dia, de: PROGRAMA.length } : null,
             })}
           />
-          <TituloDaAtividade>Respirar com calma</TituloDaAtividade>
+          <TituloDaAtividade figura={mostrarMenu ? ARTE_LOTUS : undefined}>
+            Respirar com calma
+          </TituloDaAtividade>
 
           {/* O programa é a porta da tela: vem primeiro. */}
           {diaAtual && !menuAberto ? (
@@ -713,7 +718,6 @@ function Meditar() {
         <RodapeDaAtividade>
           <BotaoDaAtividade
             cor={PALETA.acao}
-            luz={PALETA.luz}
             rotulo={`Começar · ${minutos} min`}
             icone={<Play size={18} color={cor.branco} fill={cor.branco} />}
             aoTocar={() => comecar()}
@@ -768,25 +772,7 @@ function Meditar() {
 /* ── Peças da tela ────────────────────────────────────────────────────── */
 
 function BotaoDeTexto({ rotulo, aoTocar }: { rotulo: string; aoTocar: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        toque();
-        aoTocar();
-      }}
-      hitSlop={8}
-      style={({ pressed }) => ({
-        marginTop: espaco.lg,
-        minHeight: ALVO_MINIMO,
-        paddingHorizontal: espaco.md,
-        justifyContent: "center",
-        opacity: pressed ? 0.55 : 1,
-      })}
-    >
-      <Text style={{ ...fonte.forte, ...escala.legenda, color: PALETA.acao }}>{rotulo}</Text>
-    </Pressable>
-  );
+  return <LinkDaAtividade texto={rotulo} tinta={PALETA.acao} aoTocar={aoTocar} />;
 }
 
 /** O selo "Do dia" no tema sugerido. */
@@ -819,9 +805,9 @@ function Sequencia({ dias }: { dias: number }) {
       <View style={{ width: t, height: t, overflow: "hidden" }}>
         <Image source={CHAMA} style={{ width: t * 6, height: t * 6 }} contentFit="fill" />
       </View>
-      <Text style={{ ...fonte.forte, ...escala.legenda, color: PALETA.acao }}>
+      <ApoioDaAtividade>
         {dias} {dias === 1 ? "dia seguido" : "dias seguidos"}
-      </Text>
+      </ApoioDaAtividade>
     </View>
   );
 }
@@ -932,7 +918,10 @@ function LembreteDiario({ uid, dias }: { uid: string; dias: readonly string[] })
 
   if (hora === undefined) return null;
   return (
-    <View style={{ marginTop: espaco.xl }}>
+    <Superficie
+      tinta={PALETA.acao}
+      estilo={{ marginTop: espaco.xl, paddingVertical: espaco.sm + 2 }}
+    >
       <View
         style={{
           flexDirection: "row",
@@ -1043,7 +1032,7 @@ function LembreteDiario({ uid, dias }: { uid: string; dias: readonly string[] })
           ))}
         </View>
       </FolhaDaAtividade>
-    </View>
+    </Superficie>
   );
 }
 
@@ -1177,30 +1166,13 @@ function CartaoDoPrograma({
           </Pressable>
         </LinearGradient>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Escolher outra meditação"
-        onPress={() => {
-          toque();
-          aoAbrirMenu();
-        }}
-        hitSlop={6}
-        style={({ pressed }) => ({
-          marginTop: espaco.sm,
-          alignSelf: "center",
-          minHeight: ALVO_MINIMO,
-          paddingHorizontal: espaco.md,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 4,
-          opacity: pressed ? 0.55 : 1,
-        })}
-      >
-        <Text style={{ ...fonte.forte, ...escala.legenda, color: PALETA.acao }}>
-          Escolher outra
-        </Text>
-        <ChevronDown size={18} color={PALETA.acao} strokeWidth={2.4} />
-      </Pressable>
+      <LinkDaAtividade
+        texto="Escolher outra"
+        rotuloAcessivel="Escolher outra meditação"
+        tinta={PALETA.acao}
+        aoTocar={aoAbrirMenu}
+        depois={(c) => <ChevronDown size={18} color={c} strokeWidth={2.4} />}
+      />
     </>
   );
 }

@@ -40,7 +40,10 @@ import {
   FundoDaAtividade,
   LinhaDaAtividade,
   Segmentos,
+  ApoioDaAtividade,
+  LinkDaAtividade,
   SobrelinhaDaAtividade,
+  TituloDaAtividade,
   Superficie,
   TopoDaAtividade,
   TrocaDeEtapa,
@@ -64,7 +67,7 @@ import { falaDaLeitura } from "~/lib/jornada/bolha-nos-cuidados";
 import { gravarChave, useLoja } from "~/lib/jornada/loja";
 import { CHAVE_CARTAS_LIDAS } from "~/lib/jornada/momentos";
 import { supabase } from "~/servidor/supabase";
-import { ALVO_MINIMO, cor, escala, espaco, fonte, margem } from "~/tema";
+import { cor, escala, espaco, fonte, margem } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 import { irParaAOferta } from "~/componentes/assinatura/cadeado";
 import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
@@ -298,9 +301,9 @@ function Bebe() {
       <FundoDaAtividade paleta={PALETA}>
         <TopoDaAtividade />
         <View style={{ paddingHorizontal: margem.foco, paddingTop: espaco.xl, gap: espaco.xl }}>
-          <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoCorpo }}>
+          <ApoioDaAtividade>
             Hoje a trilha é sobre cuidar de você. Respirar e escrever continuam aqui.
-          </Text>
+          </ApoioDaAtividade>
           <BotaoDaAtividade cor={PALETA.acao} rotulo="Voltar" aoTocar={fecharAtividade} />
         </View>
       </FundoDaAtividade>
@@ -441,28 +444,12 @@ function Bebe() {
           contentContainerStyle={{ paddingHorizontal: margem.foco, paddingBottom: espaco.xxl }}
         >
           <SobrelinhaDaAtividade paleta={PALETA}>Suas cartas</SobrelinhaDaAtividade>
-          <Text
-            accessibilityRole="header"
-            style={{
-              marginTop: 4,
-              ...fonte.display,
-              ...escala.titulo1,
-              letterSpacing: -0.2,
-              color: cor.texto,
-            }}
-          >
-            {album.length} {album.length === 1 ? "carta" : "cartas"} nesta fase
-          </Text>
-          <Text
-            style={{
-              marginTop: 4,
-              ...fonte.normal,
-              ...escala.legenda,
-              color: cor.textoApagado,
-            }}
-          >
+          <TituloDaAtividade topo={4}>
+            {`${album.length} ${album.length === 1 ? "carta" : "cartas"} nesta fase`}
+          </TituloDaAtividade>
+          <ApoioDaAtividade topo={4}>
             Toque numa carta para ler de novo, no seu ritmo.
-          </Text>
+          </ApoioDaAtividade>
           <View style={{ marginTop: espaco.xl, gap: espaco.md }}>
             {album.map((c) => {
               const quando = ultimaLeitura(leituras, c.id);
@@ -506,22 +493,22 @@ function Bebe() {
           <Superficie
             tinta={PALETA.acao}
             estilo={{
-              marginTop: 60,
+              marginTop: 84,
               alignItems: "center",
-              paddingTop: 50,
+              paddingTop: 72,
               paddingBottom: espaco.xl,
               paddingHorizontal: espaco.xl,
             }}
           >
             <View
               pointerEvents="none"
-              style={{ position: "absolute", top: -42, alignItems: "center" }}
+              style={{ position: "absolute", top: -66, alignItems: "center" }}
             >
-              <Brilho tamanho={130} tinta={PALETA.luz} />
+              <Brilho tamanho={190} tinta={PALETA.luz} />
               <Image
                 source={ARTE_DA_CARTA}
                 accessibilityIgnoresInvertColors
-                style={{ width: 84, height: 84 }}
+                style={{ width: 132, height: 132 }}
               />
             </View>
             <SobrelinhaDaAtividade paleta={PALETA}>
@@ -629,28 +616,13 @@ function Link({
   trancado?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={trancado ? `${texto}, do Plus` : texto}
-      onPress={() => {
-        toque();
-        aoTocar();
-      }}
-      style={({ pressed }) => ({
-        marginTop: espaco.sm,
-        alignSelf: "center",
-        minHeight: ALVO_MINIMO,
-        paddingHorizontal: espaco.md,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        opacity: pressed ? 0.55 : 1,
-      })}
-    >
-      {trancado ? <Lock size={14} color={PALETA.acao} strokeWidth={2.6} /> : null}
-      <Text style={{ ...fonte.forte, ...escala.legenda, color: PALETA.acao }}>{texto}</Text>
-    </Pressable>
+    <LinkDaAtividade
+      texto={texto}
+      tinta={PALETA.acao}
+      aoTocar={aoTocar}
+      rotuloAcessivel={trancado ? `${texto}, do Plus` : texto}
+      antes={trancado ? (c) => <Lock size={14} color={c} strokeWidth={2.6} /> : undefined}
+    />
   );
 }
 

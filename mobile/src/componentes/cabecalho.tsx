@@ -183,7 +183,8 @@ export function PilulaSos() {
 /**
  * Uma ação de TEXTO no topo de uma folha ("Cancelar", "Salvar", "Adicionar"),
  * como nos apps da Apple: framboesa, 17; a principal em negrito. Desligada,
- * fica cinza.
+ * fica cinza. É a framboesa ESCURA: a letra vai direto sobre o fundo de luz, que
+ * tem cor desde 23/12/2026 (a clara ficava em 3,3:1).
  */
 export function AcaoDoTopo({
   rotulo,
@@ -200,7 +201,7 @@ export function AcaoDoTopo({
   carregando?: boolean;
   tom?: Tom;
 }) {
-  const ativa = tom === "escuro" ? cor.branco : cor.primaria;
+  const ativa = tom === "escuro" ? cor.branco : cor.primariaEscura;
   return (
     <Pressable
       accessibilityRole="button"

@@ -336,6 +336,46 @@ Ninguém fica sem o que comprar, mas os raros estão mal repartidos: sete no qua
 no banho, dois na cozinha, e os três lendários no quarto. O próximo lote são dois
 lendários, um para a cozinha e um para o banho, a uns 2.600 🌱 (6 a 12 créditos).
 
+## O presente de quem assina o Plus (23/12/2026)
+
+O dono: "montar o bônus das assinaturas [...] ela ganha determinadas sementinhas,
+mas antes você tem que explicar para que a sementinha serve [...] muitas
+sementinhas no plano vitalício". Pronto e DESLIGADO (`PRESENTE_DO_PLUS`, em
+`mobile/src/config.ts`).
+
+| Plano     | Presente | O que compra                               | Em dias de cuidado |
+| --------- | -------- | ------------------------------------------ | ------------------ |
+| Mensal    | 300      | 8 itens simples                            | uns 8              |
+| Anual     | 1.500    | qualquer épico                             | uns 38             |
+| Vitalício | 10.000   | os três lendários (8.300) e ainda um épico | uns 256            |
+
+- **Uma vez, no primeiro pagamento**, e não a cada mês: todo mês faria do mensal
+  uma compra de moeda. Nos dias grátis, nada. Quem troca de plano recebe a
+  diferença. Quem já assinava também recebe, na primeira abertura.
+- **Pesa contra a venda dos pacotes**: 10.000 sementinhas são mais do que a
+  Carroça (7.000). Quem compra o vitalício leva os três itens mais raros e não
+  tem por que comprar um pacote tão cedo. É o preço de empurrar o vitalício; o
+  número mora em `lib/assinatura/bonus.ts`, e mudá-lo muda a tela e o SQL juntos.
+- **Quem credita é o servidor**: a mesma função `sementinhas`, com o recibo do
+  plano; quanto falta quem decide é o banco (`APLICAR_PRESENTE_DO_PLUS.sql`),
+  pela conta E pela assinatura. A mesma assinatura em duas contas, a conta
+  apagada e refeita e o reembolso depois de gastar não rendem duas vezes.
+
+### Ligar o presente
+
+1. No SQL Editor do Supabase, os três de `mobile/supabase/`:
+   `APLICAR_LOJA_POR_FASE.sql` (os raros que a tela mostra),
+   `APLICAR_PACOTES_DE_SEMENTINHAS.sql` e `APLICAR_PRESENTE_DO_PLUS.sql`.
+2. Publicar a função `sementinhas` no Supabase e pôr a URL dela nos avisos do
+   servidor, no App Store Connect (Produção e Sandbox): é por ali que chegam a
+   primeira cobrança depois dos dias grátis e o reembolso.
+3. As descrições dos três planos, as notas da revisão e o rótulo de privacidade
+   (`docs/loja-textos.md`).
+4. `PRESENTE_DO_PLUS = true`, a `VERSAO_DOS_TERMOS` nova e
+   `bun mobile/scripts/gerar-juridico.ts`.
+5. Testar a compra no Sandbox antes do build da loja: assinar, restaurar, trocar
+   de plano e pedir reembolso.
+
 ## Fontes
 
 - [Diretrizes da App Store](https://developer.apple.com/app-store/review/guidelines/) (3.1.1)

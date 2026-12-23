@@ -8,8 +8,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { IconeSementinha } from "~/componentes/caminho/pecas";
 import { corJornada } from "~/componentes/jornada/cores";
 import { useMovimentoReduzido, lacoQueDescansa, rajada } from "~/componentes/movimento";
+import { cor } from "~/tema";
 
 /**
  * OS EFEITOS DA GAMIFICAÇÃO — a Jornada responde a cada coisa que ela faz.
@@ -209,13 +211,12 @@ export function SementesSubindo({
       style={{ position: "absolute", left: "50%", top: "40%", width: 0, height: 0 }}
     >
       {itens.slice(0, n).map((p, i) => (
-        <Animated.Text
+        <Animated.View
           key={i}
           style={{
             position: "absolute",
-            left: -12,
-            top: -12,
-            fontSize: 24,
+            left: -14,
+            top: -14,
             opacity: p.v.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
             transform: [
               { translateX: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
@@ -232,8 +233,8 @@ export function SementesSubindo({
             ],
           }}
         >
-          🌱
-        </Animated.Text>
+          <IconeSementinha cor={cor.sementinha} tamanho={28} />
+        </Animated.View>
       ))}
     </View>
   );

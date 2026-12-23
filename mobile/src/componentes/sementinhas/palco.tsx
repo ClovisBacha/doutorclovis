@@ -83,9 +83,14 @@ function useLuzCheia(): LuzNaPele {
   return luz;
 }
 
-function ItemNoPalco({ item, altura }: { item: ItemDoQuarto; altura: number }) {
+/** A largura do item numa altura: o muito largo (a floresta, a nuvem) fica mais baixo. */
+export const larguraNoPalco = (item: ItemDoQuarto, altura: number): number =>
+  Math.min(altura / item.proporcao, altura * 1.35);
+
+/** Um item da Casa fora dela, aceso e se mexendo: aqui e no presente de quem assina. */
+export function ItemNoPalco({ item, altura }: { item: ItemDoQuarto; altura: number }) {
   const luz = useLuzCheia();
-  const largura = Math.min(altura / item.proporcao, altura * 1.35);
+  const largura = larguraNoPalco(item, altura);
   const h = largura * item.proporcao;
   return (
     <View style={{ width: largura, height: h }} accessible={false}>

@@ -29,10 +29,10 @@ export const corCaminho = {
   resgatar: cor.primaria,
   /* As barras da semana: a passada e a que vem são material claro sobre o céu
      (a atual é o cartão branco do tema). */
-  barraPassada: "rgba(255,255,255,0.74)",
-  barraFutura: "rgba(255,255,255,0.56)",
+  barraPassada: "rgba(255,255,255,0.84)",
+  barraFutura: "rgba(255,255,255,0.78)",
   barraBorda: "rgba(255,255,255,0.9)",
-  pontoFuturo: cor.trilho,
+  pontoFuturo: comAlfa(cor.texto, 0.18),
   textoForte: cor.texto,
   textoMedio: cor.textoApagado,
   /** O traço que liga os nós: o andado, e o que vem (pontilhado). */

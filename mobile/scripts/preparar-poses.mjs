@@ -13,6 +13,8 @@
  * A receita: { "folhas": { "f1": "3x3" }, "poses": [
  *   { "nome": "ombros", "quadros": ["f2:0", "f2:1"], "espelhar": true } ] }
  * (`virarCabeca`: só na segunda figura. `espelhar`: a deitada vira para o lado ESQUERDO, o que os passos pedem.)
+ * `cores` tinge os tecidos e `marcas` (por figura) resolve o que o matiz não
+ * decide: ver `tingir-poses.js`.
  * Grava `<nome>-1.webp` e `<nome>-2.webp` (ou só `<nome>-1.webp`) e imprime a
  * proporção de cada caixa.
  */
@@ -42,8 +44,11 @@ const nav = await chromium.launch({
 });
 try {
   const pag = await nav.newPage();
+  await pag.addScriptTag({
+    path: join(dirname(fileURLToPath(import.meta.url)), "tingir-poses.js"),
+  });
   const saida = await pag.evaluate(
-    async ({ folhas, poses }) => {
+    async ({ folhas, poses, cores }) => {
       const R = 2; // o que fica em volta do opaco, em px
       const MARGEM = 6;
       const celulas = {};
@@ -249,6 +254,11 @@ try {
           const so = new OffscreenCanvas(q[i].l, q[i].a);
           so.getContext("2d").putImageData(q[i].d, 0, 0);
           c.getContext("2d").drawImage(so, lugar[i].dx - x0, lugar[i].dy - y0);
+          if (cores) {
+            const g = c.getContext("2d");
+            const im = g.getImageData(0, 0, c.width, c.height);
+            g.putImageData(tingirPose(im, cores, p.marcas?.[i]), 0, 0); // eslint-disable-line no-undef
+          }
           fora.push({
             nome: `${p.nome}-${i + 1}`,
             l: c.width,
@@ -259,7 +269,7 @@ try {
       }
       return fora;
     },
-    { folhas, poses: receita.poses },
+    { folhas, poses: receita.poses, cores: receita.cores },
   );
   let total = 0;
   for (const s of saida) {

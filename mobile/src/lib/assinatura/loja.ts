@@ -1,4 +1,6 @@
 import { Platform } from "react-native";
+import { PRESENTE_DO_PLUS } from "~/config";
+import { gravarJson, lerJson } from "~/lib/armazem";
 import type * as ExpoIap from "expo-iap";
 import type { Product, ProductSubscription, Purchase } from "expo-iap";
 import {
@@ -43,7 +45,10 @@ import { entregarPacote } from "~/servidor/sementinhas";
  * - os PACOTES DE SEMENTINHAS (22/12/2026) são consumíveis, e a regra deles é a
  *   contrária da do plano: só se termina a compra DEPOIS que o servidor disse
  *   que as sementinhas estão na conta. Sem isso, a internet que cai na hora
- *   errada come o dinheiro dela.
+ *   errada come o dinheiro dela;
+ * - o PRESENTE DE QUEM ASSINA (23/12/2026, a chave `PRESENTE_DO_PLUS`) vai pelo
+ *   mesmo servidor, com o recibo do próprio plano. Nunca segura a compra: o Plus
+ *   abre na hora, e as sementinhas que não chegarem vão na próxima abertura.
  */
 
 type Modulo = typeof ExpoIap;
@@ -136,6 +141,58 @@ async function aoReceberCompra(compra: Purchase) {
         : comprado;
   for (const f of aoMudarDireito) f(vale);
   responder({ tipo: "comprou" }, compra.productId);
+  if (PRESENTE_DO_PLUS && !revogada) void entregarPresente([compra]);
+}
+
+/* ── O presente de quem assina ────────────────────────────────────────── */
+
+/** Os pagamentos cujo presente o servidor já resolveu (só os números, no aparelho). */
+const CHAVE_DO_PRESENTE = "dc-presente-do-plus";
+/** Os que ele recusou nesta abertura: não se insiste a cada volta ao app. */
+const recusados = new Set<string>();
+let levando: Promise<number> = Promise.resolve(0);
+
+/**
+ * Leva ao servidor o recibo do plano dela, e é ele que decide quanto falta do
+ * presente (nada, nos dias grátis e nas renovações). Sem `compras`, pergunta à
+ * Apple o que está valendo: é a segunda chance de quem estava sem internet, e o
+ * caminho de quem já assinava. Devolve quantas sementinhas chegaram agora.
+ *
+ * Um de cada vez: a compra e a abertura do app podem pedir juntas.
+ */
+export function entregarPresente(compras?: readonly Purchase[]): Promise<number> {
+  levando = levando.then(async () => {
+    try {
+      const lista = compras ?? (await planosValendo());
+      const guardados = await lerJson<unknown>(CHAVE_DO_PRESENTE, []);
+      const prontos = new Set(Array.isArray(guardados) ? guardados.map(String) : []);
+      let chegaram = 0;
+      for (const c of lista) {
+        if (!planoDoProduto(c.productId) || c.purchaseState === "pending" || foiDevolvida(c))
+          continue;
+        if (!c.id || !c.purchaseToken || prontos.has(c.id) || recusados.has(c.id)) continue;
+        const r = await entregarPacote(c.purchaseToken);
+        if (!r.ok) {
+          if (!r.tentar) recusados.add(c.id);
+          continue;
+        }
+        prontos.add(c.id);
+        await gravarJson(CHAVE_DO_PRESENTE, [...prontos].slice(-20));
+        chegaram += r.sementinhas;
+      }
+      if (chegaram) avisarSementinhas();
+      return chegaram;
+    } catch {
+      return 0;
+    }
+  });
+  return levando;
+}
+
+async function planosValendo(): Promise<Purchase[]> {
+  if (!(await abrirConexao())) return [];
+  const m = await iap();
+  return m.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
 }
 
 /* ── Os pacotes de sementinhas ────────────────────────────────────────── */
@@ -389,15 +446,19 @@ const TETO_DA_COMPRA_MS = 5 * 60 * 1000;
  * Abre a folha da Apple para o plano. A resposta vem pelos ouvintes (a compra
  * entregue, o cancelamento, o "Pedir para Comprar"); esta promessa resolve com
  * o que veio.
+ *
+ * `uid` só vai com o presente ligado: a conta entra no recibo que a Apple assina,
+ * e é nela que as sementinhas caem.
  */
-export async function comprar(plano: Plano): Promise<ResultadoDaCompra> {
+export async function comprar(plano: Plano, uid?: string | null): Promise<ResultadoDaCompra> {
   if (!(await abrirConexao())) return { tipo: "erro", frase: fraseDoErro("init-connection")! };
   const m = await iap();
   const sku = PRODUTOS[plano];
+  const apple = uid ? { sku, appAccountToken: uid } : { sku };
   return pedir(sku, () =>
     plano === "vitalicio"
-      ? m.requestPurchase({ request: { apple: { sku } }, type: "in-app" })
-      : m.requestPurchase({ request: { apple: { sku } }, type: "subs" }),
+      ? m.requestPurchase({ request: { apple }, type: "in-app" })
+      : m.requestPurchase({ request: { apple }, type: "subs" }),
   );
 }
 
@@ -444,5 +505,6 @@ export async function restaurar(): Promise<ResultadoDaRestauracao> {
   const direito = await lerDireito();
   if (!direito) return { tipo: "erro", frase: fraseDoErro("network-error")! };
   for (const f of aoMudarDireito) f(direito.plano);
+  if (PRESENTE_DO_PLUS && direito.plano) void entregarPresente();
   return direito.plano ? { tipo: "restaurou", plano: direito.plano } : { tipo: "nada" };
 }

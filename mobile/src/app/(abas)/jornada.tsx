@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import Award from "lucide-react-native/icons/award";
 import PenLine from "lucide-react-native/icons/pen-line";
@@ -6,6 +7,7 @@ import X from "lucide-react-native/icons/x";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { figuraDaConquista } from "~/componentes/figuras-das-conquistas";
 import {
   Botao,
   Cartao,
@@ -1217,7 +1219,11 @@ function AvisoDeConquista({
           }}
         >
           {uma ? (
-            <Text style={{ fontSize: 30, lineHeight: 36 }}>{uma.emoji}</Text>
+            <Image
+              source={figuraDaConquista(uma.key)}
+              contentFit="contain"
+              style={{ width: 38, height: 38 }}
+            />
           ) : (
             <Award size={26} color={corJornada.roxo} strokeWidth={2.2} />
           )}

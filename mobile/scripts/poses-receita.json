@@ -9,6 +9,29 @@
     "n3": "3x2",
     "c1": "2x2"
   },
+  "cores": {
+    "vida": 1.14,
+    "blusa": {
+      "cor": "#e8427f",
+      "meio": 0.4
+    },
+    "calca": {
+      "cor": "#8052d2",
+      "meio": 0.52
+    },
+    "tapete": {
+      "cor": "#12a08c",
+      "meio": 0.36
+    },
+    "objeto": {
+      "cor": "#ffb733",
+      "meio": 0.55
+    },
+    "jeans": {
+      "cor": "#3f74cc",
+      "meio": 0.42
+    }
+  },
   "poses": [
     {
       "nome": "ombros",
@@ -46,7 +69,13 @@
     },
     {
       "nome": "balanco",
-      "quadros": ["f3:0", "f3:2"]
+      "quadros": ["f3:0", "f3:2"],
+      "marcas": [
+        {},
+        {
+          "tapetes": [[66, 84, 17, 6.5, 6]]
+        }
+      ]
     },
     {
       "nome": "deitada",
@@ -69,7 +98,15 @@
     {
       "nome": "travesseiro-entre-joelhos",
       "quadros": ["f4:2", "f4:3"],
-      "espelhar": true
+      "espelhar": true,
+      "marcas": [
+        {
+          "objetos": [[29.2, 50, 11.7, 21.6]]
+        },
+        {
+          "objetos": [[29, 56.3, 12.5, 12.8]]
+        }
+      ]
     },
     {
       "nome": "panturrilha-parede",
@@ -78,7 +115,13 @@
     {
       "nome": "pernas-elevadas",
       "quadros": ["f4:4"],
-      "espelhar": true
+      "espelhar": true,
+      "marcas": [
+        {
+          "objetos": [[21.6, 59.7, 17.3, 11.6, 5]],
+          "tapetes": [[41, 83.5, 4.4, 6, 6]]
+        }
+      ]
     },
     {
       "nome": "punho-dedos",
@@ -94,7 +137,12 @@
     },
     {
       "nome": "circulos-bola",
-      "quadros": ["f1:7"]
+      "quadros": ["f1:7"],
+      "marcas": [
+        {
+          "objetos": [[52.5, 84, 28.3, 16.2, 2.2]]
+        }
+      ]
     },
     {
       "nome": "pos/ombros",
@@ -146,17 +194,36 @@
     {
       "nome": "pos/travesseiro-entre-joelhos",
       "quadros": ["n3:2", "n3:3"],
-      "espelhar": true
+      "espelhar": true,
+      "marcas": [
+        {
+          "objetos": [[29, 50.5, 11.5, 21.5]]
+        },
+        {
+          "objetos": [[29.2, 58, 12.2, 11.8]]
+        }
+      ]
     },
     {
       "nome": "pos/pernas-elevadas",
       "quadros": ["n3:4"],
-      "espelhar": true
+      "espelhar": true,
+      "marcas": [
+        {
+          "objetos": [[21.7, 59.6, 17, 11.4, 5]],
+          "tapetes": [[41.5, 85, 4.4, 5, 6]]
+        }
+      ]
     },
     {
       "nome": "pos/deitada",
       "quadros": ["n3:3"],
-      "espelhar": true
+      "espelhar": true,
+      "marcas": [
+        {
+          "objetos": [[29.2, 58, 12.2, 11.8]]
+        }
+      ]
     },
     {
       "nome": "casal-mao-no-sacro",
@@ -164,7 +231,13 @@
     },
     {
       "nome": "casal-mao-na-barriga",
-      "quadros": ["c1:1"]
+      "quadros": ["c1:1"],
+      "marcas": [
+        {
+          "calcas": [[18.5, 76, 5.5, 10.5]],
+          "remendos": [[17.6, 74.2, 2.7, 5.2]]
+        }
+      ]
     },
     {
       "nome": "casal-respirar",

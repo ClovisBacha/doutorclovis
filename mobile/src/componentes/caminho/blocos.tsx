@@ -299,7 +299,7 @@ export const BarraDaSemana = memo(function BarraDaSemana({
             source={arte}
             accessible={false}
             contentFit="contain"
-            style={{ width: 40, height: 40, opacity: estado === "futura" ? 0.5 : 1 }}
+            style={{ width: 40, height: 40, opacity: estado === "futura" ? 0.85 : 1 }}
           />
         </Moeda3D>
         {figurinha ? <SeloDaFigurinha /> : null}
@@ -418,7 +418,11 @@ function PontosDaSemana({ dias, tom }: { dias: readonly PontoDaBarra[]; tom: Tom
               width: 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: d.feito ? tom.main : d.futuro ? cor.trilho : comBranco(tom, 0.32),
+              backgroundColor: d.feito
+                ? tom.main
+                : d.futuro
+                  ? corCaminho.pontoFuturo
+                  : comBranco(tom, 0.32),
             }}
           />
           {d.hoje ? (
@@ -822,7 +826,7 @@ export const CenaDaSemana = memo(function CenaDaSemana({
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", left, top, opacity: estado === "futura" ? 0.55 : 1 }}
+      style={{ position: "absolute", left, top, opacity: estado === "futura" ? 0.8 : 1 }}
     >
       <Boiar parado={parado || estado !== "atual"}>
         <Image source={arte} contentFit="contain" style={caixa} />

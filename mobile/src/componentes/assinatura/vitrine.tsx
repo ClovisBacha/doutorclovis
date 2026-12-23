@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import Lock from "lucide-react-native/icons/lock";
 import Play from "lucide-react-native/icons/play";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -16,6 +17,7 @@ import {
 import { selecao, toque } from "~/componentes/base";
 import { Cena, type DadosDaCena } from "~/componentes/assinatura/cenas";
 import { TituloNoVeu } from "~/componentes/entrada";
+import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { Entrada, useMovimentoReduzido } from "~/componentes/movimento";
 import { NOME_CURTO } from "~/lib/assinatura/plano";
 import type { CenaDaVitrine, IdDaCena } from "~/lib/assinatura/vitrine";
@@ -35,6 +37,8 @@ import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, margem, ouro, ve
  *   nela e espera.
  * - Só a cena da frente anda, e só as vizinhas dela estão montadas: as outras
  *   são o corpo do aparelho, sem nada dentro.
+ * - Embaixo, uma figura por atividade (23/12/2026): ela escolhe por onde olhar, e
+ *   vê de uma vez o que o Plus abre. Antes eram cinco pontinhos.
  * - A cena é desenhada na largura de um iPhone de verdade (`TELA_VIRTUAL`) e
  *   reduzida inteira: a letra e os toques ficam na proporção que têm no app.
  */
@@ -44,6 +48,14 @@ const TELA_VIRTUAL = 372;
 const PROPORCAO = 1.86;
 const VAO = espaco.lg + 2;
 const PASSA_SOZINHO_MS = 6800;
+/** A figura e o nome curto de cada atividade, na fileira de escolher. */
+const NA_FILEIRA: Readonly<Record<IdDaCena, { figura: number; nome: string }>> = {
+  meditar: { figura: FIGURA_DO_EXERCICIO.meditar, nome: "Meditar" },
+  sons: { figura: FIGURA_DO_EXERCICIO.sons, nome: "Sons" },
+  mexer: { figura: FIGURA_DO_EXERCICIO.mexer, nome: "Mexer" },
+  ler: { figura: FIGURA_DO_EXERCICIO.carta, nome: "Ler" },
+  casal: { figura: FIGURA_DO_EXERCICIO.casal, nome: "A dois" },
+};
 /** Mais que isto, o dedo arrastou: não foi um toque. */
 const FOLGA_DO_TOQUE = 10;
 
@@ -53,6 +65,7 @@ export function VitrineDoPlus({
   inicio,
   fica,
   pausada,
+  sobre,
   aoExperimentar,
 }: {
   cenas: readonly CenaDaVitrine[];
@@ -62,11 +75,13 @@ export function VitrineDoPlus({
   fica: boolean;
   /** A amostra está aberta, ou o carrossel saiu da tela. */
   pausada: boolean;
+  /** A linha em cima do título: por que esta atividade está ali, para ela. */
+  sobre: (id: IdDaCena) => string;
   aoExperimentar: (id: IdDaCena) => void;
 }) {
   const { width: L, height: A } = useWindowDimensions();
   const reduzido = useMovimentoReduzido();
-  const altura = Math.round(Math.max(330, Math.min(A * 0.5, 470)));
+  const altura = Math.round(Math.max(300, Math.min(A * 0.46, 440)));
   const largura = Math.round(altura / PROPORCAO);
   const passo = largura + VAO;
   const lado = Math.max(0, (L - largura) / 2);
@@ -142,6 +157,30 @@ export function VitrineDoPlus({
         escolherPonto(atual + d);
       }}
     >
+      {/* Ao lado do fechar: uma linha só, na altura dele. */}
+      <View
+        style={{
+          minHeight: ALVO_MINIMO,
+          justifyContent: "center",
+          paddingHorizontal: margem.foco + 52,
+        }}
+      >
+        <Entrada key={sobre(cena.id)} deslocamento={4}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={{
+              ...fonte.forte,
+              ...escala.nota,
+              textAlign: "center",
+              color: veu.destaqueNoVeu,
+            }}
+          >
+            {sobre(cena.id)}
+          </Text>
+        </Entrada>
+      </View>
       {/* O título é o da cena da frente: duas linhas reservadas, para nada pular. */}
       <View
         style={{
@@ -177,7 +216,7 @@ export function VitrineDoPlus({
           paddingHorizontal: lado,
           /* A sombra e a etiqueta que passa do pé do aparelho. */
           paddingTop: espaco.sm,
-          paddingBottom: espaco.xxl,
+          paddingBottom: espaco.xl + 4,
           gap: VAO,
         }}
       >
@@ -255,24 +294,9 @@ export function VitrineDoPlus({
       </Animated.ScrollView>
 
       <View style={{ alignItems: "center", gap: espaco.xs }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ flexDirection: "row", justifyContent: "center" }}>
           {cenas.map((c, i) => (
-            <Pressable
-              key={c.id}
-              accessible={false}
-              hitSlop={{ top: 12, bottom: 12 }}
-              onPress={() => escolherPonto(i)}
-              style={{ paddingHorizontal: 5, paddingVertical: 8 }}
-            >
-              <View
-                style={{
-                  width: i === atual ? 22 : 7,
-                  height: 7,
-                  borderRadius: 4,
-                  backgroundColor: i === atual ? cor.branco : "rgba(255,255,255,0.38)",
-                }}
-              />
-            </Pressable>
+            <Escolha key={c.id} id={c.id} marcada={i === atual} aoTocar={() => escolherPonto(i)} />
           ))}
         </View>
         {/* O convite: a mesma coisa que tocar no aparelho, em palavras. */}
@@ -302,6 +326,58 @@ export function VitrineDoPlus({
         </Pressable>
       </View>
     </View>
+  );
+}
+
+/** Uma atividade na fileira: a figura dela, e o aro em quem está na frente. */
+function Escolha({
+  id,
+  marcada,
+  aoTocar,
+}: {
+  id: IdDaCena;
+  marcada: boolean;
+  aoTocar: () => void;
+}) {
+  const { figura, nome } = NA_FILEIRA[id];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Ver ${nome}`}
+      accessibilityState={{ selected: marcada }}
+      onPress={aoTocar}
+      style={{ width: 64, alignItems: "center", gap: 2, paddingVertical: 2 }}
+    >
+      <View
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: 24,
+          alignItems: "center",
+          justifyContent: "center",
+          borderWidth: 2,
+          borderColor: marcada ? cor.branco : "transparent",
+          backgroundColor: marcada ? veu.superficieAcesa : veu.campo,
+        }}
+      >
+        <Image
+          source={figura}
+          style={{ width: 34, height: 34 }}
+          contentFit="contain"
+          accessible={false}
+        />
+      </View>
+      <Text
+        numberOfLines={1}
+        style={{
+          ...(marcada ? fonte.forte : fonte.media),
+          ...escala.nota,
+          color: marcada ? cor.branco : veu.textoNoVeu,
+        }}
+      >
+        {nome}
+      </Text>
+    </Pressable>
   );
 }
 

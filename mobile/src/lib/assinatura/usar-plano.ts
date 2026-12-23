@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
-import { SEMENTINHAS_A_VENDA } from "~/config";
+import { PRESENTE_DO_PLUS, SEMENTINHAS_A_VENDA } from "~/config";
 import { gravarJson, lerJson } from "~/lib/armazem";
 import { ehBancada } from "~/lib/bancada";
 import { planoDaBancada, portaoLigado, vendaLigada } from "~/lib/assinatura/bancada";
@@ -76,6 +76,8 @@ async function comecar() {
     /* Um pacote de sementinhas pago que não chegou à conta (a internet caiu):
        tenta de novo a cada abertura, sem ela precisar pedir. */
     if (SEMENTINHAS_A_VENDA) void loja.entregarPendentes();
+    /* O presente do Plus que ainda não chegou (ou o de quem já assinava). */
+    if (PRESENTE_DO_PLUS && direito?.plano) void loja.entregarPresente();
   };
   await reler();
   let ultima = Date.now();

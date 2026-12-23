@@ -53,9 +53,13 @@ import { ALVO_MINIMO, cor, curva, escala, espaco, fonte, margem, raio, veu } fro
  * fazendo do Marca Ponto [...] de slides para você entrar no aplicativo."
  *
  * Não há mais folha branca: a entrada escreve DIRETO sobre o céu vivo da hora
- * (o mesmo das abas), com um VÉU de ameixa-noite que escurece o pé da tela
- * (ou a tela inteira, nos formulários), e o texto é branco sobre ele. Os
- * campos são de vidro escuro, como no Marca Ponto.
+ * (o mesmo das abas), com um VÉU que escurece o pé da tela, e o texto é branco
+ * sobre ele. Os campos são de vidro escuro, como no Marca Ponto.
+ *
+ * ⚠️ 23/12/2026: onde ela LÊ OU ESCREVE (os formulários, o funil, o Plus), o céu
+ * é o da NOITE a qualquer hora. De dia, o véu de tela inteira por cima do lilás
+ * e do pêssego dava um marrom acinzentado: a primeira tela do app era a mais
+ * apagada dele. O céu da noite já é escuro e cheio de cor, e pede só meio véu.
  *
  * ⚠️ A entrada não sabe se quem volta está no Modo Cuidado (luto): o céu e a
  * bolha, sim; o bebê, nunca (`vidro-e-luz.test.ts`).
@@ -80,27 +84,41 @@ export function FundoDaEntrada({
   veu: forca = "baixo",
 }: {
   children: ReactNode;
-  /** "baixo": o pé da tela escurece (os slides). "inteiro": os formulários. */
+  /** "baixo": o céu da hora, com o pé escuro (os slides). "inteiro": o da noite, para ler e escrever. */
   veu?: "baixo" | "inteiro";
 }) {
   /* A hora é a de quando a tela abriu: o céu não troca no meio do login. */
-  const [fase] = useState(faseDeAgora);
+  const [daHora] = useState(faseDeAgora);
+  const fase = forca === "inteiro" ? "noite" : daHora;
   const ceu = CEUS[fase];
   /* A barra de status acompanha o alto da tela: o relógio preto some sobre o
-     céu escuro (era 1,3:1 à noite). Com o véu inteiro o alto é sempre escuro. */
-  const barraClara = forca === "inteiro" || !ceu.claro;
+     céu escuro (era 1,3:1 à noite). */
+  const barraClara = !ceu.claro;
   return (
-    <View style={{ flex: 1, backgroundColor: ceu.chao }}>
+    <View style={{ flex: 1, overflow: "hidden", backgroundColor: ceu.chao }}>
       <StatusBar style={barraClara ? "light" : "dark"} animated />
-      <CeuVivo fase={fase} />
+      {/* Nos formulários o céu é mais largo que a tela: a lua fica de fora, porque
+          ali ela passava por trás da letra. */}
+      <View
+        pointerEvents="none"
+        style={
+          forca === "inteiro"
+            ? { position: "absolute", left: 0, top: 0, bottom: 0, width: "130%" }
+            : StyleSheet.absoluteFill
+        }
+      >
+        <CeuVivo fase={fase} />
+      </View>
       <LinearGradient
         pointerEvents="none"
         colors={
           forca === "inteiro"
-            ? [veu.tinta(0.55), veu.tinta(0.66), veu.tinta(0.9)]
-            : [veu.tinta(0), veu.tinta(0), veu.tinta(0.78), veu.tinta(0.95)]
+            ? [veu.tinta(0.32), veu.tinta(0.58), veu.tinta(0.84)]
+            : ceu.claro
+              ? [veu.tintaDeDia(0), veu.tintaDeDia(0), veu.tintaDeDia(0.86), veu.tinta(0.95)]
+              : [veu.tinta(0), veu.tinta(0), veu.tinta(0.78), veu.tinta(0.95)]
         }
-        locations={forca === "inteiro" ? [0, 0.45, 1] : [0, 0.3, 0.6, 1]}
+        locations={forca === "inteiro" ? [0, 0.45, 1] : [0, 0.32, 0.66, 1]}
         style={StyleSheet.absoluteFill}
       />
       <CeuDaEntrada.Provider value={ceu}>{children}</CeuDaEntrada.Provider>

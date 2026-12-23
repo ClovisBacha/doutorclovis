@@ -53,8 +53,8 @@ import { cor, escala, espaco, fonte } from "~/tema";
  * bem-estar materno [...] o bebê bolha será esse guia neste caminho". Os
  * slides vendem bem-estar, com a Bolha conduzindo:
  *
- *   0. a Bolha se apresenta, num balão, e o nome do app — "Começar" ou
- *      "Já tenho conta";
+ *   0. a Bolha se apresenta, num balão, e o nome do app — "Começar" (vai direto
+ *      ao plano, desde 23/12/2026), "Conhecer o app" ou "Já tenho conta";
  *   1. a aula do dia · 2. respirar (a meditação e os sons da noite) ·
  *   3. mexer o corpo · 4. a trilha com uma amiga;
  *   5. a conta: Apple, e-mail, ou "já tenho conta", com a Bolha comemorando.
@@ -159,14 +159,25 @@ export default function BoasVindas() {
       ...SLIDES.bolha,
       acoes: (
         <>
-          <Botao rotulo="Começar" aoTocar={() => ir(1)} estilo={{ minHeight: 56 }} />
-          <LinkNoVeu
-            rotulo="Já tenho conta"
-            aoTocar={() => {
-              setModo("voltou");
-              ir(FIM);
-            }}
+          {/* Direto para o plano (23/12/2026): os slides do meio contavam o app
+              antes de ela contar de si, e eram cinco telas a mais no caminho.
+              Continuam aqui, com o dedo ou em "Conhecer o app". */}
+          <Botao
+            rotulo="Começar"
+            tamanho="grande"
+            aoTocar={() => router.push("/plano")}
+            estilo={{ minHeight: 56 }}
           />
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: espaco.xl }}>
+            <LinkNoVeu rotulo="Conhecer o app" aoTocar={() => ir(1)} />
+            <LinkNoVeu
+              rotulo="Já tenho conta"
+              aoTocar={() => {
+                setModo("voltou");
+                ir(FIM);
+              }}
+            />
+          </View>
         </>
       ),
     },

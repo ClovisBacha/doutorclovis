@@ -22,7 +22,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import type { Movimento } from "@/lib/exercicios";
+import { MOVIMENTOS, type Movimento } from "@/lib/exercicios";
 import { FIGURA_DO_EXERCICIO } from "~/componentes/figuras-dos-exercicios";
 import { toque } from "~/componentes/base";
 import {
@@ -43,6 +43,7 @@ import {
   RodapeDaAtividade,
   Secao,
   Segmentos,
+  ApoioDaAtividade,
   SobrelinhaDaAtividade,
   Superficie,
   TituloDaAtividade,
@@ -50,7 +51,7 @@ import {
   TrocaDeEtapa,
 } from "~/componentes/jornada/atividade";
 import { arteDaPose } from "~/componentes/jornada/artes-das-poses";
-import { corDaAtividade } from "~/componentes/jornada/cores";
+import { corDaAtividade, palcoDoMexer } from "~/componentes/jornada/cores";
 import { PalcoDoMovimento } from "~/componentes/jornada/palco-do-movimento";
 import { Entrada } from "~/componentes/movimento";
 import { concluirMomento, FimDaAtividade, type Desfecho } from "~/componentes/jornada/fim";
@@ -79,7 +80,7 @@ import {
   type Trecho,
 } from "~/lib/jornada/mexer";
 import { DEMONSTRACOES, fraseDoQuePrecisa, type Corpo } from "~/lib/jornada/poses-do-mexer";
-import { ALVO_MINIMO, canto, cor, curva, escala, espaco, fonte, luz, margem, sombra } from "~/tema";
+import { canto, cor, curva, escala, espaco, fonte, margem, sombra } from "~/tema";
 import { PortaoDoPlano } from "~/componentes/assinatura/portao";
 import { irParaAOferta } from "~/componentes/assinatura/cadeado";
 import { minutosLiberados, minutosQueValem } from "~/lib/assinatura/plano";
@@ -115,7 +116,7 @@ import { useAcessoCompleto } from "~/lib/assinatura/usar-plano";
  * movimento), o anel esvazia no motor nativo e só o número dos segundos se
  * redesenha, uma vez por segundo.
  *
- * Bancada: /jornada/mexer?bancada=1 [&etapa=sessao|fazendo|fim|feita] [&luto=1]
+ * Bancada: /jornada/mexer?bancada=1 [&etapa=sessao|fazendo|fim|feita] [&mov=pelve] [&luto=1]
  *          [&semana=38] [&energia=cansada] [&minutos=2|5|10] [&semchao=1] [&t=<segundos da sessão>]
  */
 
@@ -204,7 +205,9 @@ function Mexer() {
     setInicioDaBancada(Math.max(0, Number(parametroDaBancada("t") ?? 0) || 0));
     const e = parametroDaBancada("etapa");
     if (e === "sessao" || e === "fazendo") {
-      setSeqDaSessao(seq);
+      /* `&mov=pelve,bracos`: só esses, para conferir o movimento de perto. */
+      const so = (parametroDaBancada("mov") ?? "").split(",").filter(Boolean);
+      setSeqDaSessao(so.length ? MOVIMENTOS.filter((m) => so.includes(m.id)) : seq);
       setEtapa("sessao");
     }
     if (e === "fim") {
@@ -314,7 +317,6 @@ function Mexer() {
         <RodapeDaAtividade>
           <BotaoDaAtividade
             cor={PALETA.acao}
-            luz={PALETA.luz}
             rotulo={`Começar · ${minutos} min`}
             icone={<Play size={18} color={cor.branco} fill={cor.branco} />}
             aoTocar={comecar}
@@ -430,17 +432,10 @@ function Abertura({
         {/* Sem "sentiu algo estranho? ligue 192" (23/11/2026, o dono: "isso
             lembra a pessoa de ficar preocupada, o app é de bem-estar e de
             tranquilidade"). Fica o convite a ir no ritmo dela. */}
-        <Text
-          style={{
-            marginTop: 28,
-            ...fonte.normal,
-            ...escala.nota,
-            color: cor.textoApagado,
-          }}
-        >
+        <ApoioDaAtividade nota topo={28}>
           Vá no seu ritmo e pule o que não for confortável. Em dia de repouso, o Mexer pode ficar
           para outra hora.
-        </Text>
+        </ApoioDaAtividade>
       </ScrollView>
     </>
   );
@@ -476,20 +471,20 @@ function OQueVem({ seq, corpo }: { seq: Movimento[]; corpo: Corpo }) {
               accessible
               accessibilityLabel={`${i + 1}: ${m.name}`}
               style={{
-                width: 116,
+                width: 128,
                 borderRadius: canto.dentro,
                 ...curva,
-                backgroundColor: luz.cartao,
+                backgroundColor: cor.branco,
                 padding: espaco.sm,
                 gap: 6,
               }}
             >
               <View
                 style={{
-                  height: 92,
+                  height: 104,
                   borderRadius: canto.campo,
                   ...curva,
-                  backgroundColor: PALETA.luz,
+                  backgroundColor: palcoDoMexer.parede[0],
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -497,7 +492,7 @@ function OQueVem({ seq, corpo }: { seq: Movimento[]; corpo: Corpo }) {
                 <Image
                   source={quadros[quadros.length - 1]}
                   resizeMode="contain"
-                  style={{ width: 88, height: 82 }}
+                  style={{ width: 102, height: 92 }}
                 />
               </View>
               <Text
@@ -515,18 +510,7 @@ function OQueVem({ seq, corpo }: { seq: Movimento[]; corpo: Corpo }) {
           );
         })}
       </ScrollView>
-      {precisa ? (
-        <Text
-          style={{
-            marginTop: espaco.sm,
-            ...fonte.normal,
-            ...escala.legenda,
-            color: cor.textoCorpo,
-          }}
-        >
-          {precisa}
-        </Text>
-      ) : null}
+      {precisa ? <ApoioDaAtividade topo={espaco.sm}>{precisa}</ApoioDaAtividade> : null}
     </>
   );
 }
@@ -568,7 +552,7 @@ function Interruptor({
         paddingVertical: espaco.sm,
         borderRadius: canto.dentro,
         ...curva,
-        backgroundColor: luz.cartao,
+        backgroundColor: cor.branco,
         opacity: pressed ? 0.85 : 1,
         ...sombra,
       })}
@@ -846,20 +830,11 @@ function Sessao({
               {troca ? "Prepare-se" : `Movimento ${indice + 1} de ${seq.length}`}
             </SobrelinhaDaAtividade>
           </View>
-          <Text
-            accessibilityRole="header"
-            style={{
-              marginTop: 2,
-              marginBottom: espaco.md,
-              textAlign: "center",
-              ...fonte.display,
-              ...escala.titulo1,
-              letterSpacing: -0.2,
-              color: cor.texto,
-            }}
-          >
-            {m.name}
-          </Text>
+          <View style={{ marginBottom: espaco.md }}>
+            <TituloDaAtividade centro topo={2}>
+              {m.name}
+            </TituloDaAtividade>
+          </View>
           {/* A personagem DEMONSTRANDO, do começo ao fim do movimento, com o
               tempo no alto e as duas instruções embaixo. */}
           <PalcoDoMovimento
@@ -941,9 +916,7 @@ function Sessao({
         </ScrollView>
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ ...fonte.normal, ...escala.legenda, color: cor.textoApagado }}>
-            Terminando…
-          </Text>
+          <ApoioDaAtividade>Terminando…</ApoioDaAtividade>
         </View>
       )}
       <ControlesDaSessao

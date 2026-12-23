@@ -28,3 +28,16 @@ export const PACOTES_NA_PRIVACIDADE = {
     "Na compra de um pacote de sementinhas, o app manda à Apple o código interno da sua conta (um número sem o seu nome nem o seu e-mail), que volta no recibo e diz em qual conta creditar.",
   fica: "o número das compras de sementinhas, sem ligação com você, para a mesma compra não ser usada de novo",
 };
+
+/* ── O presente de quem assina o Plus (a chave `PRESENTE_DO_PLUS`) ────── */
+
+export const PRESENTE_NOS_TERMOS =
+  "Quem assina ou compra o Mãe Esperta Plus recebe um presente de sementinhas, do tamanho que aparece na tela do plano. Ele chega uma vez, depois do primeiro pagamento (nos dias grátis, se houver, ainda não), na conta do app que fez a compra. Quem troca de plano recebe a diferença, se o presente do plano novo for maior. As sementinhas do presente não vencem e continuam com você mesmo se a assinatura acabar. Quando a Apple devolve o dinheiro, as daquele presente saem do saldo.";
+
+export const PRESENTE_NA_PRIVACIDADE = {
+  guarda:
+    "Se você assinar ou comprar o Mãe Esperta Plus: o número da assinatura e o da compra, o plano, a data e, se houver, a devolução. Para o presente de sementinhas chegar à sua conta, uma vez só. O pagamento é com a Apple: o app não recebe os dados do seu cartão.",
+  vaiParaAApple:
+    "Na compra do Mãe Esperta Plus, o app manda à Apple o código interno da sua conta (um número sem o seu nome nem o seu e-mail), que volta no recibo e diz em qual conta pôr as sementinhas do presente.",
+  fica: "o número das compras do Mãe Esperta Plus que vieram com sementinhas, sem ligação com você, para a mesma compra não ser usada de novo",
+};

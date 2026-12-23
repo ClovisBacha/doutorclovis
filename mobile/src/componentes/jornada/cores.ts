@@ -42,20 +42,51 @@ export const corDaRaridade: Record<
  * a paleta Tailwind do site, num degradê que terminava em branco puro, com o
  * título e o texto na cor dela. Agora todas moram na luz do app (`luz.base`,
  * tinta ameixa), e a cor do assunto é só ACENTO, como os anéis do Fitness:
- * - `luz`: o brilho no alto da tela, a ficha atrás de um ícone, a face clara
- *   do botão desligado;
+ * - `luz`: a ficha atrás de um ícone, o brilho atrás da arte;
  * - `acao`: o botão cheio, a escolha marcada, o rótulo e o contador. Branco
- *   sobre ela passa de 5:1 nas quatro (medido: 5,4 · 8,5 · 5,1 · 5,0), e ela
- *   sobre a névoa passa de 4,5:1.
+ *   sobre ela passa de 5:1 nas quatro, e ela sobre a névoa passa de 4,5:1.
+ *
+ * MAIS COR (23/12/2026, o dono: "algumas páginas estão com esse visual um pouco
+ * muito apagado"): as quatro ficaram mais vivas, e o fundo delas deixou de ser
+ * quase branco. É o céu do app, com o horizonte na cor da atividade
+ * (`horizonteDaAtividade`).
  *
  * A Meditação tem um índigo próprio, e não o violeta do jogo (`cor.jogo`), que
  * fica com a aula e a trilha.
  */
 export const corDaAtividade = {
-  mexer: { luz: "#d4f5e6", acao: "#007a55" },
-  meditar: { luz: "#ebe0ff", acao: "#4a3aa8" },
-  carta: { luz: "#ffe0e7", acao: cor.primaria },
-  gratidao: { luz: "#fff1c2", acao: "#b45309" },
+  mexer: { luz: "#bdf0e4", acao: "#007066" },
+  meditar: { luz: "#ddd0ff", acao: "#5540c4" },
+  carta: { luz: "#ffcddb", acao: cor.primaria },
+  gratidao: { luz: "#ffe39a", acao: "#c2410c" },
+} as const;
+
+export type NomeDaAtividade = keyof typeof corDaAtividade;
+
+/**
+ * O HORIZONTE: onde o céu da hora encontra a cor da atividade, embaixo. O texto
+ * solto sobre ele é o do céu (`CEUS[fase].tinta` e `sec`), medido em
+ * `atividades-no-amanhecer.test.ts`.
+ */
+export const horizonteDaAtividade: Record<NomeDaAtividade, Record<"dia" | "noite", string>> = {
+  mexer: { dia: "#74dccb", noite: "#0b505a" },
+  meditar: { dia: "#a99bff", noite: "#3a2ba6" },
+  carta: { dia: "#ff9fc0", noite: "#7c1f63" },
+  gratidao: { dia: "#ffc56b", noite: "#8a4524" },
+};
+
+/**
+ * A SALA DO MEXER (23/12/2026, o dono: "os movimentos têm que estar claros, mas
+ * achei que ficou um pouco apagado"): a parede turquesa, a luz quente da janela e
+ * o chão de madeira clara. A personagem veste framboesa e violeta
+ * (`scripts/poses-receita.json`), que são o contrário das duas: ela salta.
+ */
+export const palcoDoMexer = {
+  parede: ["#43c4b1", "#a5eadb"],
+  janela: "#fff3c9",
+  chao: "#ffd9a3",
+  rodape: "#f0b978",
+  seta: "#231942",
 } as const;
 
 /**

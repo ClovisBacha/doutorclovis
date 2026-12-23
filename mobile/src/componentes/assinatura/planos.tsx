@@ -14,7 +14,9 @@ import {
 } from "react-native";
 import Svg, { Defs, LinearGradient as DegradeSvg, Path, Stop } from "react-native-svg";
 import { selecao } from "~/componentes/base";
+import { EtiquetaDoPresente } from "~/componentes/assinatura/presente";
 import { useMolaDeToque, useMovimentoReduzido } from "~/componentes/movimento";
+import { etiquetaDoPresente } from "~/lib/assinatura/bonus";
 import type { Plano } from "~/lib/assinatura/plano";
 import {
   faixaDoAnual,
@@ -55,10 +57,13 @@ const ACESO = "rgba(255,255,255,0.97)";
 export function OsPlanos({
   produtos,
   escolhido,
+  comPresente,
   aoEscolher,
 }: {
   produtos: readonly ProdutoDaLoja[];
   escolhido: Plano | null;
+  /** Cada cartão diz as sementinhas que vêm com ele. */
+  comPresente: boolean;
   aoEscolher: (p: Plano) => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
@@ -83,6 +88,7 @@ export function OsPlanos({
           <CartaoDaAssinatura
             produto={mensal}
             marcado={escolhido === "mensal"}
+            comPresente={comPresente}
             aoEscolher={() => aoEscolher("mensal")}
             estilo={empilhar ? null : { flex: 1 }}
           />
@@ -91,6 +97,7 @@ export function OsPlanos({
           <CartaoDaAssinatura
             produto={anual}
             marcado={escolhido === "anual"}
+            comPresente={comPresente}
             faixa={faixa}
             aoEscolher={() => aoEscolher("anual")}
             estilo={empilhar ? null : { flex: 1.32 }}
@@ -102,6 +109,7 @@ export function OsPlanos({
           produto={vitalicio}
           nota={notaDoVitalicio(produtos)}
           marcado={escolhido === "vitalicio"}
+          comPresente={comPresente}
           aoEscolher={() => aoEscolher("vitalicio")}
         />
       ) : null}
@@ -178,11 +186,13 @@ function CartaoDaAssinatura({
   produto,
   marcado,
   faixa,
+  comPresente,
   aoEscolher,
   estilo,
 }: {
   produto: ProdutoDaLoja;
   marcado: boolean;
+  comPresente: boolean;
   /** "ECONOMIZE 76%", só no anual e só com 10% ou mais. */
   faixa?: string | null;
   aoEscolher: () => void;
@@ -194,7 +204,9 @@ function CartaoDaAssinatura({
     <Escolha
       produto={produto}
       marcado={marcado}
-      extra={faixa?.toLowerCase()}
+      extra={[faixa?.toLowerCase(), comPresente ? etiquetaDoPresente(produto.plano) : null]
+        .filter(Boolean)
+        .join(", ")}
       aoEscolher={aoEscolher}
       estilo={estilo}
     >
@@ -245,6 +257,7 @@ function CartaoDaAssinatura({
         <Text style={{ marginTop: 4, ...fonte.normal, ...escala.nota, color: apoio }}>
           {subDoCartao(produto)}
         </Text>
+        {comPresente ? <EtiquetaDoPresente plano={produto.plano} escuro={marcado} /> : null}
       </View>
       {faixa ? <Faixa texto={faixa} /> : null}
     </Escolha>
@@ -255,19 +268,21 @@ export function CartaoVitalicio({
   produto,
   nota,
   marcado,
+  comPresente,
   aoEscolher,
 }: {
   produto: ProdutoDaLoja;
   /** "O preço de 2 anos e meio do anual. Depois, é seu." (a conta dos preços da loja). */
   nota: string | null;
   marcado: boolean;
+  comPresente: boolean;
   aoEscolher: () => void;
 }) {
   return (
     <Escolha
       produto={produto}
       marcado={marcado}
-      extra={nota}
+      extra={[nota, comPresente ? etiquetaDoPresente("vitalicio") : null].filter(Boolean).join(" ")}
       aoEscolher={aoEscolher}
       estilo={{ alignSelf: "stretch" }}
     >
@@ -341,6 +356,7 @@ export function CartaoVitalicio({
           <Text style={{ maxWidth: "64%", ...fonte.media, ...escala.nota, color: plus.apoio }}>
             {nota ?? "Sem renovação. É seu."}
           </Text>
+          {comPresente ? <EtiquetaDoPresente plano="vitalicio" porExtenso /> : null}
         </View>
       </View>
     </Escolha>

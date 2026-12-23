@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { toque } from "~/componentes/base";
 import { frutaDaSemana } from "~/componentes/figuras";
+import { figuraDaConquista } from "~/componentes/figuras-das-conquistas";
 import { Brilho } from "~/componentes/jornada/atividade";
 import { FolhaDeCompartilhar } from "~/componentes/jornada/compartilhar";
 import { useMolaDeToque } from "~/componentes/movimento";
@@ -50,6 +51,8 @@ export type DadosDoCartaoDeConquista = {
   arte: string;
   /** A semana do cartão do marco: no lugar do emoji, a fruta dela. */
   semana?: number;
+  /** A conquista: no lugar do emoji, a figura da medalha dela. */
+  conquista?: string;
   detalhe?: string | null;
   /** A raridade, quando é uma conquista ("Épico"). */
   selo?: string | null;
@@ -100,9 +103,9 @@ export function CartaoDeConquista({ d }: { d: DadosDoCartaoDeConquista }) {
           style={{ marginTop: 22, alignItems: "center", justifyContent: "center", height: 196 }}
         >
           <Brilho tamanho={240} tinta={cor.branco} />
-          {d.semana != null ? (
+          {d.semana != null || d.conquista ? (
             <Image
-              source={frutaDaSemana(d.semana)}
+              source={d.conquista ? figuraDaConquista(d.conquista) : frutaDaSemana(d.semana!)}
               contentFit="contain"
               style={{ width: 168, height: 168 }}
             />

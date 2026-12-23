@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { PRESENTE_DO_PLUS } from "~/config";
 import type { Entrega } from "~/servidor/sementinhas";
 
 /**
@@ -32,7 +33,18 @@ let pedidos: unknown[] = [];
 let aoPedir: () => unknown = () => null;
 let servidor: () => Promise<Entrega> = async () => ({ ok: true, sementinhas: 3000 });
 
+let valendo: Compra[] = [];
+let guardado: Record<string, string> = {};
+
 mock.module("react-native", () => ({ Platform: { OS: "ios" } }));
+mock.module("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: async (k: string) => guardado[k] ?? null,
+    setItem: async (k: string, v: string) => {
+      guardado[k] = v;
+    },
+  },
+}));
 mock.module("expo-iap", () => ({
   initConnection: async () => true,
   purchaseUpdatedListener: (f: typeof ouvinte) => (ouvinte = f),
@@ -42,6 +54,7 @@ mock.module("expo-iap", () => ({
     return aoPedir();
   },
   getPendingTransactionsIOS: async () => pendentes,
+  getAvailablePurchases: async () => valendo,
   finishTransaction: async (t: { purchase: Compra; isConsumable: boolean }) => {
     terminadas.push({ id: t.purchase.id, consumivel: t.isConsumable });
     pendentes = pendentes.filter((c) => c.id !== t.purchase.id);
@@ -63,6 +76,8 @@ const { ouvirSementinhas } = await import("~/lib/sementinhas/saldo");
 
 beforeEach(() => {
   pendentes = [];
+  valendo = [];
+  guardado = {};
   terminadas = [];
   recibos = [];
   pedidos = [];
@@ -144,5 +159,93 @@ describe("comprar um pacote", () => {
     expect(await loja.buscarPacotes()).toEqual([
       { id: "cesta", precoTexto: "R$ 29,90", preco: 29.9, moeda: "BRL" },
     ]);
+  });
+});
+
+describe("o presente de quem assina", () => {
+  const ANUAL = "br.com.obstetrica.app.plano.anual";
+  const anual = (id: string, mais: Partial<Compra> = {}) =>
+    compra(id, { productId: ANUAL, ...mais });
+
+  test("leva o recibo do plano uma vez por pagamento, e a renovação é outro", async () => {
+    let avisos = 0;
+    const parar = ouvirSementinhas(() => (avisos += 1));
+    servidor = async () => ({ ok: true, sementinhas: 1500 });
+    expect(await loja.entregarPresente([anual("p1")])).toBe(1500);
+    expect(await loja.entregarPresente([anual("p1")])).toBe(0);
+    expect(recibos).toEqual(["recibo-p1"]);
+    expect(avisos).toBe(1);
+
+    /* A renovação: o servidor diz que não falta nada, e ninguém é avisado. */
+    servidor = async () => ({ ok: true, sementinhas: 0 });
+    valendo = [anual("p2")];
+    expect(await loja.entregarPresente()).toBe(0);
+    expect(recibos).toEqual(["recibo-p1", "recibo-p2"]);
+    expect(avisos).toBe(1);
+    parar();
+  });
+
+  test("a compra e a abertura do app pedindo juntas mandam um recibo só", async () => {
+    valendo = [anual("p3")];
+    servidor = async () => ({ ok: true, sementinhas: 1500 });
+    const [a, b] = await Promise.all([
+      loja.entregarPresente([anual("p3")]),
+      loja.entregarPresente(),
+    ]);
+    expect([a, b]).toEqual([1500, 0]);
+    expect(recibos).toEqual(["recibo-p3"]);
+  });
+
+  test("sem internet, tenta de novo; recusado, só na próxima abertura", async () => {
+    servidor = async () => ({ ok: false, tentar: true });
+    expect(await loja.entregarPresente([anual("p4")])).toBe(0);
+    servidor = () => Promise.reject(new Error("caiu"));
+    expect(await loja.entregarPresente([anual("p4")])).toBe(0);
+    servidor = async () => ({ ok: false, tentar: false });
+    expect(await loja.entregarPresente([anual("p4")])).toBe(0);
+    expect(recibos).toHaveLength(3);
+    expect(await loja.entregarPresente([anual("p4")])).toBe(0);
+    expect(recibos).toHaveLength(3);
+  });
+
+  test("nada sai do aparelho por um pacote, uma compra esperando ou devolvida", async () => {
+    await loja.entregarPresente([
+      compra("p5"),
+      anual("p6", { purchaseState: "pending" }),
+      anual("p7", { revocationDateIOS: 1 }),
+    ]);
+    expect(recibos).toEqual([]);
+  });
+
+  test("a conta entra no recibo só quando a tela a passa (o presente ligado)", async () => {
+    aoPedir = () => {
+      ouvinteDeErro({ code: "user-cancelled" });
+      return null;
+    };
+    await loja.comprar("anual");
+    await loja.comprar("anual", "conta-dela");
+    await loja.comprar("vitalicio", "conta-dela");
+    expect(pedidos).toEqual([
+      { request: { apple: { sku: ANUAL } }, type: "subs" },
+      { request: { apple: { sku: ANUAL, appAccountToken: "conta-dela" } }, type: "subs" },
+      {
+        request: {
+          apple: {
+            sku: "br.com.obstetrica.app.plano.vitalicio",
+            appAccountToken: "conta-dela",
+          },
+        },
+        type: "in-app",
+      },
+    ]);
+  });
+
+  test("a compra do plano só manda o recibo com a chave ligada", async () => {
+    servidor = async () => ({ ok: true, sementinhas: 1500 });
+    aoPedir = () => anual("p8");
+    expect(await loja.comprar("anual")).toEqual({ tipo: "comprou" });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(terminadas).toEqual([{ id: "p8", consumivel: false }]);
+    expect(recibos).toEqual(PRESENTE_DO_PLUS ? ["recibo-p8"] : []);
   });
 });

@@ -225,6 +225,104 @@ describe("a função", () => {
     expect(await aviso("ONE_TIME_CHARGE", transacao({ type: "Non-Consumable" }))).toEqual([]);
   });
 
+  describe("o presente de quem assina", () => {
+    const plus = (mais: Record<string, unknown> = {}) =>
+      transacao({
+        productId: `${PACOTE_DO_APP}.plano.anual`,
+        type: "Auto-Renewable Subscription",
+        originalTransactionId: "2000000100000000",
+        price: 99900,
+        ...mais,
+      });
+    const presente = () => banco(() => ({ ok: true, novo: true, sementinhas: 1500 }));
+    const avisar = async (tipo: string, t: Record<string, unknown>, b = presente()) => {
+      const signedPayload = await assinar({
+        notificationType: tipo,
+        signedDate: Date.now() + 60_000,
+        data: { signedTransactionInfo: await assinar(t) },
+      });
+      const r = await pedir({ signedPayload }, b);
+      return { status: r.status, chamadas: b.chamadas.map((c) => c.url.split("/").pop()) };
+    };
+
+    test("o recibo pago credita pelo número da assinatura, na conta do recibo", async () => {
+      const b = presente();
+      const r = await pedir({ recibo: await assinar(plus()) }, b);
+      expect(await r.json()).toEqual({ ok: true, sementinhas: 1500, novo: true });
+      expect(b.chamadas).toHaveLength(1);
+      expect(b.chamadas[0]!.url).toEndWith("/rpc/creditar_presente_do_plus");
+      expect(b.chamadas[0]!.corpo).toMatchObject({
+        p_transacao: "2000000123456789",
+        p_original: "2000000100000000",
+        p_user: CONTA,
+        p_produto: `${PACOTE_DO_APP}.plano.anual`,
+      });
+    });
+
+    test("nos dias grátis, ou pela família, nada: e o app não insiste", async () => {
+      for (const mais of [
+        { offerDiscountType: "FREE_TRIAL", price: 0 },
+        { price: 0 },
+        { inAppOwnershipType: "FAMILY_SHARED" },
+      ]) {
+        const b = presente();
+        const r = await pedir({ recibo: await assinar(plus(mais)) }, b);
+        expect(r.status).toBe(200);
+        expect(await r.json()).toEqual({ ok: true, sementinhas: 0, novo: false });
+        expect(b.chamadas).toEqual([]);
+        expect((await avisar("SUBSCRIBED", plus(mais))).chamadas).toEqual([]);
+      }
+    });
+
+    test("cada produto no seu tipo: o vitalício é compra única, e um plano estranho não vale", async () => {
+      const casos: [Record<string, unknown>, number][] = [
+        [{ productId: `${PACOTE_DO_APP}.plano.vitalicio`, type: "Non-Consumable" }, 200],
+        [{ productId: `${PACOTE_DO_APP}.plano.vitalicio` }, 400],
+        [{ type: "Consumable" }, 400],
+        [{ productId: `${PACOTE_DO_APP}.plano.semanal` }, 400],
+        [{ productId: "toString" }, 400],
+        [{ bundleId: "br.com.outro" }, 400],
+      ];
+      for (const [mais, status] of casos)
+        expect({
+          mais,
+          status: (await pedir({ recibo: await assinar(plus(mais)) }, presente())).status,
+        }).toEqual({ mais, status });
+    });
+
+    test("os avisos da Apple: a cobrança credita, a devolução tira", async () => {
+      for (const tipo of ["SUBSCRIBED", "DID_RENEW", "DID_CHANGE_RENEWAL_PREF", "OFFER_REDEEMED"])
+        expect((await avisar(tipo, plus())).chamadas).toEqual(["creditar_presente_do_plus"]);
+      expect((await avisar("REFUND", plus())).chamadas).toEqual(["devolver_presente_do_plus"]);
+      expect((await avisar("REFUND_REVERSED", plus())).chamadas).toEqual([
+        "refazer_presente_do_plus",
+      ]);
+      for (const tipo of ["EXPIRED", "DID_FAIL_TO_RENEW", "TEST"])
+        expect((await avisar(tipo, plus())).chamadas).toEqual([]);
+      /* Sem a conta no recibo, quem entrega é o app, com a sessão dela. */
+      expect((await avisar("DID_RENEW", plus({ appAccountToken: undefined }))).chamadas).toEqual(
+        [],
+      );
+    });
+
+    test("sem o SQL do presente no banco: a Apple não insiste, e o app tenta mais tarde", async () => {
+      const semSql = () => banco(() => ({ code: "PGRST202" }), 404);
+      expect((await avisar("DID_RENEW", plus(), semSql())).status).toBe(200);
+      expect((await pedir({ recibo: await assinar(plus()) }, semSql())).status).toBe(503);
+      /* Um pacote pago é outra coisa: ali a Apple tem de insistir. */
+      expect((await avisar("ONE_TIME_CHARGE", transacao(), semSql())).status).toBe(503);
+      expect(
+        (
+          await avisar(
+            "DID_RENEW",
+            plus(),
+            banco(() => ({}), 500),
+          )
+        ).status,
+      ).toBe(503);
+    });
+  });
+
   test("um aviso falso não devolve nada", async () => {
     const b = banco(() => ({ ok: true }));
     const falso = await assinar(

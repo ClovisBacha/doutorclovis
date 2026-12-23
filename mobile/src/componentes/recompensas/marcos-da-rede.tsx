@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import Check from "lucide-react-native/icons/check";
 import Lock from "lucide-react-native/icons/lock";
 import { useEffect, useState } from "react";
@@ -6,6 +7,7 @@ import { Cartao } from "~/componentes/base";
 import { lerAmigas } from "~/componentes/amigas/economia";
 import { useDiaDaJornada } from "~/componentes/jornada/usarJornada";
 import { lerAIndicacao } from "~/componentes/recompensas/economia-do-cantinho";
+import { FIGURA_DO_MARCO_DA_REDE } from "~/componentes/figuras-das-conquistas";
 import { Contagem, SecaoComArte } from "~/componentes/recompensas/pecas";
 import { gravarJson, lerJson } from "~/lib/armazem";
 import { ehBancada } from "~/lib/bancada";
@@ -112,12 +114,11 @@ function LinhaDoMarco({ m, primeira }: { m: MarcoNaTela; primeira: boolean }) {
             borderColor: m.ganho ? cor.primariaSuave : cor.trilho,
           }}
         >
-          <Text
-            allowFontScaling={false}
-            style={{ fontSize: 22, lineHeight: 28, opacity: m.ganho ? 1 : 0.3 }}
-          >
-            {m.emoji}
-          </Text>
+          <Image
+            source={FIGURA_DO_MARCO_DA_REDE[m.chave]}
+            contentFit="contain"
+            style={{ width: 32, height: 32, opacity: m.ganho ? 1 : 0.42 }}
+          />
         </View>
         {m.ganho ? null : (
           <View

@@ -20,6 +20,7 @@ import { Folha, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { useJornada } from "~/componentes/jornada/usarJornada";
 import { ArteDaBolha } from "~/componentes/movimento";
 import { Contagem } from "~/componentes/recompensas/pecas";
+import { comAlfa } from "~/lib/cor";
 import { falaDoAlbum } from "~/lib/bolha/conversa";
 import { listaDeNumeros } from "~/lib/jornada/momentos";
 import {
@@ -42,8 +43,9 @@ import { canto, cor, curva, escala, espaco, folha, fonte, margem, sombra } from 
  *
  * Desenho (18/11/2026, a vistoria): um álbum vive do contraste entre o colado
  * e o vazio. A figurinha ganha é um cartão branco erguido, um tico torto; a
- * semana que passou sem ela é um vão tracejado; a que ainda vem é só o
- * número. Quatro por fileira, agrupadas por trimestre, com a capa dizendo
+ * semana que passou sem ela é um vão tracejado; a que ainda vem não tem nem o
+ * contorno. Nos dois, a figura daquela semana aparece de leve (23/12/2026: 40
+ * quadradinhos vazios não davam vontade de completar). Quatro por fileira, agrupadas por trimestre, com a capa dizendo
  * quantas semanas já têm a sua.
  *
  * 19/11/2026: a Bolha guia também aqui. Na capa, ela explica o álbum (o
@@ -259,8 +261,8 @@ function Secao({
  * Uma semana do álbum, em três estados que se distinguem de longe:
  * - ganha: a figurinha COLADA (cartão branco erguido, a borda de recorte e um
  *   tico torto, alternando o lado);
- * - vão: a semana que passou sem ela (o contorno tracejado, vazio);
- * - futura: só o número.
+ * - vão: a semana que passou sem ela (o contorno tracejado, a figura de leve);
+ * - futura: sem contorno, a figura mais leve ainda.
  */
 function Figurinha({
   numero,
@@ -316,13 +318,27 @@ function Figurinha({
           height: lado,
           alignItems: "center",
           justifyContent: "center",
+          gap: 2,
           borderRadius: canto.campo,
           ...curva,
+          /* O vão se vê: o papel do álbum por baixo e o contorno na cor da letra
+             (23/12/2026: sobre o fundo claro ele sumia). */
+          backgroundColor: comAlfa(cor.branco, estado === "vao" ? 0.5 : 0.26),
           borderWidth: estado === "vao" ? 1.5 : 0,
           borderStyle: "dashed",
-          borderColor: cor.chevron,
+          borderColor: comAlfa(cor.textoApagado, 0.55),
         }}
       >
+        {/* O desenho do que vai colado ali, como a página de um álbum de verdade. */}
+        <Image
+          source={arte}
+          contentFit="contain"
+          style={{
+            width: lado - 34,
+            height: lado - 34,
+            opacity: estado === "vao" ? 0.42 : 0.26,
+          }}
+        />
         <Text
           style={{
             ...fonte.media,

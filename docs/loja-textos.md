@@ -236,7 +236,29 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.4, build 72)
+**Novidades desta versão** (1.0.5, build 73)
+
+> Os itens raros da Casa ficam de fora do texto até o
+> `APLICAR_LOJA_POR_FASE.sql` rodar no banco: sem ele, a aba não aparece.
+
+```
+Um app mais bonito, mais calmo e mais rápido de começar.
+
+RESPIRAR E MEXER O CORPO
+• A respiração ficou em paz: uma flor de luz que abre e fecha com você
+• Os movimentos leves ganharam vida: você vê o corpo se mover, com calma, antes de fazer
+• Cores novas, no clima do céu de cada hora do dia
+
+PARA QUEM ESTÁ CHEGANDO
+• Montar o seu plano ficou bem mais curto, e a Bolha conversa com você em cada passo
+• O Mãe Esperta Plus começa pelo que você escolheu cultivar
+
+E MAIS
+• Conquistas com figuras novas
+• Muitos ajustes de leitura e de toque
+```
+
+A da 1.0.4 (build 72):
 
 ```
 Chegou o Mãe Esperta Plus, para quem quer ir além.
@@ -382,8 +404,8 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
-VERSION 1.0.4 (BUILD 72) - WHAT CHANGED SINCE 1.0.3
-This version introduces in-app purchases: "Mãe Esperta Plus" (two auto-renewable subscriptions in one group and one non-consumable), submitted together with this build. How to see it: Perfil (profile picture) > "Mãe Esperta Plus". Each activity keeps a free part. "Restaurar compras" (Restore Purchases), the Terms of Use and the Privacy Policy are at the bottom of the same screen. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
+VERSION 1.0.5 (BUILD 73) - WHAT CHANGED SINCE 1.0.4
+Visual refresh of the breathing and gentle movement screens, a shorter onboarding (13 screens) and a redesigned "Mãe Esperta Plus" screen. The three in-app purchases are the same ones approved with 1.0.4: same products, same prices, same content. How to see it: Perfil (profile picture) > "Mãe Esperta Plus". Each activity keeps a free part. "Restaurar compras" (Restore Purchases), the Terms of Use and the Privacy Policy are at the bottom of the same screen. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
 
 CONTA DE DEMONSTRAÇÃO
 E-mail: (crie uma conta de teste povoada e coloque aqui)
@@ -418,6 +440,25 @@ O Mãe Esperta Plus é vendido pela Apple: br.com.obstetrica.app.plano.anual e b
 ```
 
 ---
+
+## Quando o presente de sementinhas ligar (a chave `PRESENTE_DO_PLUS`, 23/12/2026)
+
+A tela do Plus promete sementinhas de presente a quem assina (mensal 300, anual
+1.500, vitalício 10.000). O que muda aqui, junto com a chave:
+
+- **A descrição de cada plano no App Store Connect** (até 55 letras, a Apple as
+  mostra na folha da compra e revisa de novo):
+  - Plus mensal: `Tudo aberto, com 300 sementinhas de presente`
+  - Plus anual: `Tudo aberto, com 1.500 sementinhas de presente`
+  - Plus vitalício: `Tudo aberto para sempre, com 10.000 sementinhas`
+- **As notas da revisão** ganham este parágrafo:
+
+```
+Subscribers and lifetime buyers receive a one-time gift of in-app points ("sementinhas", used only to decorate the virtual nursery): 300 (monthly), 1,500 (yearly), 10,000 (lifetime). It is credited once, after the first paid charge, never expires, and is described on the purchase screen before the buy button. The points have no monetary value and cannot be transferred or cashed out.
+```
+
+- **O rótulo de privacidade** do app passa a marcar "Compras" (Purchases),
+  ligada à identidade, para o funcionamento do app.
 
 ## Quando a assinatura ligar (o Mãe Esperta Plus, 20/11 e 20/12/2026)
 

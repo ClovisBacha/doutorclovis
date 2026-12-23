@@ -1,8 +1,8 @@
 import BookOpen from "lucide-react-native/icons/book-open";
 import { Text, View } from "react-native";
 import { LinhaDeAjuste, SecaoDeAjustes } from "~/componentes/ajustes";
-import { Cartao } from "~/componentes/base";
 import { TelaDaPilha } from "~/componentes/cabecalho";
+import { BolhaComBalao } from "~/componentes/jornada/atividade";
 import { FONTES_DO_CONTEUDO } from "~/lib/fontes";
 import { abrir } from "~/lib/links";
 import { cor, escala, espaco, fonte } from "~/tema";
@@ -16,11 +16,7 @@ export default function Fontes() {
   const f = FONTES_DO_CONTEUDO;
   return (
     <TelaDaPilha titulo={f.titulo} grande fechar>
-      <Cartao fundo={cor.destaque}>
-        <Text style={{ ...fonte.normal, ...escala.corpo, color: cor.textoDestaque }}>
-          {f.abertura}
-        </Text>
-      </Cartao>
+      <BolhaComBalao lado humor="estudiosa" tamanho={76} fala={f.abertura} />
       <SecaoDeAjustes titulo="Para ler mais">
         {f.fontes.map((x) => (
           <LinhaDeAjuste

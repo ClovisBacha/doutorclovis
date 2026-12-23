@@ -320,10 +320,12 @@ const FaixaDoTopoDoPos = memo(function FaixaDoTopoDoPos({
   parado: boolean;
 }) {
   const acesa = chama > 0;
-  /* Uma cápsula de vidro, como o placar da trilha da gestação. */
+  const noite = useCeuDasAbas()?.fase === "noite";
+  /* Uma cápsula de vidro, como o placar da trilha da gestação (e, como ela, mais
+     cheia à noite: o número colorido sumia sobre o azul). */
   return (
     <Vidro
-      tinta="rgba(255,255,255,0.72)"
+      tinta={noite ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.72)"}
       estilo={{
         flexDirection: "row",
         alignItems: "center",

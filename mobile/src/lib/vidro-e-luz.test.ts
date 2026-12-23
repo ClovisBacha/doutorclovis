@@ -167,6 +167,10 @@ describe("o vidro e a luz", () => {
     expect(ceu).toMatch(/useMovimentoReduzido\(\)/);
     const entrada = de(join("componentes", "entrada.tsx"));
     expect(entrada).toMatch(/<CeuVivo fase=\{fase\}/);
+    /* Onde se lê e se escreve, o céu da noite a qualquer hora: o véu de tela
+       inteira sobre o céu de dia dava um marrom apagado (23/12/2026). */
+    expect(entrada).toMatch(/forca === "inteiro" \? "noite" : daHora/);
+    expect(entrada).toMatch(/veu\.tintaDeDia\(/);
     /* A entrada não sabe se quem volta está no Modo Cuidado: o céu, sim; o bebê, nunca. */
     for (const arquivo of [
       join("componentes", "entrada.tsx"),
@@ -288,5 +292,26 @@ describe("o vidro e a luz", () => {
     ].filter((p) => existsSync(p));
     const ligam = quemPodeLigar.filter((p) => /EXPO_PUBLIC_BANCADA/.test(readFileSync(p, "utf8")));
     expect(ligam).toEqual([]);
+  });
+
+  test("o fundo das telas de dentro tem cor, e o texto apagado se lê nele", () => {
+    /* Era um quase branco (#fbf9fe): "algumas páginas estão com esse visual um
+       pouco muito apagado" (o dono, 23/12/2026). O ponto mais escuro da imagem é
+       medido por `scripts/gerar-luz.mjs`; aqui fica a cor média dela. */
+    const tema = de(join("tema", "index.ts"));
+    const hexDe = (nome: string) => new RegExp(`\\b${nome}: "(#[0-9a-f]{6})"`).exec(tema)![1]!;
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((k) => {
+        const c = parseInt(hex.slice(k, k + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const base = lum(hexDe("base"));
+    expect(base).toBeLessThan(0.8);
+    for (const tinta of ["textoApagado", "primariaEscura", "texto"]) {
+      const razao = (base + 0.05) / (lum(hexDe(tinta)) + 0.05);
+      expect({ tinta, le: razao >= 4.5 }).toEqual({ tinta, le: true });
+    }
   });
 });

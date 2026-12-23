@@ -23,6 +23,7 @@ export function cartaoDaConquista(def: ConquistaDef): DadosDoCartaoDeConquista {
     eyebrow: "Conquista desbloqueada",
     titulo: def.title,
     arte: def.emoji,
+    conquista: def.key,
     detalhe: descricaoNoApp(def),
     selo: RARIDADES[def.raridade]?.label ?? null,
     fundo: "violeta",

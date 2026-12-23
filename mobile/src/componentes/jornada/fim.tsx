@@ -28,6 +28,7 @@ import {
   FOLGA_DO_RODAPE,
   RodapeDaAtividade,
   TopoDaAtividade,
+  useCeuDaAtividade,
 } from "~/componentes/jornada/atividade";
 import { Bolha, Confete, Estrela, Estrelas, voltarParaJornada } from "~/componentes/jornada/pecas";
 import { TrofeuSeConstruindo } from "~/componentes/caminho/pecas";
@@ -260,6 +261,7 @@ export function FimDoMomento({
     (arte ?? <Bolha humor={cuidado ? "feliz" : "comemorando"} tamanho={210} />)
   );
   /* A fala da Bolha: a do dia fechado vence a do momento. */
+  const ceu = useCeuDaAtividade();
   const falaDela = cuidado ? null : festa ? FALA_DO_DIA_COMPLETO : (falaDaBolha ?? null);
 
   return (
@@ -307,14 +309,14 @@ export function FimDoMomento({
               ...fonte.display,
               ...escala.grande,
               letterSpacing: -0.3,
-              color: cor.texto,
+              color: ceu?.tinta ?? cor.texto,
             }}
           >
             {festa ? "Cinco estrelas!" : titulo}
           </Text>
         </Entrada>
         {festa ? null : fala ? (
-          <T tipo="corpo" centro cor={cor.textoApagado}>
+          <T tipo="corpo" centro cor={ceu?.sec ?? cor.textoApagado}>
             {fala}
           </T>
         ) : null}
@@ -407,7 +409,7 @@ export function FimDoMomento({
                 ...fonte.forte,
                 ...escala.nota,
                 letterSpacing: 0.3,
-                color: cor.textoApagado,
+                color: ceu?.tinta ?? cor.textoApagado,
               }}
             >
               Cuidados de hoje

@@ -1,4 +1,4 @@
-import { ASSINATURA_NO_APP } from "~/config";
+import { ASSINATURA_NO_APP, PRESENTE_DO_PLUS } from "~/config";
 import { ehBancada, parametroDaBancada } from "~/lib/bancada";
 import { PRODUTOS, type Plano } from "~/lib/assinatura/plano";
 import type { ProdutoDaLoja } from "~/lib/assinatura/precos";
@@ -16,7 +16,11 @@ import type { ProdutoDaLoja } from "~/lib/assinatura/precos";
  *   /assinatura?bancada=1&plano=vitalicio quem já tem o vitalício
  *   /assinatura?bancada=1&foco=sons       o carrossel aberto numa atividade
  *   /assinatura?bancada=1&cena=mexer      a amostra de tela cheia, aberta
- *   /assinatura?bancada=1&parte=planos    já rolada até os planos (ou `tabela`)
+ *   /assinatura?bancada=1&parte=planos    já rolada até os planos (ou `tabela`, `presente`)
+ *   /assinatura?bancada=1&bonus=1         com o presente de sementinhas (a chave desligada)
+ *   /assinatura?bancada=1&escolhe=vitalicio  abre com outro plano escolhido
+ *   /assinatura?bancada=1&pilares=mexer,calma  o que ela escolheu no funil
+ *   /assinatura?bancada=1&fim=comprou     a festa da compra, parada
  *   /assinatura?bancada=1&bebe=Theo       outro nome (o perfil de exemplo)
  *   /jornada/meditar?bancada=1&portao=1   o portão de uma atividade
  *
@@ -87,4 +91,9 @@ export function vendaLigada(): boolean {
 /** Os portões funcionam: a chave ligada, ou a bancada com `&portao=1`. */
 export function portaoLigado(): boolean {
   return ASSINATURA_NO_APP || parametroDaBancada("portao") === "1";
+}
+
+/** O presente de sementinhas aparece e se entrega: a chave ligada, ou a bancada com `&bonus=1`. */
+export function presenteLigado(): boolean {
+  return PRESENTE_DO_PLUS || parametroDaBancada("bonus") === "1";
 }
