@@ -146,7 +146,10 @@ desejo, e o que faz os últimos dias parecerem perto o bastante para completar.
 - **Na folha de compra da Casa**, quando falta: "Faltam 620. No seu ritmo, uns 16
   dias." Com dois botões: continuar juntando, ou completar com um pacote. Hoje a
   folha só diz "Faltam 620 sementinhas".
-- **No placar de sementinhas** da Trilha e da Casa: o toque abre os pacotes.
+- **No "+" ao lado do saldo** (24/12/2026, pedido do dono: "onde tiver o número [...]
+  deixar um sinalzinho ali de mais"), na Casa, na Trilha e nas Recompensas. Um só,
+  igual nos três (`componentes/sementinhas/mais.tsx`), também com a meta escolhida. O
+  resto da pílula continua levando aonde já levava.
 - Nunca no fim de um exercício, nunca em aviso no celular, nunca no Modo Cuidado.
 
 ### 5. O que não entra

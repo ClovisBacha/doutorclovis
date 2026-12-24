@@ -212,6 +212,9 @@ MODO CUIDADO
 GRÁTIS PARA SEMPRE
 A semana do bebê, a Bolha, a aula do dia, a trilha, a Casa, a gratidão e as amigas. E um pouco de cada cuidado, todos os dias: uma pausa para respirar, três sons para a noite, dois minutos de movimento e a carta de hoje para o bebê.
 
+SEMENTINHAS
+Os enfeites da Casa se compram com as sementinhas que você ganha todo dia. Quem quiser encurtar o caminho pode comprar pacotes, pela Apple. É opcional: nenhuma aula nem cuidado depende delas.
+
 MÃE ESPERTA PLUS
 Abre tudo: todas as pausas, com até 10 minutos e o programa de 7 dias, todos os sons e as histórias para dormir, o Mexer completo, todas as cartas para o bebê e o Para vocês dois. Anual, mensal ou vitalício, pela Apple. As assinaturas se renovam sozinhas até você cancelar, nos Ajustes do iPhone, até 24 horas antes da renovação.
 
@@ -366,6 +369,7 @@ corretores de dados.)
 | Conteúdo do usuário       | Fotos ou vídeos           | Funcionalidade               | a foto do perfil, se ela escolher uma                                                                                                                                                     |
 | Conteúdo do usuário       | Outro conteúdo do usuário | Funcionalidade               | as linhas guardadas (as coisas boas e as cartas para o bebê) e o depoimento                                                                                                               |
 | Identificadores           | ID do usuário             | Funcionalidade               | o id da conta                                                                                                                                                                             |
+| Compras                   | Histórico de compras      | Funcionalidade               | os pacotes de sementinhas que ela comprou (o número da compra, o pacote e a data), para creditar uma vez só (desde a 1.0.6)                                                               |
 | Dados de uso              | Interação com o produto   | Funcionalidade + **Análise** | o progresso da trilha (o "lugar salvo" do jogo), o "vista há…" das Amigas e os números de uso que a equipe vê (quantas pessoas fizeram a aula do dia)                                     |
 
 **Por que Análise.** Os números de uso que a equipe vê para melhorar o app são
@@ -373,8 +377,8 @@ análise de primeira parte. Declarar de menos é o que reprova; declarar o que �
 verdade, não. (A "Personalização" da versão anterior era o filtro "fase
 parecida" da Comunidade, que saiu.)
 
-**O que NÃO entra:** localização (sem o SOS, o app não a pede), compras, dados
-financeiros, histórico de navegação, de busca, diagnósticos e crash (não há
+**O que NÃO entra:** localização (sem o SOS, o app não a pede), dados
+financeiros (o cartão é com a Apple), histórico de navegação, de busca, diagnósticos e crash (não há
 SDK), identificador de aparelho (o app não registra token de push) e contatos
 da agenda do iPhone (o app não lê a agenda).
 
@@ -399,8 +403,8 @@ Cole no campo "App Review Information → Notes".
 > da gestação, sementinhas e conquistas."
 
 ```
-VERSION 1.0.5 (BUILD 74) - WHAT CHANGED SINCE 1.0.4
-Visual refresh of the breathing and gentle movement screens, a shorter onboarding (13 screens) and a redesigned "Mãe Esperta Plus" screen. The three in-app purchases are the same ones approved with 1.0.4: same products, same prices, same content. How to see it: Perfil (profile picture) > "Mãe Esperta Plus". Each activity keeps a free part. "Restaurar compras" (Restore Purchases), the Terms of Use and the Privacy Policy are at the bottom of the same screen. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
+VERSION 1.0.6 (BUILD 75) - WHAT CHANGED SINCE 1.0.5
+NEW: three consumable in-app purchases, packs of "sementinhas" (the in-app points used only to decorate the virtual nursery, the "Casa" tab): br.com.obstetrica.app.sementinhas.1000, .3000 and .7000. How to see them: tap the pink "+" next to the sementinhas balance, on the "Casa" tab, on the "Trilha" tab or in Recompensas. The points never expire, have no cash value, cannot be transferred, and no class or activity depends on them. There are no loot boxes or random items: the user always sees the exact item and price. Each purchase is verified on our server with the App Store signed transaction before the points are added; if delivery is interrupted, it is retried at the next launch, and "Minha compra não chegou" on the same screen does it on demand. The "Mãe Esperta Plus" subscriptions and lifetime purchase did not change. No new permissions and no third-party analytics or ads. The app does not play audio in the background.
 
 CONTA DE DEMONSTRAÇÃO
 E-mail: (crie uma conta de teste povoada e coloque aqui)
@@ -431,7 +435,8 @@ Perfil → Baixar uma cópia dos meus dados: um arquivo com o que ela registrou.
 Sign in with Apple disponível na tela de entrada.
 
 COMPRAS
-O Mãe Esperta Plus é vendido pela Apple: br.com.obstetrica.app.plano.anual e br.com.obstetrica.app.plano.mensal (assinaturas do grupo "Mãe Esperta Plus") e br.com.obstetrica.app.plano.vitalicio (compra única). A tela de venda aparece no fim do cadastro, ao tocar em qualquer item com cadeado em Respirar, Sons, Mexer ou Ler para o bebê, ao abrir "Para vocês dois" e no Perfil, em "Mãe Esperta Plus". Cada atividade tem uma parte grátis, sem compra. "Restaurar compras" fica na própria tela. As sementinhas continuam sendo pontos do jogo, sem valor em dinheiro.
+O Mãe Esperta Plus é vendido pela Apple: br.com.obstetrica.app.plano.anual e br.com.obstetrica.app.plano.mensal (assinaturas do grupo "Mãe Esperta Plus") e br.com.obstetrica.app.plano.vitalicio (compra única). A tela de venda aparece no fim do cadastro, ao tocar em qualquer item com cadeado em Respirar, Sons, Mexer ou Ler para o bebê, ao abrir "Para vocês dois" e no Perfil, em "Mãe Esperta Plus". Cada atividade tem uma parte grátis, sem compra. "Restaurar compras" fica na própria tela.
+As sementinhas são pontos do jogo, sem valor em dinheiro: ganham-se com as atividades e, desde a 1.0.6, também em três pacotes (consumíveis: br.com.obstetrica.app.sementinhas.1000, .3000 e .7000), no "+" ao lado do saldo.
 ```
 
 ---

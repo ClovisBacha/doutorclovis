@@ -91,25 +91,23 @@ export const COMUNIDADE_NO_APP = false;
 export const ASSINATURA_NO_APP = true;
 
 /**
- * OS PACOTES DE SEMENTINHAS — DESLIGADOS até o dono ligar (22/12/2026).
+ * OS PACOTES DE SEMENTINHAS — LIGADOS desde a 1.0.6 (24/12/2026, pedido do dono:
+ * "deve estar muito claro onde você deve comprar as sementinhas").
  *
- * Desligada, ninguém vê a página `/sementinhas`, nem as portas dela na Casa e
- * nas Recompensas, e o StoreKit não é perguntado sobre os pacotes. O que falta
- * ANTES de ligar, nesta ordem (`docs/proposta-venda-de-sementinhas.md`, "Ligar
- * a venda"):
+ * As portas: o "+" ao lado do saldo na Casa, na trilha e nas Recompensas
+ * (`componentes/sementinhas/mais.tsx`), a folha de compra da Casa quando falta, e
+ * o fim do "Ganhe mais". Nunca no fim de um exercício nem no Modo Cuidado.
  *
- * 1. `supabase/APLICAR_LOJA_POR_FASE.sql` e `supabase/APLICAR_PACOTES_DE_SEMENTINHAS.sql`
- *    rodados no banco: sem os raros, não há o que comprar com um pacote;
- * 2. a função `sementinhas` publicada no Supabase: é ela que confere a compra
- *    com a Apple e põe as sementinhas na conta. Sem ela, a Apple cobra e nada chega;
- * 3. os três consumíveis no App Store Connect (os ids em `lib/sementinhas/pacotes.ts`)
- *    e a URL dos avisos do servidor da Apple (o reembolso);
- * 4. `true` aqui, com a `VERSAO_DOS_TERMOS` nova e as cópias dos Termos e da
- *    Privacidade geradas de novo (os dois textos já mudam por esta chave);
- * 5. um build novo, com os três produtos anexados à versão, e "Compras" no
- *    rótulo de privacidade do app (App Store Connect, Privacidade do App).
+ * O que a venda precisa no ar (`docs/proposta-venda-de-sementinhas.md`, "Ligar a
+ * venda"): os SQL `APLICAR_LOJA_POR_FASE` e `APLICAR_PACOTES_DE_SEMENTINHAS`, a
+ * função `sementinhas` publicada no Supabase (é ela que confere a compra com a
+ * Apple e credita: sem ela, a Apple cobra e nada chega), os três consumíveis e a
+ * URL dos avisos no App Store Connect, e "Compras" no rótulo de privacidade.
+ *
+ * Para desligar: `false` aqui, com a `VERSAO_DOS_TERMOS` nova e as cópias dos
+ * Termos e da Privacidade geradas de novo (os dois textos mudam por esta chave).
  */
-export const SEMENTINHAS_A_VENDA = false;
+export const SEMENTINHAS_A_VENDA = true;
 
 /**
  * AS SEMENTINHAS DE PRESENTE DE QUEM ASSINA — DESLIGADAS até o servidor saber

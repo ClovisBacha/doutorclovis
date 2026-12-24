@@ -1,6 +1,6 @@
 # Política de privacidade
 
-_Versão de 22 de dezembro de 2026._
+_Versão de 24 de dezembro de 2026._
 
 Guardamos o necessário para o app funcionar: a sua conta, a datação da gestação, os movimentos do bebê, a sua trilha e as suas amigas. Não vendemos dados, não usamos para publicidade e não rastreamos você em outros apps. Você pode baixar uma cópia dos seus dados e excluir tudo quando quiser, no Perfil.
 
@@ -15,6 +15,7 @@ O controlador dos dados é Dr. Clóvis Bacha, ginecologista e obstetra (CRM-MG 2
 - O Modo Cuidado: se você o ligar (para quando a gestação não seguiu), essa escolha e a data. Para o app parar de falar do bebê.
 - Quem acompanha a sua gestação: o nome, o celular e o e-mail que você cadastrar. Para você ter o contato à mão.
 - A sua trilha: o que você fez a cada dia (as aulas e as respostas, as atividades, como você estava), o registro das meditações, as sementinhas, as conquistas, o quartinho do bebê (o que você pôs e onde), as linhas que você guarda (as coisas boas e as cartas para o bebê) e a agenda (as consultas, os ultrassons, os exames e as vacinas que você marcar, com o local e a anotação). Para o jogo e para você não perder nada ao trocar de aparelho.
+- Se você comprar um pacote de sementinhas: o número da compra, o pacote, a data e, se houver, a devolução. Para as sementinhas chegarem à sua conta, uma vez só. O pagamento é com a Apple: o app não recebe os dados do seu cartão.
 - As Amigas: as amizades e os pedidos, a dupla e a última vez em que você abriu o app (as amigas veem "vista há…"). Se você pedir amizade pelo e-mail de alguém, o e-mail serve só para encontrar a conta dela — a resposta é a mesma, achando ou não.
 - Os convites: o seu código de convite, quem convidou você e, se você usar o código de uma embaixadora ou de uma médica, esse vínculo.
 - O depoimento, se você escrever um: o texto e o nome que você escolher. Depois de revisto, ele pode aparecer na página pública de depoimentos do site, com esse nome (ou "Paciente").
@@ -51,6 +52,7 @@ Esses dados nunca são usados para propaganda nem compartilhados para fins comer
 - Se a sua conta foi vinculada a um médico pelo site (o app não faz esse vínculo): esse médico vê os movimentos do bebê e o que você registrou nos últimos dias, para o acompanhamento.
 - A nossa equipe: pessoas autorizadas podem acessar dados para suporte e segurança, e esse acesso fica registrado.
 - Os serviços que fazem o app funcionar, só para isso: Supabase (banco de dados, autenticação, arquivos e os e-mails da conta), Vercel (os servidores do app) e Apple (se você entra com a Apple, e as compras e assinaturas do Mãe Esperta Plus, que são feitas e cobradas por ela: o app não recebe dados do seu cartão).
+- Na compra de um pacote de sementinhas, o app manda à Apple o código interno da sua conta (um número sem o seu nome nem o seu e-mail), que volta no recibo e diz em qual conta creditar.
 - Autoridades, quando a lei ou uma ordem judicial exigir.
 
 O seu nome passa por um filtro automático de palavras ofensivas — por regras, sem inteligência artificial e sem terceiros.
@@ -59,13 +61,13 @@ Não vendemos nem alugamos dados. O app não tem ferramenta de anúncios, de an�
 
 ## 7. Onde os dados ficam
 
-O banco de dados e os servidores do app ficam no Brasil (Supabase e Vercel, na região de São Paulo). Sai do país só o login com a Apple, se você o usar. Essa transferência segue o art. 33 da Lei Geral de Proteção de Dados, nos termos dos contratos e das políticas de proteção de dados da Apple.
+O banco de dados e os servidores do app ficam no Brasil (Supabase e Vercel, na região de São Paulo). Sai do país só o login com a Apple, se você o usar, e o código interno da conta, se você comprar um pacote de sementinhas. Essa transferência segue o art. 33 da Lei Geral de Proteção de Dados, nos termos dos contratos e das políticas de proteção de dados da Apple.
 
 ## 8. Por quanto tempo
 
 Enquanto a sua conta existir.
 
-Ao excluir a conta (Perfil → Excluir minha conta), o seu perfil, a trilha, os dados de saúde, as amizades e a foto são apagados. Ficam só: os registros que a lei manda guardar, pelo prazo dela (como os de acesso, por 6 meses); o registro dos acessos da equipe; e as cópias de segurança, que se renovam sozinhas com o tempo.
+Ao excluir a conta (Perfil → Excluir minha conta), o seu perfil, a trilha, os dados de saúde, as amizades e a foto são apagados. Ficam só: os registros que a lei manda guardar, pelo prazo dela (como os de acesso, por 6 meses); o registro dos acessos da equipe; o número das compras de sementinhas, sem ligação com você, para a mesma compra não ser usada de novo; e as cópias de segurança, que se renovam sozinhas com o tempo.
 
 ## 9. Os seus direitos
 

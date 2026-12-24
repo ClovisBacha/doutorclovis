@@ -405,11 +405,14 @@ PROPORCAO)`: num iPhone comprido sobram ~8% de cada lado), para a parede do
   exercício, sem prazo nem cobrança, nunca no Modo Cuidado. Sem caixa surpresa,
   contador ou validade. Pacote por dinheiro só depois de medir o uso
   (`docs/proposta-venda-de-sementinhas.md`). `raros.test.ts` cobra.
-- ⚠️ **A PÁGINA DOS PACOTES ESTÁ PRONTA E DESLIGADA (23/12/2026)**: a chave é
-  `SEMENTINHAS_A_VENDA` (`mobile/src/config.ts` diz o que falta antes de ligar). O
-  ITEM é o herói, e não a moeda; nasce escolhido o MENOR pacote que o completa;
-  preço, "+49%" e "Melhor preço" se contam do StoreKit. Nunca contador, "só hoje",
-  "mais vendido", preço riscado ou sorteio, nem no Modo Cuidado, no fim de um
+- ⚠️ **OS PACOTES DE SEMENTINHAS SE VENDEM DESDE A 1.0.6 (decisão do dono,
+  24/12/2026)**: "deve estar muito claro onde você deve comprar as sementinhas". A
+  chave é `SEMENTINHAS_A_VENDA` (`mobile/src/config.ts`). O "+" é um só
+  (`componentes/sementinhas/mais.tsx`), ao lado do saldo na Casa, na Trilha e nas
+  Recompensas, e some sozinho no Modo Cuidado: tela nova que mostre o saldo usa o
+  mesmo. O ITEM é o herói, e não a moeda; nasce escolhido o MENOR pacote que o
+  completa; preço, "+49%" e "Melhor preço" se contam do StoreKit. Nunca contador, "só
+  hoje", "mais vendido", preço riscado ou sorteio, nem no Modo Cuidado, no fim de um
   exercício ou em aviso. Quem credita é a função do Supabase
   (`mobile/supabase/functions/sementinhas`), nunca o app: a compra só termina
   DEPOIS do crédito (`entrega.test.ts`, `loja-da-apple.test.ts`).

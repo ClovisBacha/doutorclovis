@@ -26,6 +26,7 @@ import {
   useAbrirEmHoje,
   useEstavel,
 } from "~/componentes/caminho/rolagem";
+import { MaisSementinhas } from "~/componentes/sementinhas/mais";
 import { Vidro } from "~/componentes/vidro";
 import { falaDoNoDeHoje } from "~/lib/bolha/falas-do-jogo";
 import {
@@ -45,6 +46,7 @@ import {
 import { assuntoSemASemana, tituloDaAulaDoApp } from "~/lib/jornada/aulas-do-app";
 import { feito, flagsDoDia, type Blob } from "~/lib/jornada/momentos";
 import { resumirSemanas, type EstadoDoNo, type ResumoDaSemana } from "~/lib/jornada/trilha";
+import { emMilhares } from "~/lib/quartinho/raros";
 import { ALVO_MINIMO, cor, escala, espaco, fonte, luz, margem } from "~/tema";
 
 /**
@@ -560,7 +562,9 @@ const FaixaDoTopo = memo(function FaixaDoTopo({
   /* À noite o vidro fica mais cheio: sobre o azul, o número colorido sumia. */
   const noite = useCeuDasAbas()?.fase === "noite";
   /* Desconhecido é "—", nunca 0: zero afirma; o traço admite que não sabemos. */
-  const fmt = (n: number | null) => (carregando ? "…" : n == null ? "—" : String(n));
+  const fmt = (n: number | null) => (carregando ? "…" : n == null ? "—" : emMilhares(n));
+  /* Com números grandes (quem comprou um pacote), a palavra "dias" cede o lugar. */
+  const cheia = `${chama}${fmt(trofeus)}${fmt(saldo)}`.length > 7;
   /* O placar é uma cápsula de VIDRO solta sobre a trilha (16/11/2026). */
   return (
     <Vidro
@@ -603,7 +607,7 @@ const FaixaDoTopo = memo(function FaixaDoTopo({
         >
           {chama}
         </Text>
-        <Text style={estilo.rotuloDaFaixa}>{chama === 1 ? "dia" : "dias"}</Text>
+        {cheia ? null : <Text style={estilo.rotuloDaFaixa}>{chama === 1 ? "dia" : "dias"}</Text>}
       </ItemDaFaixa>
       <Divisor />
       <ItemDaFaixa
@@ -614,57 +618,61 @@ const FaixaDoTopo = memo(function FaixaDoTopo({
         <Text style={[estilo.numero, { color: corCaminho.trofeus }]}>{fmt(trofeus)}</Text>
       </ItemDaFaixa>
       <Divisor />
-      <ItemDaFaixa
-        rotulo={
-          falhou
-            ? "Sementinhas: não conseguimos carregar. Ver o que aconteceu"
-            : `${fmt(saldo)} sementinhas. Abrir as Recompensas${
-                aResgatar > 0
-                  ? `, ${aResgatar} ${aResgatar === 1 ? "conquista" : "conquistas"} para resgatar`
-                  : ""
-              }`
-        }
-        aoTocar={aoTocarSementinhas}
-      >
-        <View>
-          <IconeSementinha cor={corCaminho.sementinhas} tamanho={28} />
-          {falhou ? (
-            <View
-              style={{
-                position: "absolute",
-                right: -3,
-                top: -2,
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: corCaminho.falhou,
-                borderWidth: 1.5,
-                borderColor: cor.branco,
-              }}
-            />
-          ) : aResgatar > 0 ? (
-            <View
-              style={{
-                position: "absolute",
-                right: -2,
-                top: -10,
-                minWidth: 18,
-                height: 18,
-                borderRadius: 9,
-                paddingHorizontal: 4,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: corCaminho.resgatar,
-              }}
-            >
-              <Text style={{ ...fonte.titulo, fontSize: 13, lineHeight: 16, color: cor.branco }}>
-                {aResgatar > 9 ? "9+" : aResgatar}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <Text style={[estilo.numero, { color: corCaminho.sementinhas }]}>{fmt(saldo)}</Text>
-      </ItemDaFaixa>
+      {/* O número leva às Recompensas; o "+" ao lado, à compra de sementinhas. */}
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <ItemDaFaixa
+          rotulo={
+            falhou
+              ? "Sementinhas: não conseguimos carregar. Ver o que aconteceu"
+              : `${fmt(saldo)} sementinhas. Abrir as Recompensas${
+                  aResgatar > 0
+                    ? `, ${aResgatar} ${aResgatar === 1 ? "conquista" : "conquistas"} para resgatar`
+                    : ""
+                }`
+          }
+          aoTocar={aoTocarSementinhas}
+        >
+          <View>
+            <IconeSementinha cor={corCaminho.sementinhas} tamanho={28} />
+            {falhou ? (
+              <View
+                style={{
+                  position: "absolute",
+                  right: -3,
+                  top: -2,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: corCaminho.falhou,
+                  borderWidth: 1.5,
+                  borderColor: cor.branco,
+                }}
+              />
+            ) : aResgatar > 0 ? (
+              <View
+                style={{
+                  position: "absolute",
+                  right: -2,
+                  top: -10,
+                  minWidth: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  paddingHorizontal: 4,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: corCaminho.resgatar,
+                }}
+              >
+                <Text style={{ ...fonte.titulo, fontSize: 13, lineHeight: 16, color: cor.branco }}>
+                  {aResgatar > 9 ? "9+" : aResgatar}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={[estilo.numero, { color: corCaminho.sementinhas }]}>{fmt(saldo)}</Text>
+        </ItemDaFaixa>
+        <MaisSementinhas lado={24} />
+      </View>
     </Vidro>
   );
 });

@@ -134,13 +134,40 @@ describe("a página dos pacotes de sementinhas é honesta", () => {
       expect({ re: String(re), achou: re.test(pagina) }).toEqual({ re: String(re), achou: false });
   });
 
-  test("fora dela, só as portas conhecidas levam lá, e só com a chave", () => {
-    const portas = todos.filter((f) => !ehDosPacotes(f) && /["'`]\/sementinhas/.test(ler(f)));
+  test("uma rota só leva lá, e só as portas conhecidas a usam", () => {
+    /* A rota mora em `mais.tsx`: nenhuma tela a escreve à mão. */
+    const aMao = todos.filter((f) => !ehDosPacotes(f) && /["'`]\/sementinhas/.test(ler(f)));
+    expect(aMao).toEqual([]);
+    const portas = todos.filter(
+      (f) => !ehDosPacotes(f) && /<MaisSementinhas\b|irAsSementinhas\(/.test(ler(f)),
+    );
     expect(portas.map((f) => relative(RAIZ, f)).sort()).toEqual([
       join("app", "(abas)", "quartinho.tsx"),
+      join("app", "jornada", "recompensas.tsx"),
+      join("componentes", "caminho", "caminho.tsx"),
       join("componentes", "recompensas", "ganhe-mais.tsx"),
     ]);
-    for (const f of portas) expect(ler(f)).toContain("portasAbertas()");
+    /* Quem chama a rota direto pergunta antes se há venda; o "+" pergunta sozinho. */
+    for (const f of portas)
+      if (ler(f).includes("irAsSementinhas(")) expect(ler(f)).toContain("useVendaDeSementinhas()");
+    const mais = ler(join(RAIZ, "componentes", "sementinhas", "mais.tsx"));
+    expect(mais).toContain("portasAbertas() && !cuidado");
+    expect(mais).toContain("if (!aVenda) return null");
+    expect(mais).toContain('accessibilityLabel="Comprar sementinhas"');
+    expect(mais).toContain("minHeight: ALVO_MINIMO");
+  });
+
+  test("o “+” está ao lado do saldo na Casa, na trilha e nas Recompensas", () => {
+    const casa = ler(join(RAIZ, "app", "(abas)", "quartinho.tsx"));
+    const saldo = casa.slice(
+      casa.indexOf("function Saldo("),
+      casa.indexOf("function ParedeDaFloresta"),
+    );
+    /* Com a meta escolhida também: antes o anel dela tomava o lugar do "+". */
+    expect(saldo).toContain("<MaisSementinhas item={meta?.item.id} />");
+    const trilha = ler(join(RAIZ, "componentes", "caminho", "caminho.tsx"));
+    expect(trilha.slice(trilha.indexOf("const FaixaDoTopo"))).toContain("<MaisSementinhas");
+    expect(ler(join(RAIZ, "app", "jornada", "recompensas.tsx"))).toContain("<MaisSementinhas");
   });
 
   test("com a chave desligada, ou no Modo Cuidado, a página não abre", () => {

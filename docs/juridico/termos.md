@@ -1,6 +1,6 @@
 # Termos de uso
 
-_Versão de 22 de dezembro de 2026._
+_Versão de 24 de dezembro de 2026._
 
 O app Mãe Esperta é um app de bem-estar para a gestação: um pouco por dia, você aprende sobre a sua semana, respira, se movimenta e cria vínculo com o bebê, num jogo que acompanha você. Ele não dá orientação médica e não substitui quem acompanha a sua gestação. Usando o app, você concorda com estes termos e com a Política de privacidade.
 
@@ -38,7 +38,13 @@ Use um nome e uma foto respeitosos: nome ou foto ofensivos, de outra pessoa ou d
 
 ## 6. Sementinhas, conquistas e o quartinho
 
-As sementinhas são pontos do jogo, ganhos com as atividades do app. Elas não têm valor em dinheiro, não podem ser compradas, vendidas, trocadas por dinheiro nem levadas para fora do app. Os itens do quartinho são enfeites virtuais.
+As sementinhas são pontos do jogo, ganhos com as atividades do app. Elas não têm valor em dinheiro e não podem ser vendidas, passadas para outra conta, trocadas por dinheiro nem levadas para fora do app. Os itens do quartinho são enfeites virtuais.
+
+Se você quiser, também pode comprar pacotes de sementinhas. É opcional: os itens do quartinho se conquistam com as sementinhas que você ganha, e nenhuma aula nem cuidado depende delas. A compra é única, sem renovação, feita e cobrada pela Apple na sua conta da App Store, pelo preço que aparece na tela antes de você confirmar.
+
+As sementinhas compradas não vencem e ficam na conta do app em que você fez a compra. Se você excluir essa conta, elas se perdem. Se a Apple cobrou e elas não chegaram, toque em “Minha compra não chegou”, na página dos pacotes, ou escreva para contato@drclovisbacha.com.br.
+
+Reembolsos são pedidos à Apple (reportaproblem.apple.com), pelas regras dela; quando a Apple devolve o dinheiro, as sementinhas daquele pacote saem do saldo. Nada aqui afasta os direitos que o Código de Defesa do Consumidor garante a você.
 
 As regras do jogo (quanto cada atividade vale, os limites por dia, as conquistas) podem mudar para mantê-lo justo. Abusos — contas falsas, automação, combinação para ganhar pontos — podem zerar o saldo e levar à suspensão da conta.
 

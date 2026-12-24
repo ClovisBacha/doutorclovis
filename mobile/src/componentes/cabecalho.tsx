@@ -260,6 +260,7 @@ export function CabecalhoDaPilha({
   fixo = false,
   rolagem,
   tituloGrande = false,
+  aEsquerda = false,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -281,6 +282,8 @@ export function CabecalhoDaPilha({
   rolagem?: Animated.Value;
   /** O título grande mora no conteúdo; o pequeno só aparece ao rolar. */
   tituloGrande?: boolean;
+  /** O título ao lado do voltar, e não no centro: para uma ação larga à direita (o saldo). */
+  aEsquerda?: boolean;
 }) {
   const escuro = tom === "escuro";
   const tinta = escuro ? cor.branco : cor.texto;
@@ -315,11 +318,11 @@ export function CabecalhoDaPilha({
           pointerEvents="none"
           style={{
             position: "absolute",
-            left: recuo,
-            right: recuo,
+            left: aEsquerda ? ALVO_MINIMO + espaco.sm : recuo,
+            right: aEsquerda ? 0 : recuo,
             top: 0,
             bottom: 0,
-            alignItems: "center",
+            alignItems: aEsquerda ? "flex-start" : "center",
             justifyContent: "center",
             opacity: aparece,
           }}

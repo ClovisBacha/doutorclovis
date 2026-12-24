@@ -18,6 +18,8 @@ import { ArteDaBolha, useMolaDeToque } from "~/componentes/movimento";
 import { AbaDasConquistas } from "~/componentes/recompensas/conquistas";
 import { GanheMais } from "~/componentes/recompensas/ganhe-mais";
 import { Broto } from "~/componentes/recompensas/pecas";
+import { MaisSementinhas } from "~/componentes/sementinhas/mais";
+import { emMilhares } from "~/lib/quartinho/raros";
 import { useSessao } from "~/lib/sessao";
 import {
   ALVO_MINIMO,
@@ -102,7 +104,15 @@ export default function Recompensas() {
         <CabecalhoDaPilha
           titulo="Recompensas"
           voltarPara="/jornada"
-          direita={cuidado ? null : <PilulaDoSaldo saldo={saldo} aoTocar={abrirGanheMais} />}
+          aEsquerda
+          direita={
+            cuidado ? null : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+                <PilulaDoSaldo saldo={saldo} aoTocar={abrirGanheMais} />
+                <MaisSementinhas lado={30} />
+              </View>
+            )
+          }
         />
       </View>
       <ScrollView
@@ -225,7 +235,7 @@ function PilulaDoSaldo({ saldo, aoTocar }: { saldo: number | null; aoTocar: () =
             fontVariant: ["tabular-nums"],
           }}
         >
-          {saldo ?? "—"}
+          {saldo == null ? "—" : emMilhares(saldo)}
         </Text>
       </Animated.View>
     </Pressable>

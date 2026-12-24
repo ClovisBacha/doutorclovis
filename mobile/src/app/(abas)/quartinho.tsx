@@ -6,7 +6,6 @@ import Check from "lucide-react-native/icons/check";
 import Dices from "lucide-react-native/icons/dices";
 import Gift from "lucide-react-native/icons/gift";
 import Lock from "lucide-react-native/icons/lock";
-import Plus from "lucide-react-native/icons/plus";
 import Armchair from "lucide-react-native/icons/armchair";
 import IconeDeCompartilhar from "lucide-react-native/icons/share";
 import Undo2 from "lucide-react-native/icons/undo-2";
@@ -80,6 +79,11 @@ import {
 } from "~/componentes/quartinho/raros";
 import { MaozinhaQueArrasta } from "~/componentes/quartinho/dica-de-arrastar";
 import { useVozDaBolha } from "~/componentes/quartinho/voz-da-bolha";
+import {
+  irAsSementinhas,
+  MaisSementinhas,
+  useVendaDeSementinhas,
+} from "~/componentes/sementinhas/mais";
 import { LuzesDasCoisas, PortasECortinas, ToquesDasCoisas } from "~/componentes/quartinho/coisas";
 import {
   FundoDaArrumacao,
@@ -213,7 +217,6 @@ import {
   RELER_DEPOIS_DE_MS,
 } from "~/lib/quartinho/compra";
 import { gravarJson, lerJson } from "~/lib/armazem";
-import { portasAbertas } from "~/lib/sementinhas/bancada";
 import { ouvirSementinhas } from "~/lib/sementinhas/saldo";
 import { useSessao } from "~/lib/sessao";
 import { ALVO_MINIMO, cor, curva, escala, espaco, fonte, margem } from "~/tema";
@@ -652,6 +655,7 @@ function Quartinho() {
      conta (`dc-`: apagado no sair), e não no servidor. Na bancada,
      `&coisas=cozinha:geladeira,quarto:luz-esquerda`. */
   const { sessao, perfil } = useSessao();
+  const aVendaDeSementinhas = useVendaDeSementinhas();
   const uid = sessao?.user.id ?? null;
   const [guardadas, setCoisas] = useState<EstadoDasCoisas>(() =>
     lerEstadoDasCoisas((parametroDaBancada("coisas") ?? "").split(",")),
@@ -1658,9 +1662,13 @@ function Quartinho() {
           }}
         >
           <View pointerEvents="none" style={{ flex: 1 }}>
+            {/* Encolhe em vez de cortar: com o saldo de quem comprou um pacote, a
+                meta e o "+", sobra pouco num iPhone estreito. */}
             <Text
               accessibilityRole="header"
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
               style={{
                 ...fonte.display,
                 ...escala.grande,
@@ -1673,6 +1681,8 @@ function Quartinho() {
             </Text>
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.86}
               style={{
                 ...fonte.media,
                 ...escala.legenda,
@@ -1689,7 +1699,6 @@ function Quartinho() {
             cantinho={cantinho}
             meta={meta}
             aoTocar={(id) => setAComprar({ tipo: "item", id })}
-            aoPedirMais={portasAbertas() ? () => irAsSementinhas() : undefined}
           />
           <BotaoDoPerfil />
         </View>
@@ -2006,7 +2015,7 @@ function Quartinho() {
           aoVoltar={pararDeProvar}
           aoQuerer={aComprar.tipo === "item" ? querer : undefined}
           aoCompletar={
-            aComprar.tipo === "item" && portasAbertas()
+            aComprar.tipo === "item" && aVendaDeSementinhas
               ? () => irAsSementinhas(aComprar.id)
               : undefined
           }
@@ -3794,81 +3803,72 @@ function FalaDaBolha({
   );
 }
 
-/** A página dos pacotes, com o item que ela quer completar no palco. */
-const irAsSementinhas = (item?: IdDoItem) =>
-  router.push({ pathname: "/sementinhas", params: item ? { item } : {} });
-
+/**
+ * O saldo da Casa. Com uma META (22/12/2026), a pílula mostra o anel do quanto já
+ * foi, e tocar abre a folha do item. O "+" (24/12/2026) é sempre a compra de
+ * sementinhas, com ou sem meta; sem meta, a pílula inteira leva para lá.
+ */
 function Saldo({
   cantinho,
   meta,
   aoTocar,
-  aoPedirMais,
 }: {
   cantinho: CantinhoOk | null | "lendo";
   meta: { item: ItemDoQuarto; preco: number } | null;
   aoTocar: (id: IdDoItem) => void;
-  /** Os pacotes de sementinhas (sem ele, não há venda). Com meta, quem leva lá é a folha dela. */
-  aoPedirMais?: () => void;
 }) {
+  const aVenda = useVendaDeSementinhas();
   if (!cantinho || cantinho === "lendo") return null;
   const saldo = cantinho.balance;
-  const mais = meta ? undefined : aoPedirMais;
   return (
-    <Pressable
-      accessible
-      accessibilityRole={meta || mais ? "button" : undefined}
-      accessibilityLabel={
-        meta
-          ? `${saldo} sementinhas. A sua meta: ${meta.item.nome}. ${fraseDaMeta(meta.preco, saldo)}`
-          : `${saldo} sementinhas${mais ? ". Conseguir mais" : ""}`
-      }
-      disabled={!meta && !mais}
-      onPress={() => {
-        toque();
-        if (meta) aoTocar(meta.item.id);
-        else mais?.();
+    <VidroLilas
+      estilo={{
+        minHeight: ALVO_MINIMO + 6,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingLeft: meta && aVenda ? 9 : 11,
+        paddingRight: aVenda ? 3 : meta ? 6 : 11,
       }}
-      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
     >
-      <VidroLilas
-        estilo={{
-          minHeight: ALVO_MINIMO + 6,
+      <Pressable
+        accessible
+        accessibilityRole={meta || aVenda ? "button" : undefined}
+        accessibilityLabel={
+          meta
+            ? `${saldo} sementinhas. A sua meta: ${meta.item.nome}. ${fraseDaMeta(meta.preco, saldo)}`
+            : `${saldo} sementinhas`
+        }
+        disabled={!meta && !aVenda}
+        onPress={() => {
+          toque();
+          if (meta) aoTocar(meta.item.id);
+          else irAsSementinhas();
+        }}
+        style={({ pressed }) => ({
+          minHeight: ALVO_MINIMO,
           flexDirection: "row",
           alignItems: "center",
           gap: 3,
-          paddingLeft: 11,
-          paddingRight: meta ? 6 : mais ? 8 : 11,
-        }}
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        })}
       >
-        <View>
-          <IconeSementinha cor={corCaminho.sementinhas} tamanho={20} />
-        </View>
+        <IconeSementinha cor={corCaminho.sementinhas} tamanho={20} />
         <Text style={{ ...fonte.forte, fontSize: 17, color: TINTA, fontVariant: ["tabular-nums"] }}>
           {emMilhares(saldo)}
         </Text>
-        {/* A META (22/12/2026): o item que ela está juntando, com o anel do
-            quanto já foi. Tocar abre a folha dele. */}
         {meta ? (
-          <View style={{ marginLeft: 4 }}>
-            <AnelDaMeta item={meta.item.id} preco={meta.preco} saldo={saldo} lado={36} />
-          </View>
-        ) : mais ? (
-          <View
-            style={{
-              marginLeft: 4,
-              width: 26,
-              height: 26,
-              borderRadius: 13,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: cor.primaria,
-            }}
-          >
-            <Plus size={17} color={cor.branco} strokeWidth={3} />
+          <View style={{ marginLeft: 3 }}>
+            <AnelDaMeta
+              item={meta.item.id}
+              preco={meta.preco}
+              saldo={saldo}
+              lado={aVenda ? 32 : 36}
+            />
           </View>
         ) : null}
-      </VidroLilas>
-    </Pressable>
+      </Pressable>
+      <MaisSementinhas item={meta?.item.id} />
+    </VidroLilas>
   );
 }
 
