@@ -239,10 +239,22 @@ O Mãe Esperta é um app de bem-estar e aprendizado e não dá orientação méd
 > precisam estar na descrição, não só dentro do app. Com a categoria Saúde e
 > fitness, isso vale ainda mais.
 
-**Novidades desta versão** (1.0.5, build 74)
+**Novidades desta versão** (1.0.6, build 75)
 
-> Os itens raros da Casa ficam de fora do texto até o
-> `APLICAR_LOJA_POR_FASE.sql` rodar no banco: sem ele, a aba não aparece.
+```
+Ficou mais fácil deixar a sua Casa do seu jeito.
+
+SEMENTINHAS
+• Um "+" ao lado das suas sementinhas, na Casa, na Trilha e nas Recompensas: ali ficam os pacotes, para quem quiser encurtar o caminho
+• Na aba Raros da Casa, peças especiais que fazem alguma coisa quando você toca
+
+E MAIS
+• Títulos e números mais fáceis de ler nos iPhones menores
+
+As sementinhas continuam a ser ganhas todo dia, e nenhuma aula nem cuidado depende de comprar.
+```
+
+**Novidades da 1.0.5** (build 74)
 
 ```
 Um app mais bonito, mais calmo e mais rápido de começar.

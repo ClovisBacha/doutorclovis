@@ -293,8 +293,8 @@ Como ler:
 
 ## A página dos pacotes (22 e 23/12/2026)
 
-Pronta no app e DESLIGADA (`SEMENTINHAS_A_VENDA`, em `mobile/src/config.ts`). Os
-nomes mudaram com a arte: Saquinho, Cesta e Carroça florida.
+LIGADA na 1.0.6 (24/12/2026, `SEMENTINHAS_A_VENDA`, em `mobile/src/config.ts`), sem
+esperar a medição: decisão do dono. Os nomes mudaram com a arte: Saquinho, Cesta e Carroça florida.
 
 O que ela pega das lojas de jogo: três pacotes de relance, a arte que cresce com a
 quantidade, o "+49%" e o "+74%" (contados dos preços da loja), um botão só, e as
@@ -315,7 +315,7 @@ saldo da Casa, e uma linha no fim do "Ganhe mais". Nunca no fim de um exercício
 4. Um reembolso chega da Apple à mesma função, que tira as sementinhas (o saldo nunca
    fica negativo).
 
-### Ligar a venda
+### Ligar a venda (feito em 24/12/2026, com a compra de teste do passo 5)
 
 1. Rodar no SQL Editor do Supabase `mobile/supabase/APLICAR_LOJA_POR_FASE.sql` e, depois,
    `mobile/supabase/APLICAR_PACOTES_DE_SEMENTINHAS.sql`. Os dois podem ser repetidos.
