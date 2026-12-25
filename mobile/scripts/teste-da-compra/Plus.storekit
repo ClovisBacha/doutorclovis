@@ -1,0 +1,15 @@
+{
+  "identifier" : "A1B2C3D4",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {"displayPrice":"249.90","familyShareable":false,"internalID":"6850715879","localizations":[{"description":"Todos os cuidados abertos, pago uma vez só","displayName":"Plus vitalício","locale":"pt_BR"}],"productID":"br.com.obstetrica.app.plano.vitalicio","referenceName":"Plus vitalício","type":"NonConsumable"}
+  ],
+  "settings" : {"_locale":"pt_BR","_storefront":"BRA"},
+  "subscriptionGroups" : [
+    {"id":"22740456","localizations":[],"name":"Mãe Esperta Plus","subscriptions":[
+      {"adHocOffers":[],"codeOffers":[],"displayPrice":"99.90","familyShareable":false,"groupNumber":1,"internalID":"6850711896","introductoryOffer":null,"localizations":[{"description":"Todos os cuidados abertos por um ano","displayName":"Plus anual","locale":"pt_BR"}],"productID":"br.com.obstetrica.app.plano.anual","recurringSubscriptionPeriod":"P1Y","referenceName":"Plus anual","subscriptionGroupID":"22740456","type":"RecurringSubscription"},
+      {"adHocOffers":[],"codeOffers":[],"displayPrice":"34.90","familyShareable":false,"groupNumber":2,"internalID":"6850713077","introductoryOffer":null,"localizations":[{"description":"Todos os cuidados abertos, mês a mês","displayName":"Plus mensal","locale":"pt_BR"}],"productID":"br.com.obstetrica.app.plano.mensal","recurringSubscriptionPeriod":"P1M","referenceName":"Plus mensal","subscriptionGroupID":"22740456","type":"RecurringSubscription"}
+    ]}
+  ],
+  "version" : {"major":3,"minor":0}
+}
